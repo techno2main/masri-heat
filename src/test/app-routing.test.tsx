@@ -16,4 +16,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches the Papyrus newsletter routes", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/newsletters").at(-1)?.routeId).toBe("/newsletters/");
+    expect(router.matchRoutes("/newsletters/papyrus-13").at(-1)?.routeId).toBe("/newsletters/$id");
+  });
 });

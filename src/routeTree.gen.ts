@@ -24,6 +24,8 @@ import { Route as ShopRouteImport } from './routes/shop'
 import { Route as WallRouteImport } from './routes/wall'
 import { Route as MembersIndexRouteImport } from './routes/members.index'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
+import { Route as NewslettersIndexRouteImport } from './routes/newsletters.index'
+import { Route as NewslettersIdRouteImport } from './routes/newsletters.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -100,6 +102,16 @@ const MembersIdRoute = MembersIdRouteImport.update({
   path: '/members/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewslettersIndexRoute = NewslettersIndexRouteImport.update({
+  id: '/newsletters/',
+  path: '/newsletters/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewslettersIdRoute = NewslettersIdRouteImport.update({
+  id: '/newsletters/$id',
+  path: '/newsletters/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -116,7 +128,9 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/wall': typeof WallRoute
   '/members/$id': typeof MembersIdRoute
+  '/newsletters/$id': typeof NewslettersIdRoute
   '/members/': typeof MembersIndexRoute
+  '/newsletters/': typeof NewslettersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -133,7 +147,9 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/wall': typeof WallRoute
   '/members/$id': typeof MembersIdRoute
+  '/newsletters/$id': typeof NewslettersIdRoute
   '/members': typeof MembersIndexRoute
+  '/newsletters': typeof NewslettersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,7 +167,9 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/wall': typeof WallRoute
   '/members/$id': typeof MembersIdRoute
+  '/newsletters/$id': typeof NewslettersIdRoute
   '/members/': typeof MembersIndexRoute
+  '/newsletters/': typeof NewslettersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -170,7 +188,9 @@ export interface FileRouteTypes {
     | '/shop'
     | '/wall'
     | '/members/$id'
+    | '/newsletters/$id'
     | '/members/'
+    | '/newsletters/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -187,7 +207,9 @@ export interface FileRouteTypes {
     | '/shop'
     | '/wall'
     | '/members/$id'
+    | '/newsletters/$id'
     | '/members'
+    | '/newsletters'
   id:
     | '__root__'
     | '/'
@@ -204,7 +226,9 @@ export interface FileRouteTypes {
     | '/shop'
     | '/wall'
     | '/members/$id'
+    | '/newsletters/$id'
     | '/members/'
+    | '/newsletters/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -222,7 +246,9 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   WallRoute: typeof WallRoute
   MembersIdRoute: typeof MembersIdRoute
+  NewslettersIdRoute: typeof NewslettersIdRoute
   MembersIndexRoute: typeof MembersIndexRoute
+  NewslettersIndexRoute: typeof NewslettersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -332,6 +358,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MembersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/newsletters/': {
+      id: '/newsletters/'
+      path: '/newsletters'
+      fullPath: '/newsletters/'
+      preLoaderRoute: typeof NewslettersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/newsletters/$id': {
+      id: '/newsletters/$id'
+      path: '/newsletters/$id'
+      fullPath: '/newsletters/$id'
+      preLoaderRoute: typeof NewslettersIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -350,7 +390,9 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   WallRoute: WallRoute,
   MembersIdRoute: MembersIdRoute,
+  NewslettersIdRoute: NewslettersIdRoute,
   MembersIndexRoute: MembersIndexRoute,
+  NewslettersIndexRoute: NewslettersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

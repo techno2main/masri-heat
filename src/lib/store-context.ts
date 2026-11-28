@@ -21,6 +21,8 @@ export type State = {
   removed: string[];
   suspended: string[];
   extraMembers: Member[];
+  /** Member ids subscribed to the Papyrus newsletter. */
+  newsletterSubscribed: string[];
 };
 
 export type StoreContextValue = {
