@@ -180,7 +180,7 @@ export function PostCard({ post }: { post: Post }) {
           src={post.image}
           alt=""
           loading="lazy"
-          className="mt-3 max-h-[28rem] w-full rounded-lg object-cover"
+          className="mt-3 max-h-112 w-full rounded-lg object-cover"
         />
       )}
       <div className="mt-3 flex gap-1 border-t border-border pt-2">

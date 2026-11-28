@@ -33,7 +33,7 @@ function Home() {
           src={IMG.templeHero}
           alt=""
           fetchPriority="high"
-          className="h-[22rem] w-full object-cover sm:h-[26rem]"
+          className="h-88 w-full object-cover sm:h-104"
         />
         <div className="absolute inset-0 bg-veil" />
         <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
