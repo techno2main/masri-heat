@@ -1,0 +1,54 @@
+import { fileURLToPath, URL } from "node:url";
+
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { defineConfig } from "vite";
+
+// Port réservé au projet : le serveur de dev et le preview l'utilisent tel quel.
+const DEV_PORT = 8080;
+
+export default defineConfig(({ command }) => ({
+  server: {
+    host: "127.0.0.1",
+    port: DEV_PORT,
+    strictPort: true,
+  },
+  preview: {
+    host: "127.0.0.1",
+    port: DEV_PORT,
+    strictPort: true,
+  },
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    tsconfigPaths: true,
+    dedupe: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "@tanstack/react-query",
+      "@tanstack/query-core",
+    ],
+  },
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+    ],
+  },
+  plugins: [
+    tailwindcss(),
+    tanstackStart({
+      // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+      server: { entry: "server" },
+    }),
+    // Nitro ne sert qu'au build de production ; `vite dev` sert l'app directement.
+    ...(command === "build" ? [nitro()] : []),
+    viteReact(),
+  ],
+}));
