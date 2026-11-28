@@ -1,0 +1,166 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { ShoppingBag, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { newId, useStore } from "@/lib/store";
+import { fmtMoney, pageHead } from "@/lib/format";
+import { PRODUCTS } from "@/data/mock";
+import type { Product } from "@/data/types";
+import { PageHeader, SectionTitle } from "@/components/mh/ui";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+
+const CATS = ["apparel", "jewelry", "music", "digital"] as const;
+
+export const Route = createFileRoute("/shop")({
+  validateSearch: (s: Record<string, unknown>): { cat?: string } =>
+    typeof s["cat"] === "string" ? { cat: s["cat"] } : {},
+  head: () => pageHead("Marketplace", "Official MASRI HEAT goods, physical and digital."),
+  component: Shop,
+});
+
+function ProductCard({ p }: { p: Product }) {
+  const { t, state, update } = useStore();
+  return (
+    <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
+      <img
+        src={p.image}
+        alt={p.name}
+        loading="lazy"
+        className="aspect-square w-full object-cover"
+      />
+      <div className="flex flex-1 flex-col p-4">
+        <div className="text-xs uppercase tracking-wider text-accent">
+          {p.digital ? t("shop.digital") : t("shop.physical")}
+        </div>
+        <h3 className="mt-1 font-semibold">{p.name}</h3>
+        <p className="mt-1 flex-1 text-sm text-muted-foreground">{p.description}</p>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="font-display text-lg font-bold text-gold">
+            {fmtMoney(p.price, state.lang)}
+          </span>
+          <Button
+            size="sm"
+            onClick={() => {
+              update((s) => ({ ...s, cart: [...s.cart, p.id] }));
+              toast.success(t("shop.added"));
+            }}
+          >
+            {t("shop.add")}
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Shop() {
+  const { t, state, update } = useStore();
+  const cat = Route.useSearch().cat ?? "all";
+  const navigate = Route.useNavigate();
+  const cartItems = state.cart
+    .map((id, i) => ({ i, p: PRODUCTS.find((x) => x.id === id) }))
+    .filter((x): x is { i: number; p: Product } => !!x.p);
+  const total = cartItems.reduce((a, x) => a + x.p.price, 0);
+  const list = cat === "all" ? PRODUCTS : PRODUCTS.filter((p) => p.category === cat);
+  const checkout = () => {
+    const date = new Date().toISOString().slice(0, 10);
+    update((s) => ({
+      ...s,
+      cart: [],
+      purchases: [
+        ...cartItems.map((x) => ({ id: newId("h"), label: x.p.name, amount: x.p.price, date })),
+        ...s.purchases,
+      ],
+    }));
+    toast.success(t("shop.checkoutDone"));
+  };
+  return (
+    <div>
+      <PageHeader title={t("shop.title")} subtitle={t("shop.subtitle")}>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline" className="mt-4">
+              <ShoppingBag /> {t("shop.cart")} ({cartItems.length})
+            </Button>
+          </SheetTrigger>
+          <SheetContent>
+            <SheetHeader>
+              <SheetTitle>{t("shop.cart")}</SheetTitle>
+            </SheetHeader>
+            <div className="flex-1 space-y-3 overflow-y-auto px-4">
+              {cartItems.length === 0 ? (
+                <p className="text-muted-foreground">{t("shop.cartEmpty")}</p>
+              ) : (
+                cartItems.map(({ i, p }) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <img src={p.image} alt="" className="size-14 rounded-md object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{p.name}</div>
+                      <div className="text-sm text-primary">{fmtMoney(p.price, state.lang)}</div>
+                    </div>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={t("shop.remove")}
+                      onClick={() =>
+                        update((s) => ({ ...s, cart: s.cart.filter((_, j) => j !== i) }))
+                      }
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+            <SheetFooter>
+              <div className="flex justify-between font-semibold">
+                <span>{t("shop.total")}</span>
+                <span className="text-gold">{fmtMoney(total, state.lang)}</span>
+              </div>
+              <Button className="bg-gold" disabled={cartItems.length === 0} onClick={checkout}>
+                {t("shop.checkout")}
+              </Button>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+      </PageHeader>
+      <section className="mb-10">
+        <SectionTitle>{t("shop.featured")}</SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {PRODUCTS.filter((p) => p.featured).map((p) => (
+            <ProductCard key={p.id} p={p} />
+          ))}
+        </div>
+      </section>
+      <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
+        {(["all", ...CATS] as const).map((c) => (
+          <button
+            key={c}
+            onClick={() => navigate({ to: ".", search: { cat: c } })}
+            className={cn(
+              "shrink-0 rounded-full border px-3 py-1 text-sm",
+              cat === c
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {c === "all" ? t("common.all") : t(`shop.cat.${c}`)}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {list.map((p) => (
+          <ProductCard key={p.id} p={p} />
+        ))}
+      </div>
+    </div>
+  );
+}
