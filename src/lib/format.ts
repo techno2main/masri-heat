@@ -1,0 +1,30 @@
+import type { Language } from "@/config/app";
+const loc = (l: Language) => (l === "fr" ? "fr-FR" : "en-US");
+export const fmtDate = (iso: string, l: Language) =>
+  new Intl.DateTimeFormat(loc(l), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+export const fmtDateTime = (iso: string, l: Language) =>
+  new Intl.DateTimeFormat(loc(l), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+  }).format(new Date(iso)) + " UTC";
+export const fmtMoney = (n: number, l: Language) =>
+  new Intl.NumberFormat(loc(l), { style: "currency", currency: "USD" }).format(n);
+export const pageHead = (title: string, description: string) => ({
+  meta: [
+    { title: `${title} — MASRI HEAT` },
+    { name: "description", content: description },
+    { property: "og:title", content: `${title} — MASRI HEAT` },
+    { property: "og:description", content: description },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ],
+});

@@ -1,0 +1,103 @@
+import type { Role } from "@/config/app";
+
+export type Member = {
+  id: string;
+  displayName: string;
+  username: string;
+  bio: string;
+  country: string;
+  joinedAt: string;
+  role: Exclude<Role, "visitor">;
+  badges: string[];
+  cover: string;
+  hue: number; // avatar monogram tint seed
+  postsCount: number;
+  official?: boolean;
+};
+
+export type Comment = { id: string; authorId: string; text: string; createdAt: string };
+export type PostCategory = "discussion" | "fanart" | "live" | "ai";
+export type Post = {
+  id: string;
+  authorId: string;
+  text: string;
+  image?: string;
+  category: PostCategory;
+  createdAt: string;
+  reactions: number;
+  comments: Comment[];
+};
+
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  date: string;
+  image?: string;
+  kind: "news" | "announcement" | "photo" | "video";
+};
+
+export type EventItem = {
+  id: string;
+  title: string;
+  description: string;
+  date: string; // ISO
+  durationMin: number;
+  kind: "tiktok_live" | "community" | "premiere";
+  image: string;
+  attendees: number;
+  premiumOnly?: boolean;
+};
+
+export type Poll = {
+  id: string;
+  question: string;
+  options: { id: string; label: string; votes: number }[];
+  closesAt: string;
+  closed?: boolean;
+};
+
+export type NotificationKind =
+  "post" | "comment" | "reaction" | "event" | "announcement" | "premium";
+export type NotificationItem = {
+  id: string;
+  kind: NotificationKind;
+  text: string;
+  createdAt: string;
+  link: string;
+};
+
+export type GalleryItem = {
+  id: string;
+  title: string;
+  type: "image" | "video";
+  category: "deities" | "architecture" | "artifacts" | "portraits";
+  collection: string;
+  image: string;
+  creatorId: string;
+  tool: string;
+  description: string;
+  createdAt: string;
+};
+
+export type PremiumItem = {
+  id: string;
+  title: string;
+  kind: "video" | "bts" | "creation" | "announcement" | "collection";
+  image: string;
+  duration?: string;
+  description: string;
+};
+
+export type Product = {
+  id: string;
+  name: string;
+  category: "apparel" | "jewelry" | "music" | "digital";
+  digital: boolean;
+  price: number;
+  image: string;
+  description: string;
+  featured?: boolean;
+};
+
+export type Purchase = { id: string; label: string; amount: number; date: string };
