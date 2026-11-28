@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Crown, Minus } from "lucide-react";
 import { toast } from "sonner";
-import { newId, useStore } from "@/lib/store";
+import { newId } from "@/lib/id";
+import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtMoney, pageHead } from "@/lib/format";
 import { APP_CONFIG } from "@/config/app";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";

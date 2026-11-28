@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { CheckCircle2, Sparkles } from "lucide-react";
-import { newId, useStore } from "@/lib/store";
+import { newId } from "@/lib/id";
+import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
 import { INVITATION_CODES } from "@/data/mock";
 import { IMG } from "@/data/images";

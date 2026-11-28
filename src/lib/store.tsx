@@ -1,37 +1,9 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import { APP_CONFIG, type Language, type Role } from "@/config/app";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { APP_CONFIG, type Role } from "@/config/app";
 import { ANNOUNCEMENTS, EVENTS, INITIAL_PURCHASES, MEMBERS, POLLS, POSTS } from "@/data/mock";
-import type { Announcement, EventItem, Member, Poll, Post, Purchase } from "@/data/types";
 import { en, type TranslationKey } from "@/i18n/en";
 import { fr } from "@/i18n/fr";
-
-export type State = {
-  lang: Language;
-  accountId: string | null;
-  posts: Post[];
-  reacted: string[];
-  rsvp: Record<string, "going" | "interested">;
-  votes: Record<string, string>;
-  polls: Poll[];
-  events: EventItem[];
-  announcements: Announcement[];
-  cart: string[];
-  purchases: Purchase[];
-  read: string[];
-  profiles: Record<string, { displayName?: string; username?: string; bio?: string }>;
-  roleOverride: Record<string, Exclude<Role, "visitor">>;
-  removed: string[];
-  suspended: string[];
-  extraMembers: Member[];
-};
+import { StoreContext, type State, type StoreContextValue } from "./store-context";
 
 const initial = (): State => ({
   lang: APP_CONFIG.defaultLanguage,
@@ -54,22 +26,6 @@ const initial = (): State => ({
 });
 
 const dict = { en, fr };
-
-type Ctx = {
-  state: State;
-  hydrated: boolean;
-  update: (fn: (s: State) => State) => void;
-  t: (k: TranslationKey, vars?: Record<string, string | number>) => string;
-  tx: (en: string, fr: string) => string;
-  members: Member[];
-  getMember: (id: string) => Member | undefined;
-  me: Member | null;
-  role: Role;
-  isPremium: boolean;
-  isAdmin: boolean;
-};
-
-const StoreContext = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
@@ -97,7 +53,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback((fn: (s: State) => State) => setState(fn), []);
 
-  const value = useMemo<Ctx>(() => {
+  const value = useMemo<StoreContextValue>(() => {
     const members = [...MEMBERS, ...state.extraMembers]
       .filter((m) => !state.removed.includes(m.id))
       .map((m) => ({ ...m, ...state.profiles[m.id], role: state.roleOverride[m.id] ?? m.role }));
@@ -126,12 +82,3 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
-
-export function useStore() {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error("useStore must be used inside StoreProvider");
-  return ctx;
-}
-
-export const newId = (p: string) =>
-  `${p}${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;

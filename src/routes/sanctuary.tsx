@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Crown, Lock, Play } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
 import { PREMIUM } from "@/data/mock";

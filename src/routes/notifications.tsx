@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bell, Calendar, Crown, Heart, MessageCircle, Star } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { fmtDateTime, pageHead } from "@/lib/format";
 import { NOTIFICATIONS } from "@/data/mock";
 import type { NotificationKind } from "@/data/types";

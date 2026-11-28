@@ -19,7 +19,7 @@ import {
   UserRound,
   Repeat,
 } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { NOTIFICATIONS, DEMO_ACCOUNTS } from "@/data/mock";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar } from "./ui";
@@ -154,7 +154,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function useUnread() {
+function useUnread() {
   const { state } = useStore();
   return NOTIFICATIONS.filter((n) => !state.read.includes(n.id)).length;
 }

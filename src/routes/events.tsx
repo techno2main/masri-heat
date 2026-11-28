@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Clock, Lock, Star, Users } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { fmtDateTime, pageHead } from "@/lib/format";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";

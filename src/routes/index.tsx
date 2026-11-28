@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Crown, Lock } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtDateTime, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
 import { GALLERY, PREMIUM } from "@/data/mock";

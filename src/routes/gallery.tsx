@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import { GALLERY } from "@/data/mock";
 import type { GalleryItem } from "@/data/types";

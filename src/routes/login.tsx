@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Crown, KeyRound, Shield, Star, User } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
 import { DEMO_ACCOUNTS } from "@/data/mock";
 import { Button } from "@/components/ui/button";

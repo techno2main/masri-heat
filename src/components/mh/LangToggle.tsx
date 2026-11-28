@@ -1,4 +1,4 @@
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { cn } from "@/lib/utils";
 
 export function LangToggle() {

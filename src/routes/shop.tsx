@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { newId, useStore } from "@/lib/store";
+import { newId } from "@/lib/id";
+import { useStore } from "@/lib/store-context";
 import { fmtMoney, pageHead } from "@/lib/format";
 import { PRODUCTS } from "@/data/mock";
 import type { Product } from "@/data/types";

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import type { Poll } from "@/data/types";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";

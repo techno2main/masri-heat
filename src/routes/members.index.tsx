@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
 import { Avatar, PageHeader, RoleBadge } from "@/components/mh/ui";
 import { Input } from "@/components/ui/input";

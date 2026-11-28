@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Pencil, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import { Avatar, BadgeChip, PostCard, RoleBadge, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";

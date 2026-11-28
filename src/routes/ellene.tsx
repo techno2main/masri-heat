@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Info, Play } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
