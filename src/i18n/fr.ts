@@ -33,7 +33,7 @@ export const fr: Record<TranslationKey, string> = {
   "role.member": "Membre",
   "role.premium": "Membre Premium",
   "role.admin": "Admin",
-  "role.ellene": "Artiste officielle",
+  "role.ellene": "Artiste",
   "account.switch": "Changer de compte démo",
   "account.signOut": "Se déconnecter",
   "account.signedInAs": "Connecté en tant que",

@@ -31,7 +31,7 @@ export const en = {
   "role.member": "Member",
   "role.premium": "Premium member",
   "role.admin": "Admin",
-  "role.ellene": "Official artist",
+  "role.ellene": "Artist",
   "account.switch": "Switch demo account",
   "account.signOut": "Sign out",
   "account.signedInAs": "Signed in as",
