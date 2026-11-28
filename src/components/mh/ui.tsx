@@ -4,11 +4,21 @@ import { BadgeCheck, Heart, MessageCircle, Send } from "lucide-react";
 import type { Member, Post } from "@/data/types";
 import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, genderMark } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { TranslationKey } from "@/i18n/en";
+
+/** Member name as displayed across the app: gender marker + uppercase name. */
+export function MemberName({ member }: { member: Pick<Member, "displayName" | "gender"> }) {
+  return (
+    <>
+      {genderMark(member)}
+      <span className="uppercase">{member.displayName}</span>
+    </>
+  );
+}
 
 export function Avatar({
   member,
@@ -17,12 +27,13 @@ export function Avatar({
   member: Pick<Member, "displayName" | "hue" | "official">;
   size?: "sm" | "md" | "lg" | "xl";
 }) {
-  const initials = member.displayName
-    .split(" ")
-    .map((p) => p[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  // Display names may carry LIVE-style emoji decorations: keep letters and digits for initials.
+  const words = member.displayName
+    .replace(/[^\p{L}\p{N}\s_-]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p) => p[0] ?? "");
+  const initials = (words.join("").slice(0, 2) || member.displayName.slice(0, 1)).toUpperCase();
   const dim = {
     sm: "size-9 text-xs",
     md: "size-11 text-sm",
@@ -164,7 +175,7 @@ export function PostCard({ post }: { post: Post }) {
               params={{ id: author.id }}
               className="truncate font-semibold hover:text-primary"
             >
-              {author.displayName}
+              <MemberName member={author} />
             </Link>
             <RoleBadge member={author} />
           </div>
@@ -205,7 +216,9 @@ export function PostCard({ post }: { post: Post }) {
               <div key={c.id} className="flex gap-2">
                 <Avatar member={a} size="sm" />
                 <div className="min-w-0 rounded-lg bg-muted px-3 py-2 text-sm">
-                  <span className="font-semibold">{a.displayName}</span>{" "}
+                  <span className="font-semibold">
+                    <MemberName member={a} />
+                  </span>{" "}
                   <span className="text-foreground/85">{c.text}</span>
                 </div>
               </div>

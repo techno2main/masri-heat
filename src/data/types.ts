@@ -1,9 +1,12 @@
 import type { Role } from "@/config/app";
 
+export type Gender = "male" | "female";
+
 export type Member = {
   id: string;
   displayName: string;
   username: string;
+  gender?: Gender;
   bio: string;
   country: string;
   joinedAt: string;

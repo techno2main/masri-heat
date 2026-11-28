@@ -4,7 +4,14 @@ import { Pencil, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
-import { Avatar, BadgeChip, PostCard, RoleBadge, SectionTitle } from "@/components/mh/ui";
+import {
+  Avatar,
+  BadgeChip,
+  MemberName,
+  PostCard,
+  RoleBadge,
+  SectionTitle,
+} from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -87,7 +94,9 @@ function Profile() {
           )}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold">{m.displayName}</h1>
+          <h1 className="text-2xl font-bold">
+            <MemberName member={m} />
+          </h1>
           <RoleBadge member={m} />
         </div>
         <div className="text-sm text-muted-foreground">@{m.username}</div>

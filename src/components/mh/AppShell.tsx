@@ -22,7 +22,7 @@ import {
 import { useStore } from "@/lib/store-context";
 import { NOTIFICATIONS, DEMO_ACCOUNTS } from "@/data/mock";
 import type { TranslationKey } from "@/i18n/en";
-import { Avatar } from "./ui";
+import { Avatar, MemberName } from "./ui";
 import { LangToggle } from "./LangToggle";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -93,7 +93,9 @@ function AccountMenu() {
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel>
           <div className="text-xs text-muted-foreground">{t("account.signedInAs")}</div>
-          <div className="truncate">{me.displayName}</div>
+          <div className="truncate">
+            <MemberName member={me} />
+          </div>
           <div className="text-xs font-normal text-primary">{t(`role.${me.role}`)}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

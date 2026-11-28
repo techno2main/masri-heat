@@ -1,4 +1,5 @@
 import type { Language } from "@/config/app";
+import type { Gender } from "@/data/types";
 const loc = (l: Language) => (l === "fr" ? "fr-FR" : "en-US");
 export const fmtDate = (iso: string, l: Language) =>
   new Intl.DateTimeFormat(loc(l), {
@@ -28,3 +29,7 @@ export const pageHead = (title: string, description: string) => ({
     { name: "twitter:card", content: "summary_large_image" },
   ],
 });
+
+/** Gender marker displayed before member names: 🔥 for men, 🪭 for women. */
+export const genderMark = (member: { gender?: Gender }) =>
+  member.gender === "male" ? "🔥 " : member.gender === "female" ? "🪭 " : "";

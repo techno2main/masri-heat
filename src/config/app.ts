@@ -5,7 +5,8 @@ export const APP_CONFIG = {
   artist: "Ellene Masri",
   defaultLanguage: "en" as const,
   languages: ["en", "fr"] as const,
-  storageKey: "masri-heat-demo-v1",
+  // Bumped whenever the seeded member list changes: stale demo sessions are invalidated.
+  storageKey: "masri-heat-demo-v2",
   dataSource: "mock" as "mock" | "api",
   apiBaseUrl: "/api/v1", // future PHP 8.5 REST API on OVH
   currency: "USD",

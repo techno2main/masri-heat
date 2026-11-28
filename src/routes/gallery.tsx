@@ -5,7 +5,7 @@ import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import { GALLERY } from "@/data/mock";
 import type { GalleryItem } from "@/data/types";
-import { PageHeader, SectionTitle } from "@/components/mh/ui";
+import { MemberName, PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -172,7 +172,7 @@ function Gallery() {
               <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("gallery.creator")}</dt>
-                  <dd>{creator?.displayName ?? "—"}</dd>
+                  <dd>{creator ? <MemberName member={creator} /> : "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("gallery.tool")}</dt>

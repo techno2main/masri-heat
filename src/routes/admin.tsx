@@ -6,7 +6,7 @@ import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtDateTime, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
-import { Avatar, PageHeader } from "@/components/mh/ui";
+import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,7 +59,7 @@ function Admin() {
                     <Avatar member={m} size="sm" />
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">
-                        {m.displayName}{" "}
+                        <MemberName member={m} />{" "}
                         {suspended && (
                           <span className="text-xs text-destructive">· {t("admin.suspend")}</span>
                         )}
@@ -113,7 +113,8 @@ function Admin() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-xs text-muted-foreground">
-                    {getMember(p.authorId)?.displayName} · {fmtDate(p.createdAt, state.lang)}
+                    <MemberName member={getMember(p.authorId) ?? { displayName: "—" }} /> ·{" "}
+                    {fmtDate(p.createdAt, state.lang)}
                   </div>
                   <p className="line-clamp-2 text-sm">{p.text}</p>
                 </div>

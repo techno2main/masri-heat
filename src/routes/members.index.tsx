@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
-import { Avatar, PageHeader, RoleBadge } from "@/components/mh/ui";
+import { Avatar, MemberName, PageHeader, RoleBadge } from "@/components/mh/ui";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/members/")({
@@ -53,7 +53,9 @@ function Members() {
               <div className="-mt-7 px-4 pb-4">
                 <Avatar member={m} size="lg" />
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{m.displayName}</span>
+                  <span className="font-semibold">
+                    <MemberName member={m} />
+                  </span>
                   <RoleBadge member={m} />
                 </div>
                 <div className="text-xs text-muted-foreground">
