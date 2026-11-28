@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { APP_CONFIG, type Role } from "@/config/app";
-import { ANNOUNCEMENTS, EVENTS, INITIAL_PURCHASES, MEMBERS, POLLS, POSTS } from "@/data/mock";
+import {
+  ANNOUNCEMENTS,
+  EVENTS,
+  INITIAL_NEWSLETTER_SUBSCRIBERS,
+  INITIAL_PURCHASES,
+  MEMBERS,
+  POLLS,
+  POSTS,
+} from "@/data/mock";
 import { en, type TranslationKey } from "@/i18n/en";
 import { fr } from "@/i18n/fr";
 import { StoreContext, type State, type StoreContextValue } from "./store-context";
@@ -23,6 +31,7 @@ const initial = (): State => ({
   removed: [],
   suspended: [],
   extraMembers: [],
+  newsletterSubscribed: INITIAL_NEWSLETTER_SUBSCRIBERS,
 });
 
 const dict = { en, fr };

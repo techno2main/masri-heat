@@ -104,3 +104,37 @@ export type Product = {
 };
 
 export type Purchase = { id: string; label: string; amount: number; date: string };
+
+/** Internal destinations a newsletter can point to (kept in sync with the route tree). */
+export type NewsletterLink =
+  | "/wall"
+  | "/members"
+  | "/events"
+  | "/ellene"
+  | "/sanctuary"
+  | "/gallery"
+  | "/oracle"
+  | "/shop"
+  | "/membership";
+
+/** A newsletter edition is rendered from ordered blocks, never from raw HTML. */
+export type NewsletterBlock =
+  | { kind: "intro"; text: string }
+  | { kind: "heading"; text: string }
+  | { kind: "paragraph"; text: string }
+  | { kind: "quote"; text: string; author?: string }
+  | { kind: "image"; src: string; caption?: string }
+  | { kind: "list"; title?: string; items: string[] }
+  | { kind: "link"; label: string; to: NewsletterLink };
+
+export type Newsletter = {
+  id: string;
+  issue: number;
+  title: string;
+  subtitle: string;
+  date: string; // ISO date
+  cover: string;
+  readingMinutes: number;
+  authorId: string;
+  blocks: NewsletterBlock[];
+};

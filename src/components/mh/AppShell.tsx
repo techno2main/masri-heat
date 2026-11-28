@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   MessagesSquare,
+  ScrollText,
   Shield,
   ShoppingBag,
   Sparkles,
@@ -41,6 +42,7 @@ type NavItem = {
     | "/wall"
     | "/members"
     | "/events"
+    | "/newsletters"
     | "/ellene"
     | "/sanctuary"
     | "/gallery"
@@ -57,6 +59,7 @@ const NAV: NavItem[] = [
   { to: "/wall", key: "nav.wall", icon: MessagesSquare },
   { to: "/members", key: "nav.members", icon: Users },
   { to: "/events", key: "nav.events", icon: Calendar },
+  { to: "/newsletters", key: "nav.newsletters", icon: ScrollText },
   { to: "/ellene", key: "nav.ellene", icon: Star },
   { to: "/sanctuary", key: "nav.sanctuary", icon: Crown },
   { to: "/gallery", key: "nav.gallery", icon: Images },
@@ -182,7 +185,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const bottom: NavItem[] = [NAV[0]!, NAV[1]!, NAV[3]!, NAV[9]!];
+  const bottom: NavItem[] = ["/", "/wall", "/events", "/notifications"].map((to) =>
+    NAV.find((n) => n.to === to)!,
+  );
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto border-r border-sidebar-border bg-sidebar p-4 lg:flex">

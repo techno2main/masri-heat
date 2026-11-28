@@ -14,6 +14,8 @@ export default defineConfig(({ command }) => ({
     host: "127.0.0.1",
     port: DEV_PORT,
     strictPort: true,
+    // Autorise le tunnel ngrok utilisé pour les previews partagées (dev uniquement).
+    allowedHosts: [".ngrok-free.dev", ".ngrok-free.app"],
   },
   preview: {
     host: "127.0.0.1",
