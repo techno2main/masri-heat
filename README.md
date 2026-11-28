@@ -32,14 +32,15 @@ dependencies de Vitest 4 fait échouer l'installation standard
 
 ## Scripts
 
-| Commande          | Rôle                                       |
-| ----------------- | ------------------------------------------ |
-| `npm run dev`     | Serveur de développement sur le port 8080  |
-| `npm run build`   | Build de production                        |
-| `npm run preview` | Prévisualisation du build sur le port 8080 |
-| `npm run lint`    | ESLint                                     |
-| `npm run format`  | Prettier                                   |
-| `npm run test`    | Tests Vitest                               |
+| Commande                | Rôle                                       |
+| ----------------------- | ------------------------------------------ |
+| `npm run dev`           | Serveur de développement sur le port 8080  |
+| `npm run build`         | Build de production                        |
+| `npm run preview`       | Prévisualisation du build sur le port 8080 |
+| `npm run lint`          | ESLint + classes Tailwind canoniques       |
+| `npm run lint:tailwind` | Contrôle des classes Tailwind canoniques   |
+| `npm run format`        | Prettier                                   |
+| `npm run test`          | Tests Vitest                               |
 
 ## Structure
 
