@@ -43,11 +43,11 @@ export const MEMBERS: Member[] = [
     postsCount: 87,
   },
   {
-    id: "marcus",
-    displayName: "Marcus Bell",
-    username: "marcusbell",
-    bio: "Community moderator. Ask me anything about the archive.",
-    country: "Canada",
+    id: "tyson",
+    displayName: "Tyson Jackson",
+    username: "tysonjackson",
+    bio: "Community administrator. Ask me anything about the archive.",
+    country: "France",
     joinedAt: "2025-02-02",
     role: "admin",
     badges: ["moderator", "early"],
@@ -296,7 +296,7 @@ export const POSTS: Post[] = [
     comments: [
       {
         id: "c6",
-        authorId: "marcus",
+        authorId: "tyson",
         text: "Pinning this to the highlights. Love it.",
         createdAt: "2026-11-25T13:00:00Z",
       },
@@ -743,6 +743,6 @@ export const INVITATION_CODES = ["HEAT-2026", "NILE-GOLD", "RA-SUN-77"];
 export const DEMO_ACCOUNTS: Record<"member" | "premium" | "admin" | "ellene", string> = {
   member: "camille",
   premium: "layla",
-  admin: "marcus",
+  admin: "tyson",
   ellene: "ellene",
 };

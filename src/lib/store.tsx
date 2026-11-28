@@ -27,6 +27,9 @@ const initial = (): State => ({
 
 const dict = { en, fr };
 
+// Renamed demo accounts: a persisted session may still hold the old member id.
+const LEGACY_ACCOUNT_IDS: Record<string, string> = { marcus: "tyson" };
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
   const [hydrated, setHydrated] = useState(false);
@@ -34,7 +37,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(APP_CONFIG.storageKey);
-      if (raw) setState({ ...initial(), ...(JSON.parse(raw) as Partial<State>) });
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<State>;
+        const accountId = saved.accountId
+          ? (LEGACY_ACCOUNT_IDS[saved.accountId] ?? saved.accountId)
+          : null;
+        setState({ ...initial(), ...saved, accountId });
+      }
     } catch {
       /* ignore corrupted demo data */
     }
