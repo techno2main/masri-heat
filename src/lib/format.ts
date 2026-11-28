@@ -19,6 +19,7 @@ export const fmtDateTime = (iso: string, l: Language) =>
   }).format(new Date(iso)) + " UTC";
 export const fmtMoney = (n: number, l: Language) =>
   new Intl.NumberFormat(loc(l), { style: "currency", currency: "USD" }).format(n);
+export const fmtNumber = (n: number, l: Language) => new Intl.NumberFormat(loc(l)).format(n);
 export const pageHead = (title: string, description: string) => ({
   meta: [
     { title: `${title} — MASRI HEAT` },

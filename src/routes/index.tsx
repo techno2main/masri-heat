@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Crown, Lock } from "lucide-react";
 import { useStore } from "@/lib/store-context";
-import { fmtDate, fmtDateTime, pageHead } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtNumber, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
-import { GALLERY, PREMIUM } from "@/data/mock";
+import { COMMUNITY_STATS, GALLERY, PREMIUM } from "@/data/mock";
 import { PostCard, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 
@@ -17,13 +17,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { t, me, state, members, isPremium } = useStore();
+  const { t, me, state, isPremium } = useStore();
   const upcoming = state.events.filter((e) => e.date >= "2026-11-28").slice(0, 3);
   const next = upcoming[0];
   const stats = [
-    { label: t("home.stat.members"), value: (members.length * 211).toLocaleString() },
-    { label: t("home.stat.posts"), value: "1,284" },
-    { label: t("home.stat.countries"), value: new Set(members.map((m) => m.country)).size * 4 },
+    { label: t("home.stat.members"), value: fmtNumber(COMMUNITY_STATS.members, state.lang) },
+    { label: t("home.stat.posts"), value: fmtNumber(COMMUNITY_STATS.postsThisWeek, state.lang) },
+    { label: t("home.stat.countries"), value: fmtNumber(COMMUNITY_STATS.countries, state.lang) },
     { label: t("home.stat.live"), value: next ? fmtDate(next.date, state.lang) : "—" },
   ];
   return (

@@ -825,6 +825,16 @@ export const INITIAL_PURCHASES: Purchase[] = [
 
 export const INVITATION_CODES = ["HEAT-2026", "NILE-GOLD", "RA-SUN-77"];
 
+/**
+ * Figures shown in the home page stat tiles (demo content until the API exists).
+ * The "next live" tile is not stored here: it comes from the first upcoming item of EVENTS.
+ */
+export const COMMUNITY_STATS = {
+  members: 20,
+  postsThisWeek: 888,
+  countries: 4,
+};
+
 export const DEMO_ACCOUNTS: Record<"member" | "premium" | "admin" | "ellene", string> = {
   member: "monica",
   premium: "pamela",
