@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 2.0 |
+| Version du PA | 2.2 |
 | Date | 29/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0 à 8 terminées ; le backend d'authentification, des médias privés, de l'annuaire, des profils, du mur, des notifications, des événements, des sondages et des annonces est implémenté et les recettes locales sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 9 est la prochaine.
+**État au 29/11/2026 :** étapes 0 à 10 terminées ; le backend inclut l'authentification, les médias privés, l'annuaire, les profils, le mur, les notifications, les événements, les sondages, les annonces, Papyrus, la galerie, le Sanctuaire Premium, la boutique, les abonnements et l'historique d'achats ; les recettes locales des étapes terminées sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 11 est en cours : le code est livré, la recette HTTP reste à valider.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -37,16 +37,16 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 6 — Mur | **FAIT** | Lecture et écriture des posts, réactions/commentaires, suppressions logiques et limites de débit ; recette §9.8 validée. |
 | 7 — Notifications | **FAIT** | Fan-out, déclencheurs, boîte de réception, lecture et purge à 12 mois ; recette §9.9 validée. |
 | 8 — Événements, Oracle, annonces | **FAIT** | Catalogue/RSVP, événements admin audités, sondages/votes, annonces Ellene et notifications de publication ; recette HTTP validée. |
-| 9 — Papyrus, galerie, sanctuaire | **À FAIRE** | Contenus persistants et contrôle Premium. |
-| 10 — Boutique et abonnements | **À FAIRE** | Panier, commandes, abonnements et historique. |
-| 11 — Administration | **À FAIRE** | Modération, statistiques et journal d'audit. |
+| 9 — Papyrus, galerie, sanctuaire | **FAIT** | Éditions/blocs et inscriptions Papyrus, galerie avec suppression logique, contenus Premium et protection des assets ; recette HTTP validée. |
+| 10 — Boutique et abonnements | **FAIT** | Catalogue, panier, checkout idempotent, commandes, abonnements, rôle Premium et historique ; recette §9.12 validée. |
+| 11 — Administration | **EN COURS** | Membres, modération, invitations, journal d'audit et statistiques livrés ; recette HTTP à faire. |
 | 12 — Bascule du front | **À FAIRE** | Écrans migrés progressivement vers l'API, recette réussie. |
 | 13 — Durcissement et production | **À FAIRE** | Sécurité, sauvegardes, restauration et recette OVH validées. |
 
 ### Prochaine action
 
-**Étape 9 — action 1 sur 5 :** créer `GET /newsletters` avec éditions publiées et compteur d'inscriptions actives.
-Une action à la fois ; attendre le go explicite avant de commencer.
+**Étape 11 — recette des actions 1 à 5 :** valider en HTTP la liste et la modification des membres, la modération auditée, les invitations, `/admin/stats`, `/stats` et `/home`, puis consigner le résultat.
+Le code est livré ; attendre le go explicite avant de lancer la recette.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -131,11 +131,23 @@ Une action à la fois ; attendre le go explicite avant de commencer.
 
 | Action | État | Livrable |
 | --- | --- | --- |
-| 1/5 | **À FAIRE** | `GET /newsletters` : éditions publiées et nombre d'inscriptions actives. |
-| 2/5 | **À FAIRE** | `GET /newsletters/{id}` et `POST|PATCH /newsletters` par Ellene : DTO à blocs typés/ordonnés et remplacement transactionnel. |
-| 3/5 | **À FAIRE** | `PUT|DELETE /newsletters/subscription` : inscription/désinscription persistante. |
-| 4/5 | **À FAIRE** | Galerie : collections, lecture, dépôt membre et suppression logique auteur/admin. |
-| 5/5 | **À FAIRE** | Contenus Premium : accès réservé aux ayants droit et URL d'asset privée. |
+| 1/5 | **FAIT** | `GET /newsletters` : éditions publiées et nombre d'inscriptions actives. |
+| 2/5 | **FAIT** | `GET /newsletters/{id}` et `POST|PATCH /newsletters` par Ellene : DTO à blocs typés/ordonnés, validation et remplacement transactionnel. |
+| 3/5 | **FAIT** | `PUT|DELETE /newsletters/subscription` : inscription/désinscription persistante, sans suppression de ligne. |
+| 4/5 | **FAIT** | Galerie : collections, lecture filtrée/paginée, dépôt membre avec média lui appartenant et suppression logique auteur/admin. |
+| 5/5 | **FAIT** | `GET /premium-items` réservé aux rôles Premium ; URLs d'asset émises uniquement aux ayants droit et route média directe protégée. |
+
+### Découpage de l'étape 10 (7 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/7 | **FAIT** | Catalogue actif `GET /products` et `GET /products/{id}`, filtres catégorie/featured et DTO produit. |
+| 2/7 | **FAIT** | Panier membre : lecture, upsert, mise à jour, suppression d'une ligne et vidage ; prix/total relus côté serveur. |
+| 3/7 | **FAIT** | Checkout transactionnel, stock, instantanés de commande, paiement manuel réussi, achats, vidage et rejouabilité `Idempotency-Key`. |
+| 4/7 | **FAIT** | Liste paginée des commandes et détail limité au propriétaire ou à l'admin. |
+| 5/7 | **FAIT** | Liste des plans, création d'abonnement unique, annulation en fin de période et lecture de l'abonnement courant. |
+| 6/7 | **FAIT** | `Billing::syncRole()` conserve l'accès jusqu'à l'échéance, applique le rôle Premium, puis le recalcule à l'expiration ; achat créé à chaque facturation simulée. |
+| 7/7 | **FAIT** | Historique paginé des achats, du plus récent au plus ancien. |
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -187,6 +199,10 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 5 | Actions 1–4/4 : annuaire authentifié avec recherche `q`, pagination, badges triés et compteurs ; détail par `public_id`/username ; mise à jour de profil avec champs allowlistés, validation, unicité et CSRF ; DTO conforme sans champs privés et URL de couverture média/démo. Recette HTTP : anonyme 401, login 200, recherche Pamela 1 résultat (`early`, `live_regular`), détails par les deux identifiants 200, pagination (5/5 et cas `per_page=1`), absent 404, page invalide 422, bio persistée puis restaurée, username existant 409, champ inconnu 422, absence CSRF 403 sans changement, logout 204. Lecture DB et syntaxe PHP validées ; bio Tyson restaurée, sessions de test révoquées et lignes de login de recette nettoyées. Serveur API temporaire arrêté ; Vite 5188 non relancé ni arrêté. | Étape 5 **FAIT** ; étape 6 **À FAIRE** (6 actions planifiées). |
 | 29/11/2026 | 6 | Actions 1–6/6 : endpoints de flux/détail/commentaires, création de posts/commentaires, réactions idempotentes, suppressions logiques et limites transactionnelles livrés. Recette HTTP : anonyme 401 ; filtres/pagination et commentaires seedés conformes ; création 201 avec ULID ; média d'un autre propriétaire et catégorie invalide 422 ; absence CSRF 403 ; réactions `1,1,0,0` après répétitions POST/DELETE ; non-auteur 403, auteur/admin 204, post supprimé 404 ; commentaires paginés et compteur vérifiés ; 20e post accepté puis 21e 429, 60e commentaire compté puis tentative suivante 429, avec `Retry-After`. 20 posts temporaires supprimés (commentaires/réactions en cascade), deux tentatives de connexion de recette supprimées, sessions révoquées. Requêtes SQL de lecture, lint PHP et intégrité Git vérifiés ; serveur API arrêté, ports de recette fermés, Vite 5188 PID 24500 répond 200 et reste intact. | Étape 6 **FAIT** ; étape 7 **À FAIRE** (4 actions planifiées). |
 | 29/11/2026 | 7 | Actions 1–4/4 : fan-out en lot avec destinataire actif et exclusion de l'acteur ; notifications de commentaire/réaction intégrées aux transactions, méthodes d'annonce/Premium/événement prêtes ; liste filtrable, lecture individuelle/globale et compteur `/auth/me` ; purge des notifications lues de plus de 12 mois validée en recette. Recette HTTP : anonyme 401 ; commentaire et réaction génèrent chacun une notification à Debbie, répétition de réaction sans doublon, aucun envoi à Tyson ; lecture par un autre membre 404 ; CSRF absent 403 ; lecture idempotente et `read-all`/`/auth/me` à 0 ; filtre invalide 422. Fan-out contrôlé : annonces 19, événements 19 membres actifs, Premium 14 membres Premium, aucun envoi à l'acteur ou à un autre rôle. Purge : notification lue de test de plus de 12 mois supprimée (1) par la requête de recette, la commande de production `bin/cron.php` restant à livrer à l'étape 13. Données de recette supprimées ; base revenue à 9 notifications seedées, 0 notification lue périmée, 0 post temporaire et 0 tentative login récente de test. PHP lint et `git diff --check` valides ; serveur temporaire arrêté, `8189` fermé, Vite `5188` PID 24500 répond 200 et reste intact. | Étape 7 **FAIT** ; étape 8 **À FAIRE** (6 actions planifiées). |
+| 29/11/2026 | 8 | Actions 1–6/6 : catalogue/RSVP événements, CRUD événements audité, sondages/votes uniques et clôturables, annonces Ellene avec fan-out unique. Recette HTTP vérifiée (403/409/410, RSVP stable, options `a/b`, PATCH partiels) ; données, notifications, audits, sessions et tentatives temporaires nettoyés ; compteur seedé `demo-e3` restauré. | Étape 8 **FAIT** ; étape 9 **À FAIRE** (5 actions planifiées). |
+| 29/11/2026 | 9 | Actions 1–5/5 : Papyrus (liste/détail/blocs/édition), abonnement durable, galerie/collections et soft delete, catalogue Premium avec contrôle de l'accès direct aux assets. Recette HTTP validée : 4 newsletters, 10 abonnés, 8 œuvres, 3 collections, bloc image invalide 422, non-auteur 403, membre sur média Premium 403 et ayante droit 200. Toutes données et traces temporaires nettoyées ; `asset_id` seedé restauré à NULL ; API temporaire arrêtée, Vite intact. | Étape 9 **FAIT** ; étape 10 **À FAIRE** (7 actions planifiées). |
+| 29/11/2026 | 10 | Actions 1–7/7 : catalogue, panier, checkout idempotent, commandes, abonnements, recalcul du rôle Premium et historique ; recette §9.12 validée (commande payée rejouable, rôle premium, annulation programmée), paramètres PDO répétés corrigés, données de test nettoyées. | Étape 10 **FAIT** ; étape 11 **À FAIRE** (5 actions planifiées). |
+| 29/11/2026 | 11 | Actions 1–5/5 : `Admin`, `Stats`, `AdminController` et `StatsController` livrés avec cache privé de 30 s et en-têtes maîtrisés ; lint PHP validé. | Étape 11 **EN COURS** ; recette HTTP à faire. |
 
 ---
 
@@ -1794,13 +1810,23 @@ restauré à `286`. Le serveur API de recette a été arrêté ; Vite `5188` est
 
 ```powershell
 Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/newsletters' -WebSession $session
-Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/newsletters/papyrus-14' -WebSession $session
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/newsletters/demo-papyrus-14' -WebSession $session
 Invoke-RestMethod -Method Put -Uri 'http://127.0.0.1:8189/api/v1/newsletters/subscription' -WebSession $session -Headers $headers
 ```
 
 Attendu : 4 éditions, blocs dans l'ordre (`intro` en premier), `blocks[].kind` conformes,
 `subscribed = true` puis `false` après `DELETE` ; un membre simple sur `/premium-items` reçoit
 `403 premium_required` ; un bloc `image` sans `mediaId` est refusé (`422 validation_failed`).
+
+**Recette du 29/11/2026** : lectures HTTP : 4 éditions, 10 abonnés actifs, édition `demo-papyrus-14`
+avec 13 blocs (`intro` en tête), 8 œuvres galerie et 3 collections. Édition temporaire créée,
+consultée, passée en brouillon puis republiée ; bloc image sans `mediaId` refusé en 422. Inscription
+Swatta répétée sans doublon, désinscription idempotente ; compteur restauré à 10. Œuvre temporaire
+créée ; suppression par non-auteur refusée 403, par Ellene réussie 204. Compte `member` refusé sur
+`/premium-items` et sur l'URL directe d'un asset Premium (403) ; compte `premium` reçoit les six
+contenus et ouvre l'asset (200). L'asset seedé a été restauré à `NULL`. Éditions, œuvre, audit,
+abonnement temporaire, sessions et tentatives de recette nettoyés. Lint PHP et `git diff --check`
+valides ; API temporaire arrêtée, Vite `5188` laissé intact.
 
 ### 9.12 Étape 10 — Boutique, abonnements, historique
 
@@ -1827,7 +1853,7 @@ Attendu : 4 éditions, blocs dans l'ordre (`intro` en premier), `blocks[].kind` 
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/cart/items' -WebSession $session `
-  -Headers $headers -ContentType 'application/json' -Body '{"productId":"pr1","quantity":1}'
+  -Headers $headers -ContentType 'application/json' -Body '{"productId":"demo-pr1","quantity":1}'
 $order = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/checkout' -WebSession $session `
   -Headers ($headers + @{ 'Idempotency-Key' = 'test-checkout-1' }) -ContentType 'application/json' -Body '{}'
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/subscriptions' -WebSession $session `
@@ -1839,6 +1865,17 @@ panier vide après checkout ; rejouer la même `Idempotency-Key` ne crée pas de
 souscription, `GET /auth/me` renvoie `role = "premium"` et `GET /purchases` contient la ligne
 d'abonnement ; `DELETE /subscriptions/me` renvoie `cancelAtPeriodEnd = true` et conserve l'accès
 jusqu'à `currentPeriodEnd`.
+
+**Recette HTTP du 29/11/2026** : catalogue `demo-pr1` (79,00 USD) et plans lus ; Swatta a ajouté le
+produit, payé une commande (`paid`, total 79,00, un instantané et un achat), puis rejoué la clé
+`qa-step10-20261129-checkout` sans doublon ; panier vide. Souscription mensuelle créée, rôle lu en
+`premium`, achat d'abonnement visible, seconde souscription refusée en 409 ; annulation programmée
+et accès courant conservé jusqu'au 29/12/2026. La recette a révélé puis corrigé les paramètres PDO
+nommés répétés dans l'INSERT de commande. Commande, abonnement, paiements, achats, panier de test,
+sessions et tentatives de connexion créés pour la recette ont été supprimés ; rôle de Swatta restauré
+à `member`. Le code de démonstration préfixe les identifiants backend par `demo-`, d'où `demo-pr1`.
+Lint PHP et `git diff --check` validés ; le serveur temporaire sur `8189` a été arrêté ; Vite n'a pas
+été redémarré.
 
 ### 9.13 Étape 11 — Administration, statistiques, audit
 
@@ -2220,6 +2257,8 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 1.8 | 29/11/2026 | Étape 7 terminée : fan-out, déclencheurs, API de notifications et purge CLI validés ; recette et découpage de l'étape 8 consignés. |
 | 1.9 | 29/11/2026 | Action 4/4 de l'étape 7 reformulée : purge validée en recette, commande de production `bin/cron.php` planifiée à l'étape 13, conformément au périmètre initial. |
 | 2.0 | 29/11/2026 | Étape 8 terminée : événements/RSVP, sondages/votes et annonces livrés et testés ; résultat de recette et découpage de l'étape 9 consignés. |
+| 2.1 | 29/11/2026 | Étape 9 terminée : Papyrus, galerie et Sanctuaire Premium livrés et testés ; résultat de recette et découpage de l'étape 10 consignés. |
+| 2.2 | 29/11/2026 | Étape 10 terminée : boutique, abonnements et historique validés ; découpage de l'étape 11 consigné et code de l'administration livré en attente de recette. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
