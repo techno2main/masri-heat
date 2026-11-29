@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MediaController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -35,4 +36,6 @@ return [
     ['PATCH', '/auth/password', [AuthController::class, 'changePassword']],
     ['POST', '/auth/password/forgot', [AuthController::class, 'forgotPassword']],
     ['POST', '/auth/password/reset', [AuthController::class, 'resetPassword']],
+    ['POST', '/media', [MediaController::class, 'store']],
+    ['GET', '/media/{id}', [MediaController::class, 'show']],
 ];
