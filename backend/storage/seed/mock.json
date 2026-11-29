@@ -1,0 +1,1135 @@
+{
+    "MEMBERS": [
+        {
+            "id": "ellene",
+            "displayName": "Ellene",
+            "username": "ellenemasri",
+            "gender": "female",
+            "bio": "Official account. Singer, artist, owner of this temple. Based in Miami.",
+            "country": "United States",
+            "joinedAt": "2025-01-01",
+            "role": "ellene",
+            "badges": [
+                "official",
+                "founder"
+            ],
+            "cover": "/demo/ellene-stage.jpg",
+            "hue": 80,
+            "postsCount": 214,
+            "official": true
+        },
+        {
+            "id": "tyson",
+            "displayName": "Tys8n",
+            "username": "tys8njackson",
+            "gender": "male",
+            "bio": "Community administrator. Owner of the archive, ask me anything.",
+            "country": "France",
+            "joinedAt": "2025-02-02",
+            "role": "admin",
+            "badges": [
+                "moderator",
+                "early"
+            ],
+            "cover": "/demo/temple-hero.jpg",
+            "hue": 200,
+            "postsCount": 156
+        },
+        {
+            "id": "teresamiamor3",
+            "displayName": "Teresa",
+            "username": "teresamiamor3",
+            "gender": "female",
+            "bio": "Illustrator. I've been drawing Ellene as a goddess since 2024.",
+            "country": "United States",
+            "joinedAt": "2025-03-12",
+            "role": "premium",
+            "badges": [
+                "early",
+                "artist"
+            ],
+            "cover": "/demo/art-queen.jpg",
+            "hue": 340,
+            "postsCount": 42
+        },
+        {
+            "id": "gigi",
+            "displayName": "Gigi",
+            "username": "gigipalominod917",
+            "gender": "female",
+            "bio": "Headphones on, volume up. Sanctuary regular.",
+            "country": "United States",
+            "joinedAt": "2025-03-28",
+            "role": "premium",
+            "badges": [
+                "live_regular",
+                "creator"
+            ],
+            "cover": "/demo/art-anubis.jpg",
+            "hue": 280,
+            "postsCount": 51
+        },
+        {
+            "id": "lisa",
+            "displayName": "Lisa",
+            "username": "villa4104",
+            "gender": "female",
+            "bio": "Los Angeles. Opera background, pop heart.",
+            "country": "United States",
+            "joinedAt": "2025-08-03",
+            "role": "premium",
+            "badges": [],
+            "cover": "/demo/art-scarab.jpg",
+            "hue": 20,
+            "postsCount": 21
+        },
+        {
+            "id": "pamela",
+            "displayName": "Pamela",
+            "username": "pamelaloveandpeace",
+            "gender": "female",
+            "bio": "Night-shift nurse, day-shift Masri listener. Never misses a LIVE.",
+            "country": "United States",
+            "joinedAt": "2025-03-01",
+            "role": "premium",
+            "badges": [
+                "early",
+                "live_regular"
+            ],
+            "cover": "/demo/event-live.jpg",
+            "hue": 10,
+            "postsCount": 87
+        },
+        {
+            "id": "debbie",
+            "displayName": "Debbie",
+            "username": "debramarie150",
+            "gender": "female",
+            "bio": "Collector of scarab charms and late-night live clips.",
+            "country": "United States",
+            "joinedAt": "2025-04-18",
+            "role": "premium",
+            "badges": [
+                "live_regular"
+            ],
+            "cover": "/demo/art-scarab.jpg",
+            "hue": 350,
+            "postsCount": 38
+        },
+        {
+            "id": "moni",
+            "displayName": "Moni",
+            "username": "momo_waxing",
+            "gender": "female",
+            "bio": "Here for the vocals, the gold and the afterparty chats.",
+            "country": "United States",
+            "joinedAt": "2025-05-09",
+            "role": "premium",
+            "badges": [],
+            "cover": "/demo/sanctuary.jpg",
+            "hue": 300,
+            "postsCount": 24
+        },
+        {
+            "id": "sweetystar29",
+            "displayName": "Sweety",
+            "username": "sweetystar29",
+            "gender": "female",
+            "bio": "LIVE regular. Always the first one in the chat.",
+            "country": "United States",
+            "joinedAt": "2025-06-14",
+            "role": "premium",
+            "badges": [
+                "live_regular"
+            ],
+            "cover": "/demo/event-live.jpg",
+            "hue": 15,
+            "postsCount": 18
+        },
+        {
+            "id": "ronald",
+            "displayName": "Ronald",
+            "username": "61blackberry",
+            "gender": "male",
+            "bio": "I clip the best live moments so you don't have to.",
+            "country": "United States",
+            "joinedAt": "2025-05-30",
+            "role": "premium",
+            "badges": [],
+            "cover": "/demo/art-pyramid-city.jpg",
+            "hue": 25,
+            "postsCount": 12
+        },
+        {
+            "id": "swatta",
+            "displayName": "Swatta",
+            "username": "logan0140",
+            "gender": "female",
+            "bio": "Singer in training. Ellene's covers got me through finals.",
+            "country": "United States",
+            "joinedAt": "2025-07-21",
+            "role": "premium",
+            "badges": [],
+            "cover": "/demo/art-queen.jpg",
+            "hue": 45,
+            "postsCount": 9
+        },
+        {
+            "id": "sterling",
+            "displayName": "Sterling",
+            "username": "sterling.klemisch",
+            "gender": "male",
+            "bio": "Architect. Obsessed with temple geometry and golden ratios.",
+            "country": "United States",
+            "joinedAt": "2025-06-01",
+            "role": "premium",
+            "badges": [
+                "scholar"
+            ],
+            "cover": "/demo/temple-hero.jpg",
+            "hue": 250,
+            "postsCount": 33
+        },
+        {
+            "id": "morena",
+            "displayName": "Morena",
+            "username": "ride_or_die_queen_777",
+            "gender": "female",
+            "bio": "AI artist. Prompt engineer by day, pharaoh by night.",
+            "country": "United States",
+            "joinedAt": "2025-03-28",
+            "role": "premium",
+            "badges": [
+                "creator",
+                "artist"
+            ],
+            "cover": "/demo/art-anubis.jpg",
+            "hue": 210,
+            "postsCount": 74
+        },
+        {
+            "id": "jazzy",
+            "displayName": "Jazzy",
+            "username": "jazzyj779",
+            "gender": "male",
+            "bio": "Cairo born, Brooklyn based. Student of the old kingdoms.",
+            "country": "United States",
+            "joinedAt": "2025-09-10",
+            "role": "premium",
+            "badges": [],
+            "cover": "/demo/art-pyramid-city.jpg",
+            "hue": 140,
+            "postsCount": 29
+        },
+        {
+            "id": "monica",
+            "displayName": "Monica",
+            "username": "seechka",
+            "gender": "female",
+            "bio": "Architect. If MASRI HEAT were a building, I would draw it.",
+            "country": "United States",
+            "joinedAt": "2025-04-02",
+            "role": "premium",
+            "badges": [
+                "scholar"
+            ],
+            "cover": "/demo/sanctuary.jpg",
+            "hue": 60,
+            "postsCount": 17
+        },
+        {
+            "id": "greg",
+            "displayName": "Greg",
+            "username": "greg.wood187",
+            "gender": "male",
+            "bio": "History teacher. I correct hieroglyphs in fan art (kindly).",
+            "country": "United States",
+            "joinedAt": "2025-04-11",
+            "role": "premium",
+            "badges": [
+                "scholar"
+            ],
+            "cover": "/demo/temple-hero.jpg",
+            "hue": 180,
+            "postsCount": 46
+        },
+        {
+            "id": "nat",
+            "displayName": "Nat",
+            "username": "natharris852",
+            "gender": "male",
+            "bio": "Los Angeles. Here for the music, staying for the community.",
+            "country": "United States",
+            "joinedAt": "2025-09-10",
+            "role": "premium",
+            "badges": [],
+            "cover": "/demo/shop-merch.jpg",
+            "hue": 120,
+            "postsCount": 7
+        },
+        {
+            "id": "kelly",
+            "displayName": "Kelly Marie",
+            "username": "kellymarie6110",
+            "gender": "female",
+            "bio": "Subtitles volunteer. Making every LIVE readable for everyone.",
+            "country": "United States",
+            "joinedAt": "2025-07-07",
+            "role": "member",
+            "badges": [
+                "translator"
+            ],
+            "cover": "/demo/sanctuary.jpg",
+            "hue": 330,
+            "postsCount": 14
+        },
+        {
+            "id": "moha",
+            "displayName": "Mohamed",
+            "username": "moharmonees13",
+            "gender": "male",
+            "bio": "Atlanta. Gold accessories, always.",
+            "country": "United States",
+            "joinedAt": "2025-10-02",
+            "role": "member",
+            "badges": [],
+            "cover": "/demo/art-anubis.jpg",
+            "hue": 35,
+            "postsCount": 6
+        },
+        {
+            "id": "martissia",
+            "displayName": "Martissia",
+            "username": "martissia4bcg",
+            "gender": "female",
+            "bio": "Fashion student. Green, roses and butterflies.",
+            "country": "United States",
+            "joinedAt": "2025-05-09",
+            "role": "member",
+            "badges": [],
+            "cover": "/demo/art-queen.jpg",
+            "hue": 150,
+            "postsCount": 23
+        }
+    ],
+    "POSTS": [
+        {
+            "id": "p1",
+            "authorId": "debbie",
+            "category": "live",
+            "createdAt": "2026-11-28T09:12:00Z",
+            "reactions": 128,
+            "text": "Last night's live gave me chills. When she held that final note on the new chorus, the whole chat just stopped. Who else stayed until 3am?",
+            "comments": [
+                {
+                    "id": "c1",
+                    "authorId": "sweetystar29",
+                    "text": "Me!! My alarm this morning was brutal but worth it.",
+                    "createdAt": "2026-11-28T09:40:00Z"
+                },
+                {
+                    "id": "c2",
+                    "authorId": "ronald",
+                    "text": "Clip is up in the gallery thread, timestamp 1:42:10.",
+                    "createdAt": "2026-11-28T10:05:00Z"
+                }
+            ]
+        },
+        {
+            "id": "p2",
+            "authorId": "morena",
+            "category": "ai",
+            "image": "/demo/art-anubis.jpg",
+            "createdAt": "2026-11-27T20:30:00Z",
+            "reactions": 342,
+            "text": "New piece for the AI Gallery: \"Guardian of the Signal.\" Obsidian Anubis with circuit veins. Took 40 iterations to get the gold right.",
+            "comments": [
+                {
+                    "id": "c3",
+                    "authorId": "jazzy",
+                    "text": "The turquoise lines are insane. Wallpaper unlocked.",
+                    "createdAt": "2026-11-27T21:02:00Z"
+                }
+            ]
+        },
+        {
+            "id": "p3",
+            "authorId": "teresamiamor3",
+            "category": "fanart",
+            "image": "/demo/art-queen.jpg",
+            "createdAt": "2026-11-27T15:00:00Z",
+            "reactions": 211,
+            "text": "New illustration: Ellene as queen of the digital Nile. Thank you for the feedback on the previous version!",
+            "comments": [
+                {
+                    "id": "c4",
+                    "authorId": "greg",
+                    "text": "Superb. And the cartouche is correct this time 😉",
+                    "createdAt": "2026-11-27T16:20:00Z"
+                },
+                {
+                    "id": "c5",
+                    "authorId": "swatta",
+                    "text": "Beautiful! 🔥",
+                    "createdAt": "2026-11-27T17:00:00Z"
+                }
+            ]
+        },
+        {
+            "id": "p4",
+            "authorId": "greg",
+            "category": "discussion",
+            "createdAt": "2026-11-26T18:45:00Z",
+            "reactions": 76,
+            "text": "Fun fact for the community: the scarab symbolized Khepri, the rising sun. Fitting for a fandom that lives on late-night lives and sunrise afterparties.",
+            "comments": []
+        },
+        {
+            "id": "p5",
+            "authorId": "monica",
+            "category": "discussion",
+            "image": "/demo/temple-hero.jpg",
+            "createdAt": "2026-11-25T12:10:00Z",
+            "reactions": 94,
+            "text": "If MASRI HEAT were a real building, I'd base it on Karnak's hypostyle hall: 134 columns, one community. Sketches coming soon.",
+            "comments": [
+                {
+                    "id": "c6",
+                    "authorId": "tyson",
+                    "text": "Pinning this to the highlights. Love it.",
+                    "createdAt": "2026-11-25T13:00:00Z"
+                }
+            ]
+        },
+        {
+            "id": "p6",
+            "authorId": "kelly",
+            "category": "live",
+            "createdAt": "2026-11-24T08:00:00Z",
+            "reactions": 58,
+            "text": "Subtitles for the November 20 live are ready in the Sanctuary. Thank you to everyone who helped proofread!",
+            "comments": []
+        }
+    ],
+    "ANNOUNCEMENTS": [
+        {
+            "id": "a1",
+            "kind": "announcement",
+            "title": "Welcome to the Temple",
+            "body": "Demo announcement: MASRI HEAT is now open to invited members. Explore, create and be kind to each other.",
+            "date": "2026-11-27",
+            "image": "/demo/temple-hero.jpg"
+        },
+        {
+            "id": "a2",
+            "kind": "news",
+            "title": "Studio sessions this winter",
+            "body": "Demo news item: new studio sessions are scheduled. Members will be the first to hear updates here.",
+            "date": "2026-11-22",
+            "image": "/demo/ellene-stage.jpg"
+        },
+        {
+            "id": "a3",
+            "kind": "photo",
+            "title": "Golden hour on set",
+            "body": "Demo photo set from a fictional photo shoot, shared with the community.",
+            "date": "2026-11-18",
+            "image": "/demo/art-queen.jpg"
+        },
+        {
+            "id": "a4",
+            "kind": "video",
+            "title": "Rehearsal room preview",
+            "body": "Demo video preview: a short rehearsal teaser.",
+            "date": "2026-11-10",
+            "image": "/demo/event-live.jpg"
+        }
+    ],
+    "EVENTS": [
+        {
+            "id": "e1",
+            "kind": "tiktok_live",
+            "title": "Friday Night TikTok LIVE",
+            "description": "Weekly live session: requests, acoustic covers and Q&A with the community.",
+            "date": "2026-11-28T20:00:00Z",
+            "durationMin": 120,
+            "image": "/demo/event-live.jpg",
+            "attendees": 1840
+        },
+        {
+            "id": "e2",
+            "kind": "community",
+            "title": "Fan Art Exhibition: Gods & Signals",
+            "description": "A virtual exhibition of member artworks inspired by Egyptian mythology. Voting opens during the event.",
+            "date": "2026-12-03T18:00:00Z",
+            "durationMin": 90,
+            "image": "/demo/art-queen.jpg",
+            "attendees": 412
+        },
+        {
+            "id": "e3",
+            "kind": "premiere",
+            "title": "Sanctuary Premiere: Behind the Gold",
+            "description": "Premium members watch a behind-the-scenes film together, followed by a live chat.",
+            "date": "2026-12-07T19:00:00Z",
+            "durationMin": 60,
+            "image": "/demo/sanctuary.jpg",
+            "attendees": 286,
+            "premiumOnly": true
+        },
+        {
+            "id": "e4",
+            "kind": "tiktok_live",
+            "title": "Sunday Sunrise LIVE",
+            "description": "Early morning live for our members in Asia and Oceania.",
+            "date": "2026-12-13T23:00:00Z",
+            "durationMin": 90,
+            "image": "/demo/art-pyramid-city.jpg",
+            "attendees": 640
+        },
+        {
+            "id": "e5",
+            "kind": "community",
+            "title": "Hieroglyph Workshop with Théo",
+            "description": "A member-led workshop: write your name in hieroglyphs, the right way.",
+            "date": "2026-12-17T17:30:00Z",
+            "durationMin": 60,
+            "image": "/demo/art-scarab.jpg",
+            "attendees": 158
+        }
+    ],
+    "POLLS": [
+        {
+            "id": "o1",
+            "question": "Which cover should be next on the Friday LIVE?",
+            "closesAt": "2026-12-04T20:00:00Z",
+            "options": [
+                {
+                    "id": "a",
+                    "label": "A slow piano ballad",
+                    "votes": 412
+                },
+                {
+                    "id": "b",
+                    "label": "An Arabic pop classic",
+                    "votes": 538
+                },
+                {
+                    "id": "c",
+                    "label": "A '90s R&B anthem",
+                    "votes": 297
+                },
+                {
+                    "id": "d",
+                    "label": "Surprise us",
+                    "votes": 186
+                }
+            ]
+        },
+        {
+            "id": "o2",
+            "question": "Theme for the next AI Gallery collection?",
+            "closesAt": "2026-12-10T20:00:00Z",
+            "options": [
+                {
+                    "id": "a",
+                    "label": "Gods of the Underworld",
+                    "votes": 221
+                },
+                {
+                    "id": "b",
+                    "label": "Neon Nile",
+                    "votes": 309
+                },
+                {
+                    "id": "c",
+                    "label": "Queens of the Old Kingdom",
+                    "votes": 344
+                }
+            ]
+        },
+        {
+            "id": "o3",
+            "question": "Best time for the weekend LIVE?",
+            "closesAt": "2026-11-15T20:00:00Z",
+            "closed": true,
+            "options": [
+                {
+                    "id": "a",
+                    "label": "Saturday evening (CET)",
+                    "votes": 902
+                },
+                {
+                    "id": "b",
+                    "label": "Sunday afternoon (CET)",
+                    "votes": 611
+                }
+            ]
+        },
+        {
+            "id": "o4",
+            "question": "Name for our community members?",
+            "closesAt": "2026-10-30T20:00:00Z",
+            "closed": true,
+            "options": [
+                {
+                    "id": "a",
+                    "label": "Heat Keepers",
+                    "votes": 1204
+                },
+                {
+                    "id": "b",
+                    "label": "Masri Guardians",
+                    "votes": 870
+                },
+                {
+                    "id": "c",
+                    "label": "Sun Children",
+                    "votes": 455
+                }
+            ]
+        }
+    ],
+    "NOTIFICATIONS": [
+        {
+            "id": "n9",
+            "kind": "announcement",
+            "text": "Papyrus #14 is out: The Gold Standard",
+            "createdAt": "2026-11-28T10:30:00Z",
+            "link": "/newsletters"
+        },
+        {
+            "id": "n1",
+            "kind": "announcement",
+            "text": "Ellene posted a new announcement: Welcome to the Temple",
+            "createdAt": "2026-11-28T11:00:00Z",
+            "link": "/ellene"
+        },
+        {
+            "id": "n2",
+            "kind": "comment",
+            "text": "Ronald commented on Debbie's post",
+            "createdAt": "2026-11-28T10:05:00Z",
+            "link": "/wall"
+        },
+        {
+            "id": "n3",
+            "kind": "event",
+            "text": "Friday Night TikTok LIVE starts tonight at 9 PM",
+            "createdAt": "2026-11-28T09:00:00Z",
+            "link": "/events"
+        },
+        {
+            "id": "n4",
+            "kind": "reaction",
+            "text": "Jazzyj779 and 41 others reacted to a post you follow",
+            "createdAt": "2026-11-27T22:00:00Z",
+            "link": "/wall"
+        },
+        {
+            "id": "n5",
+            "kind": "premium",
+            "text": "New in the Sanctuary: Behind the Gold, Part I",
+            "createdAt": "2026-11-27T18:00:00Z",
+            "link": "/sanctuary"
+        },
+        {
+            "id": "n6",
+            "kind": "post",
+            "text": "MORENA shared a new AI creation",
+            "createdAt": "2026-11-27T20:30:00Z",
+            "link": "/gallery"
+        },
+        {
+            "id": "n7",
+            "kind": "post",
+            "text": "teresamiamor3 published new fan art",
+            "createdAt": "2026-11-27T15:00:00Z",
+            "link": "/wall"
+        },
+        {
+            "id": "n8",
+            "kind": "event",
+            "text": "Reminder: Fan Art Exhibition on December 3",
+            "createdAt": "2026-11-26T12:00:00Z",
+            "link": "/events"
+        }
+    ],
+    "GALLERY": [
+        {
+            "id": "g1",
+            "title": "Guardian of the Signal",
+            "type": "image",
+            "category": "deities",
+            "collection": "Digital Pantheon",
+            "image": "/demo/art-anubis.jpg",
+            "creatorId": "morena",
+            "tool": "Image model, 40 iterations",
+            "description": "Obsidian Anubis traced with turquoise circuitry.",
+            "createdAt": "2026-11-27"
+        },
+        {
+            "id": "g2",
+            "title": "Queen of Particles",
+            "type": "image",
+            "category": "portraits",
+            "collection": "Digital Pantheon",
+            "image": "/demo/art-queen.jpg",
+            "creatorId": "ellene",
+            "tool": "Image model + retouching",
+            "description": "A royal profile dissolving into light.",
+            "createdAt": "2026-11-20"
+        },
+        {
+            "id": "g3",
+            "title": "Neon Nile",
+            "type": "video",
+            "category": "architecture",
+            "collection": "Cities of Tomorrow",
+            "image": "/demo/art-pyramid-city.jpg",
+            "creatorId": "teresamiamor3",
+            "tool": "Video model, 12s loop",
+            "description": "A pyramid city awakening at dusk.",
+            "createdAt": "2026-11-15"
+        },
+        {
+            "id": "g4",
+            "title": "Khepri Rising",
+            "type": "image",
+            "category": "artifacts",
+            "collection": "Sacred Objects",
+            "image": "/demo/art-scarab.jpg",
+            "creatorId": "morena",
+            "tool": "Image model",
+            "description": "A winged scarab hovering over papyrus.",
+            "createdAt": "2026-11-11"
+        },
+        {
+            "id": "g5",
+            "title": "Hall of Kings",
+            "type": "image",
+            "category": "architecture",
+            "collection": "Cities of Tomorrow",
+            "image": "/demo/temple-hero.jpg",
+            "creatorId": "monica",
+            "tool": "Image model + 3D blockout",
+            "description": "A moonlit hypostyle hall lined with seated pharaohs.",
+            "createdAt": "2026-11-05"
+        },
+        {
+            "id": "g6",
+            "title": "The Sealed Door",
+            "type": "video",
+            "category": "architecture",
+            "collection": "Sacred Objects",
+            "image": "/demo/sanctuary.jpg",
+            "creatorId": "ellene",
+            "tool": "Video model, 8s loop",
+            "description": "Glowing hieroglyphs on a sealed sanctuary door.",
+            "createdAt": "2026-10-28"
+        },
+        {
+            "id": "g7",
+            "title": "Temple Gate Concert",
+            "type": "image",
+            "category": "architecture",
+            "collection": "Cities of Tomorrow",
+            "image": "/demo/event-live.jpg",
+            "creatorId": "teresamiamor3",
+            "tool": "Image model",
+            "description": "An imagined stage built from temple pylons.",
+            "createdAt": "2026-10-20"
+        },
+        {
+            "id": "g8",
+            "title": "Gold Voice",
+            "type": "image",
+            "category": "portraits",
+            "collection": "Digital Pantheon",
+            "image": "/demo/ellene-stage.jpg",
+            "creatorId": "pamela",
+            "tool": "Image model + paintover",
+            "description": "A singer in a falcon crown, backlit in gold.",
+            "createdAt": "2026-10-12"
+        }
+    ],
+    "PREMIUM": [
+        {
+            "id": "s1",
+            "kind": "video",
+            "title": "Behind the Gold, Part I",
+            "image": "/demo/ellene-stage.jpg",
+            "duration": "18:42",
+            "description": "Demo: a fictional behind-the-scenes film from a costume fitting."
+        },
+        {
+            "id": "s2",
+            "kind": "bts",
+            "title": "Rehearsal Diaries",
+            "image": "/demo/event-live.jpg",
+            "duration": "09:15",
+            "description": "Demo: rehearsal footage and band warm-ups."
+        },
+        {
+            "id": "s3",
+            "kind": "creation",
+            "title": "The Sealed Door: Full Series",
+            "image": "/demo/sanctuary.jpg",
+            "description": "Demo: a 12-piece AI art series in full resolution."
+        },
+        {
+            "id": "s4",
+            "kind": "announcement",
+            "title": "Members-first ticket window",
+            "image": "/demo/temple-hero.jpg",
+            "description": "Demo: premium members get early access to future event tickets."
+        },
+        {
+            "id": "s5",
+            "kind": "collection",
+            "title": "Digital Pantheon Wallpapers",
+            "image": "/demo/art-queen.jpg",
+            "description": "Demo: phone and desktop wallpapers from the Pantheon collection."
+        },
+        {
+            "id": "s6",
+            "kind": "video",
+            "title": "Acoustic Session in the Hall",
+            "image": "/demo/art-pyramid-city.jpg",
+            "duration": "24:03",
+            "description": "Demo: an intimate acoustic set."
+        }
+    ],
+    "PRODUCTS": [
+        {
+            "id": "pr1",
+            "name": "Eye of Ra Hoodie",
+            "category": "apparel",
+            "digital": false,
+            "price": 79,
+            "image": "/demo/shop-merch.jpg",
+            "description": "Heavyweight black cotton with gold embroidered Eye of Ra.",
+            "featured": true
+        },
+        {
+            "id": "pr2",
+            "name": "Golden Ankh Pendant",
+            "category": "jewelry",
+            "digital": false,
+            "price": 55,
+            "image": "/demo/shop-merch.jpg",
+            "description": "Gold-plated ankh on an 18-inch chain."
+        },
+        {
+            "id": "pr3",
+            "name": "Khepri Scarab Pin",
+            "category": "jewelry",
+            "digital": false,
+            "price": 24,
+            "image": "/demo/art-scarab.jpg",
+            "description": "Enamel scarab pin with turquoise wings.",
+            "featured": true
+        },
+        {
+            "id": "pr4",
+            "name": "Temple Sessions Vinyl",
+            "category": "music",
+            "digital": false,
+            "price": 39,
+            "image": "/demo/temple-hero.jpg",
+            "description": "Demo product: limited black-and-gold vinyl pressing."
+        },
+        {
+            "id": "pr5",
+            "name": "Digital Pantheon Art Pack",
+            "category": "digital",
+            "digital": true,
+            "price": 12,
+            "image": "/demo/art-anubis.jpg",
+            "description": "8 high-resolution AI artworks for screens and prints.",
+            "featured": true
+        },
+        {
+            "id": "pr6",
+            "name": "Live Acoustic Album (Digital)",
+            "category": "digital",
+            "digital": true,
+            "price": 9,
+            "image": "/demo/ellene-stage.jpg",
+            "description": "Demo product: lossless download of an acoustic set."
+        },
+        {
+            "id": "pr7",
+            "name": "Neon Nile Poster",
+            "category": "apparel",
+            "digital": false,
+            "price": 29,
+            "image": "/demo/art-pyramid-city.jpg",
+            "description": "Museum-grade 18x24 print."
+        },
+        {
+            "id": "pr8",
+            "name": "Sanctuary Wallpaper Set",
+            "category": "digital",
+            "digital": true,
+            "price": 5,
+            "image": "/demo/sanctuary.jpg",
+            "description": "Phone and desktop wallpapers."
+        }
+    ],
+    "NEWSLETTERS": [
+        {
+            "id": "papyrus-14",
+            "issue": 14,
+            "title": "The Gold Standard",
+            "subtitle": "A rebuilt Sanctuary, two LIVEs on two hemispheres, and the art that started it all.",
+            "date": "2026-11-27",
+            "cover": "/demo/sanctuary.jpg",
+            "readingMinutes": 4,
+            "authorId": "ellene",
+            "blocks": [
+                {
+                    "kind": "intro",
+                    "text": "Welcome back to the Temple. November has been loud, golden and full of firsts. Here is everything the community needs to know before December opens its doors."
+                },
+                {
+                    "kind": "heading",
+                    "text": "A new chapter for the Sanctuary"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "The Sanctuary has been rebuilt from the inside out. Behind the Gold, Part I is now streaming for Premium members, with three more parts before the end of the year — each one cut from studio footage nobody outside this room has seen."
+                },
+                {
+                    "kind": "image",
+                    "src": "/demo/ellene-stage.jpg",
+                    "caption": "Studio session, November 2026 — photographed by the community team."
+                },
+                {
+                    "kind": "quote",
+                    "text": "We built this place so nobody has to arrive alone. Every message, every drawing, every late-night LIVE is part of the same temple.",
+                    "author": "Ellene"
+                },
+                {
+                    "kind": "heading",
+                    "text": "One weekend, two hemispheres"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "Friday Night LIVE returns on 28 November at 20:00 UTC. Requests open an hour early, and the community choir joins for the encore. A sunrise edition follows in December for our members in Asia and Oceania."
+                },
+                {
+                    "kind": "list",
+                    "title": "On the calendar",
+                    "items": [
+                        "28 Nov — Friday Night TikTok LIVE, 20:00 UTC",
+                        "3 Dec — Fan Art Exhibition: Gods & Signals",
+                        "7 Dec — Sanctuary Premiere: Behind the Gold"
+                    ]
+                },
+                {
+                    "kind": "link",
+                    "label": "Open the events calendar",
+                    "to": "/events"
+                },
+                {
+                    "kind": "heading",
+                    "text": "The Wall never sleeps"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "More than 800 posts this month. The fan art thread turned into a full exhibition, the AI Gallery gained a new collection, and the translation volunteers shipped subtitles for the November LIVE within 48 hours."
+                },
+                {
+                    "kind": "link",
+                    "label": "Visit the Community Wall",
+                    "to": "/wall"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "Thank you for keeping the flame. See you on the Wall, and on Friday under the gold light."
+                }
+            ]
+        },
+        {
+            "id": "papyrus-13",
+            "issue": 13,
+            "title": "Songs from the River",
+            "subtitle": "An acoustic session by the Nile, subtitles in five languages, and a first look at the winter collection.",
+            "date": "2026-11-13",
+            "cover": "/demo/art-pyramid-city.jpg",
+            "readingMinutes": 3,
+            "authorId": "ellene",
+            "blocks": [
+                {
+                    "kind": "intro",
+                    "text": "Thirteen editions. Thirteen letters carried from the Temple to your inbox. This one smells like river water and rehearsal rooms."
+                },
+                {
+                    "kind": "heading",
+                    "text": "An acoustic session under the stars"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "On 14 November the acoustic session was recorded outdoors: one microphone, one lamp, and a very patient neighbour. The full session arrives in the Sanctuary next week, and a teaser is already on the Wall."
+                },
+                {
+                    "kind": "image",
+                    "src": "/demo/temple-hero.jpg",
+                    "caption": "The outdoor set, lit by a single lamp."
+                },
+                {
+                    "kind": "quote",
+                    "text": "Some songs only make sense when you can hear the night behind them.",
+                    "author": "Ellene"
+                },
+                {
+                    "kind": "heading",
+                    "text": "The archive speaks five languages"
+                },
+                {
+                    "kind": "list",
+                    "title": "New subtitle tracks",
+                    "items": [
+                        "English, French, Spanish, Arabic and Portuguese",
+                        "Proofread by nine community volunteers",
+                        "Available in the Sanctuary for every Premium member"
+                    ]
+                },
+                {
+                    "kind": "link",
+                    "label": "Watch in the Sanctuary",
+                    "to": "/sanctuary"
+                },
+                {
+                    "kind": "heading",
+                    "text": "Winter collection, first stitch"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "The marketplace team shared the first sketches of the winter drop: linen, gold thread and a cartouche print. Members vote on the final design in the Oracle this week."
+                },
+                {
+                    "kind": "link",
+                    "label": "Vote in the Oracle",
+                    "to": "/oracle"
+                }
+            ]
+        },
+        {
+            "id": "papyrus-12",
+            "issue": 12,
+            "title": "The Signal and the Scarab",
+            "subtitle": "How the community built a gallery in a month, and what comes next for AI art.",
+            "date": "2026-10-30",
+            "cover": "/demo/art-anubis.jpg",
+            "readingMinutes": 3,
+            "authorId": "ellene",
+            "blocks": [
+                {
+                    "kind": "intro",
+                    "text": "October closed with 120 new creations in the AI Gallery. This letter is about the people behind them."
+                },
+                {
+                    "kind": "heading",
+                    "text": "Guardian of the Signal"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "MORENA's obsidian Anubis became the most reacted piece of the month: forty iterations, one gold gradient, and a thread that turned into a tutorial for half the gallery."
+                },
+                {
+                    "kind": "image",
+                    "src": "/demo/art-scarab.jpg",
+                    "caption": "Signal Scarab — one of the four featured pieces of the month."
+                },
+                {
+                    "kind": "heading",
+                    "text": "What the curators noticed"
+                },
+                {
+                    "kind": "list",
+                    "title": "Three things the gallery taught us this month",
+                    "items": [
+                        "Constraint breeds style: a shared palette made the collection feel intentional.",
+                        "Credits matter: every piece now lists its tool and its creator.",
+                        "The best prompts are conversations, not commands."
+                    ]
+                },
+                {
+                    "kind": "quote",
+                    "text": "Give people a frame and they will paint the whole temple inside it.",
+                    "author": "The curators"
+                },
+                {
+                    "kind": "link",
+                    "label": "Explore the AI Gallery",
+                    "to": "/gallery"
+                }
+            ]
+        },
+        {
+            "id": "papyrus-11",
+            "issue": 11,
+            "title": "Doors, Keys and Invitations",
+            "subtitle": "Welcome to the first Papyrus. Here is how the Temple works.",
+            "date": "2026-10-09",
+            "cover": "/demo/temple-hero.jpg",
+            "readingMinutes": 2,
+            "authorId": "ellene",
+            "blocks": [
+                {
+                    "kind": "intro",
+                    "text": "This is the first edition of Papyrus, the letter of MASRI HEAT. Three editions later it still says the same thing: you are here because someone thought of you."
+                },
+                {
+                    "kind": "heading",
+                    "text": "A private place, on purpose"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "Membership is by invitation. There is no public feed, no algorithm and no advertising. Everything shared here stays here, and every member agrees to keep it that way."
+                },
+                {
+                    "kind": "list",
+                    "title": "House rules, short version",
+                    "items": [
+                        "Be generous with credit and kind with feedback.",
+                        "Never share member content outside the Temple.",
+                        "Report, don't escalate: moderators are one message away."
+                    ]
+                },
+                {
+                    "kind": "heading",
+                    "text": "Where to begin"
+                },
+                {
+                    "kind": "paragraph",
+                    "text": "Start with the Wall, then open the events calendar. If you create, the AI Gallery has a shelf waiting for you."
+                },
+                {
+                    "kind": "link",
+                    "label": "Say hello on the Wall",
+                    "to": "/wall"
+                },
+                {
+                    "kind": "quote",
+                    "text": "One community. One universe.",
+                    "author": "Ellene"
+                }
+            ]
+        }
+    ],
+    "INITIAL_NEWSLETTER_SUBSCRIBERS": [
+        "ellene",
+        "tyson",
+        "pamela",
+        "debbie",
+        "morena",
+        "greg",
+        "kelly",
+        "lisa",
+        "nat",
+        "martissia"
+    ]
+}
