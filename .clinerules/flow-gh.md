@@ -3,7 +3,7 @@
 Quand l’utilisateur demande « Flow GH », cette demande autorise l’exécution du workflow suivant, sans redemander quoi faire :
 
 1. Vérifier la branche courante, les changements, l’état du dépôt distant et les éventuels conflits.
-2. Créer des commits atomiques avec des messages en français, accents compris.
+2. Créer des commits atomiques avec des messages **en français, accents compris, jamais en anglais**, au format `type(scope): résumé à l’impératif` ; le hook `.githooks/commit-msg` refuse tout message hors convention.
 3. Pousser les commits sur la branche concernée.
 4. Rester sur la branche de travail en cours (la branche dédiée) : aucune bascule vers `dev` ou `main` en fin de flow, sauf demande explicite.
 5. Aligner `main` sur `dev` en fast-forward **uniquement sur demande explicite de l’utilisateur** ; sans demande, `main` ne bouge pas.
