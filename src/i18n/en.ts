@@ -70,7 +70,7 @@ export const en = {
   "wall.empty": "No posts in this category yet.",
   "wall.category": "Category",
   "wall.visitorsCannotPost": "Sign in to post.",
-  "members.title": "Members Directory",
+  "members.title": "Masri Heat Family",
   "members.subtitle": "The people of the Temple.",
   "members.search": "Search by name, username or country",
   "members.filter.all": "Everyone",
