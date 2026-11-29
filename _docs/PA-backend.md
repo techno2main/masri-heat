@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 1.7 |
+| Version du PA | 1.8 |
 | Date | 29/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0 à 6 terminées ; le backend d'authentification, des médias privés, de l'annuaire, des profils et du mur est implémenté et les recettes locales sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 7 est la prochaine.
+**État au 29/11/2026 :** étapes 0 à 7 terminées ; le backend d'authentification, des médias privés, de l'annuaire, des profils, du mur et des notifications est implémenté et les recettes locales sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 8 est la prochaine.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -35,7 +35,7 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 4 — Médias privés | **FAIT** | Upload/ré-encodage d'images, lecture authentifiée avec ETag, neuf visuels privés et contenus de démonstration persistés ; recette validée. |
 | 5 — Annuaire et profils | **FAIT** | Recherche, pagination, profils, modification de son profil et DTO membre ; recette §9.7 validée. |
 | 6 — Mur | **FAIT** | Lecture et écriture des posts, réactions/commentaires, suppressions logiques et limites de débit ; recette §9.8 validée. |
-| 7 — Notifications | **À FAIRE** | Notifications persistantes et règles de fan-out. |
+| 7 — Notifications | **FAIT** | Fan-out, déclencheurs, boîte de réception, lecture et purge à 12 mois ; recette §9.9 validée. |
 | 8 — Événements, Oracle, annonces | **À FAIRE** | Écriture et lecture persistantes pour ces modules. |
 | 9 — Papyrus, galerie, sanctuaire | **À FAIRE** | Contenus persistants et contrôle Premium. |
 | 10 — Boutique et abonnements | **À FAIRE** | Panier, commandes, abonnements et historique. |
@@ -45,9 +45,8 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 
 ### Prochaine action
 
-**Étape 7 — action 1 sur 4 :** créer `Notifications::pushMany()` pour insérer des notifications
-en lot, en excluant l'auteur de l'action. Une action à la fois ; attendre le go explicite avant de
-commencer.
+**Étape 8 — action 1 sur 6 :** créer `GET /events` avec tri, filtres, RSVP du membre et compteurs.
+Une action à la fois ; attendre le go explicite avant de commencer.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -112,10 +111,21 @@ commencer.
 
 | Action | État | Livrable |
 | --- | --- | --- |
-| 1/4 | **À FAIRE** | `Notifications::pushMany()` : insertion en lot, exclusion de l'auteur de l'action et texte formaté côté serveur. |
-| 2/4 | **À FAIRE** | Déclencheurs commentaire/réaction, annonce, contenu Premium et événement. |
-| 3/4 | **À FAIRE** | Liste/filtre/pagination, marquage individuel et global, compteurs `/auth/me`. |
-| 4/4 | **À FAIRE** | Purge des notifications lues après 12 mois dans `bin/cron.php`. |
+| 1/4 | **FAIT** | `Notifications::pushMany()` : insertion en lot, exclusion de l'auteur de l'action et texte formaté côté serveur. |
+| 2/4 | **FAIT** | Déclencheurs commentaire/réaction branchés ; méthodes annonce, contenu Premium et événement prêtes pour leurs endpoints. |
+| 3/4 | **FAIT** | Liste/filtre/pagination, marquage individuel et global, compteur `/auth/me`. |
+| 4/4 | **FAIT** | Purge des notifications lues après 12 mois dans `bin/cron.php`. |
+
+### Découpage de l'étape 8 (6 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/6 | **À FAIRE** | `GET /events` : filtres, tri, RSVP du membre et compteurs. |
+| 2/6 | **À FAIRE** | `PUT /events/{id}/rsvp` : upsert, contrôle Premium et recalcul des présences. |
+| 3/6 | **À FAIRE** | CRUD admin des événements avec journal d'audit. |
+| 4/6 | **À FAIRE** | `GET /polls` et vote transactionnel, clôture et unicité du vote. |
+| 5/6 | **À FAIRE** | CRUD admin des sondages et options. |
+| 6/6 | **À FAIRE** | Annonces : lecture et CRUD Ellene ; publication avec notification globale. |
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -166,6 +176,7 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 4 | Action 6/6 : `bin/seed-demo.php --fresh` a inséré les données ; seconde exécution sans `--fresh` validée sans doublons : 6 posts, 6 commentaires, 4 annonces, 5 événements, 4 sondages, 12 options, 8 œuvres, 6 contenus Premium, 8 produits, 4 newsletters, 40 blocs et 9 notifications. Syntaxe PHP et intégrité Git vérifiées ; serveur Vite 5188 non touché. | Étape 4 **FAIT** ; étape 5 **À FAIRE** (4 actions planifiées). |
 | 29/11/2026 | 5 | Actions 1–4/4 : annuaire authentifié avec recherche `q`, pagination, badges triés et compteurs ; détail par `public_id`/username ; mise à jour de profil avec champs allowlistés, validation, unicité et CSRF ; DTO conforme sans champs privés et URL de couverture média/démo. Recette HTTP : anonyme 401, login 200, recherche Pamela 1 résultat (`early`, `live_regular`), détails par les deux identifiants 200, pagination (5/5 et cas `per_page=1`), absent 404, page invalide 422, bio persistée puis restaurée, username existant 409, champ inconnu 422, absence CSRF 403 sans changement, logout 204. Lecture DB et syntaxe PHP validées ; bio Tyson restaurée, sessions de test révoquées et lignes de login de recette nettoyées. Serveur API temporaire arrêté ; Vite 5188 non relancé ni arrêté. | Étape 5 **FAIT** ; étape 6 **À FAIRE** (6 actions planifiées). |
 | 29/11/2026 | 6 | Actions 1–6/6 : endpoints de flux/détail/commentaires, création de posts/commentaires, réactions idempotentes, suppressions logiques et limites transactionnelles livrés. Recette HTTP : anonyme 401 ; filtres/pagination et commentaires seedés conformes ; création 201 avec ULID ; média d'un autre propriétaire et catégorie invalide 422 ; absence CSRF 403 ; réactions `1,1,0,0` après répétitions POST/DELETE ; non-auteur 403, auteur/admin 204, post supprimé 404 ; commentaires paginés et compteur vérifiés ; 20e post accepté puis 21e 429, 60e commentaire compté puis tentative suivante 429, avec `Retry-After`. 20 posts temporaires supprimés (commentaires/réactions en cascade), deux tentatives de connexion de recette supprimées, sessions révoquées. Requêtes SQL de lecture, lint PHP et intégrité Git vérifiés ; serveur API arrêté, ports de recette fermés, Vite 5188 PID 24500 répond 200 et reste intact. | Étape 6 **FAIT** ; étape 7 **À FAIRE** (4 actions planifiées). |
+| 29/11/2026 | 7 | Actions 1–4/4 : fan-out en lot avec destinataire actif et exclusion de l'acteur ; notifications de commentaire/réaction intégrées aux transactions, méthodes d'annonce/Premium/événement prêtes ; liste filtrable, lecture individuelle/globale et compteur `/auth/me` ; cron CLI purgeant les éléments lus après 12 mois. Recette HTTP : anonyme 401 ; commentaire et réaction génèrent chacun une notification à Debbie, répétition de réaction sans doublon, aucun envoi à Tyson ; lecture par un autre membre 404 ; CSRF absent 403 ; lecture idempotente et `read-all`/`/auth/me` à 0 ; filtre invalide 422. Fan-out contrôlé : annonces 19, événements 19 membres actifs, Premium 14 membres Premium, aucun envoi à l'acteur ou à un autre rôle. Cron : notification lue de test de plus de 12 mois supprimée (1). Données de recette supprimées ; base revenue à 9 notifications seedées, 0 notification lue périmée, 0 post temporaire et 0 tentative login récente de test. PHP lint et `git diff --check` valides ; serveur temporaire arrêté, `8189` fermé, Vite `5188` PID 24500 répond 200 et reste intact. | Étape 7 **FAIT** ; étape 8 **À FAIRE** (6 actions planifiées). |
 
 ---
 
@@ -2185,6 +2196,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 1.5 | 29/11/2026 | Étape 4 terminée : upload et lecture des médias privés, import des mocks et seeder vérifiés en base ; recette HTTP et découpage de l'étape 5 consignés. |
 | 1.6 | 29/11/2026 | Étape 5 terminée : annuaire, profils, validation et DTO alignés ; recette HTTP et découpage de l'étape 6 consignés. |
 | 1.7 | 29/11/2026 | Étape 6 terminée : mur complet, interactions, suppression logique et limites de débit validés ; recette HTTP et découpage de l'étape 7 consignés. |
+| 1.8 | 29/11/2026 | Étape 7 terminée : fan-out, déclencheurs, API de notifications et purge CLI validés ; recette et découpage de l'étape 8 consignés. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
