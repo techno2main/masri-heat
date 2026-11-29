@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 1.4 |
+| Version du PA | 1.5 |
 | Date | 29/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0 à 3 terminées ; les 10 actions d'authentification sont implémentées et la recette HTTP des routes est validée. La liste des 1 000 mots de passe courants est intégrée et appliquée aux opérations de mot de passe. L'étape 4 est la prochaine.
+**État au 29/11/2026 :** étapes 0 à 4 terminées ; le backend d'authentification et les médias privés sont implémentés et leurs recettes locales sont validées sur le port `8189`. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 5 est la prochaine.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -32,7 +32,7 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 1 — Base locale | **FAIT** | Base, schéma, seeds et neuf visuels prêts ; contrôles §9.3 validés. |
 | 2 — Squelette API | **FAIT** | Bootstrap, PDO, HTTP, routeur, points d'entrée et `/health` ; recette HTTP validée sur `8189`. |
 | 3 — Authentification | **FAIT** | Routes, sessions, invitations, inscriptions, limitation de débit, CSRF et politique des 1 000 mots de passe courants implémentés. |
-| 4 — Médias privés | **À FAIRE** | Service média et seeder de démonstration. |
+| 4 — Médias privés | **FAIT** | Upload/ré-encodage d'images, lecture authentifiée avec ETag, neuf visuels privés et contenus de démonstration persistés ; recette validée. |
 | 5 — Annuaire et profils | **À FAIRE** | Endpoints et écrans de membres raccordés. |
 | 6 — Mur | **À FAIRE** | Posts, réactions et commentaires persistants. |
 | 7 — Notifications | **À FAIRE** | Notifications persistantes et règles de fan-out. |
@@ -45,9 +45,9 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 
 ### Prochaine action
 
-**Étape 4 — action 1 sur 6 :** créer `Storage::store()` pour valider et enregistrer un média privé,
-avec contrôle MIME, taille maximale, nom dérivé du SHA-256, chemin daté, insertion en base et
-retour du `public_id`. Une action à la fois ; attendre le go explicite avant de commencer.
+**Étape 5 — action 1 sur 4 :** créer `GET /members` avec recherche, pagination, exclusion des
+membres inactifs, badges et nombre de posts publiés. Une action à la fois ; attendre le go explicite
+avant de commencer.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -81,12 +81,21 @@ retour du `public_id`. Une action à la fois ; attendre le go explicite avant de
 
 | Action | État | Livrable |
 | --- | --- | --- |
-| 1/6 | **À FAIRE** | `Storage::store()` : validation du fichier, limite de taille, stockage daté et insertion `media_assets`. |
-| 2/6 | **À FAIRE** | `ImageProcessor` : ré-encodage, suppression EXIF et dimensions maximales. |
-| 3/6 | **À FAIRE** | Route protégée `GET /media/{id}` avec ETag, type MIME et streaming. |
-| 4/6 | **À FAIRE** | `bin/import-mock.php` pour préparer le JSON des données de démo. |
-| 5/6 | **À FAIRE** | Importer et référencer les neuf visuels de démo dans `media_assets` et les contenus. |
-| 6/6 | **À FAIRE** | `bin/seed-demo.php` idempotent pour les contenus et notifications de démo. |
+| 1/6 | **FAIT** | `Storage::store()` : contrôle d'upload, MIME, taille, nom SHA-256, rangement daté et insertion `media_assets`. |
+| 2/6 | **FAIT** | `ImageProcessor` : ré-encodage GD sans métadonnées, limite 2 560 px ; traitement JPEG vérifié en CLI. |
+| 3/6 | **FAIT** | Routes média avec session/CSRF, réponse 201, lecture privée, MIME exact, ETag et streaming par blocs de 64 Ko ; recette HTTP validée. |
+| 4/6 | **FAIT** | `bin/import-mock.php` et helper TypeScript : génération de `backend/storage/seed/mock.json`, comptages et chemins d'images vérifiés. |
+| 5/6 | **FAIT** | Neuf fichiers importés en privé, `owner_id` Ellene ; couvertures des membres et images de contenu liées par `media_id`. |
+| 6/6 | **FAIT** | `bin/seed-demo.php` idempotent ; contenus insérés et vérifiés en base, puis seconde exécution sans doublons. |
+
+### Découpage de l'étape 5 (4 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/4 | **À FAIRE** | `GET /members` : recherche, filtres, pagination, badges et compteur de posts. |
+| 2/4 | **À FAIRE** | `GET /members/{id}` par `public_id` ou `username`, 404 si absent. |
+| 3/4 | **À FAIRE** | `PATCH /members/me` : champs autorisés, username unique, bio et média de couverture validés. |
+| 4/4 | **À FAIRE** | Mapper les membres vers le contrat front ; compatibilité de l'URL de couverture. |
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -128,6 +137,13 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 3 | Actions 6–7/10 : invitation contrôlée et inscription transactionnelle avec unicité du username, consommation du code et session ; syntaxe PHP vérifiée. | Gestion du mot de passe et CSRF implémentés ; recette HTTP attendue. |
 | 29/11/2026 | 3 | Action 8/10 : changement, demande et réinitialisation du mot de passe implémentés ; jeton de réinitialisation haché en base et journalisé en v1. | Action 9/10 : CSRF et recette auth à valider. |
 | 29/11/2026 | 3 | Action 9/10 : classe `Csrf`, guards et contrôle CSRF sur logout/changement de mot de passe ; syntaxe PHP de tous les fichiers vérifiée. Recette Cline : `/auth/me` sans cookie 401 ; login admin 200 avec CSRF 64 ; `/auth/me` 200 ; invitation valide 200 ; logout sans CSRF 403 puis avec CSRF 204 ; cinq échecs 401 puis sixième 429. Les cinq lignes d'essai ont été supprimées ; la ligne de connexion réussie Tyson a été conservée et la session de recette révoquée. Le processus API a été arrêté, `8189` est fermé, Vite `5188` est intact. | Action 10/10 : liste de mots de passe à intégrer. |
+| 29/11/2026 | 3 | Action 10/10 : liste SecLists de 1 000 mots de passe intégrée avec attribution/licence ; inscription, changement et réinitialisation la refusent sans tenir compte de la casse ; syntaxe PHP et intégrité du fichier vérifiées. | Étape 3 **FAIT** ; étape 4 prévue en 6 actions. |
+| 29/11/2026 | 4 | Action 1/6 : `Media/Storage.php::store()` valide l'upload, contrôle le MIME et la taille, traite le fichier, nomme par SHA-256, range sous `storage/media/YYYY/MM/` et insère `media_assets`. | Étape 4 **EN COURS** ; traitement d'image attendu. |
+| 29/11/2026 | 4 | Action 2/6 : `Media/ImageProcessor.php` ré-encode via GD, retire les métadonnées et limite le côté maximal à 2 560 px ; traitement d'une image JPEG vérifié en CLI. | Étape 4 **EN COURS** ; endpoint média attendu. |
+| 29/11/2026 | 4 | Action 3/6 : routes upload/lecture ajoutées ; upload protégé CSRF, média privé protégé par session, MIME exact, ETag et lecture par blocs de 64 Ko. Recette HTTP : upload 201, GET anonyme 401, GET authentifié 200, revalidation ETag 304, logout 204. Upload, sessions et tentative de login temporaires nettoyés ; API arrêtée et port 8189 fermé. | Étape 4 **EN COURS** ; export des mocks attendu. |
+| 29/11/2026 | 4 | Action 4/6 : `bin/import-mock.php` utilise le helper TypeScript `bin/export-mock.mjs` pour produire `storage/seed/mock.json` ; vérifiés : 20 membres, 6 posts, 5 événements, 4 sondages, 8 œuvres, 6 Premium, 8 produits, 4 Papyrus, 9 notifications et 40 blocs. Aucun chemin d'image manquant. | Étape 4 **EN COURS** ; import privé des médias attendu. |
+| 29/11/2026 | 4 | Action 5/6 : neuf médias copiés dans `backend/storage/media/demo/`, insérés dans `media_assets` avec Ellene comme propriétaire ; références ajoutées aux contenus et couvertures des membres. Vérification DB : 9 médias, toutes les images référencées et aucun bloc Papyrus image sans média. | Étape 4 **EN COURS** ; seeder idempotent attendu. |
+| 29/11/2026 | 4 | Action 6/6 : `bin/seed-demo.php --fresh` a inséré les données ; seconde exécution sans `--fresh` validée sans doublons : 6 posts, 6 commentaires, 4 annonces, 5 événements, 4 sondages, 12 options, 8 œuvres, 6 contenus Premium, 8 produits, 4 newsletters, 40 blocs et 9 notifications. Syntaxe PHP et intégrité Git vérifiées ; serveur Vite 5188 non touché. | Étape 4 **FAIT** ; étape 5 **À FAIRE** (4 actions planifiées). |
 
 ---
 
@@ -1575,12 +1591,14 @@ curl.exe -s -c cookies.txt -b cookies.txt -H "X-CSRF-Token: $($login.data.csrfTo
   -F "file=@src/assets/art-anubis.jpg" http://127.0.0.1:8189/api/v1/media
 # attendu : 201 + {id, url, mime:"image/jpeg", width, height, size}
 
+& 'C:\xampp\php\php.exe' backend\bin\import-mock.php
 & 'C:\xampp\php\php.exe' backend\bin\seed-demo.php --fresh
 & 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "SELECT (SELECT COUNT(*) FROM posts) posts, (SELECT COUNT(*) FROM events) events, (SELECT COUNT(*) FROM polls) polls, (SELECT COUNT(*) FROM newsletters) nl, (SELECT COUNT(*) FROM newsletter_blocks) nl_blocks, (SELECT COUNT(*) FROM products) products, (SELECT COUNT(*) FROM notifications) notifs;"
 ```
 
-Attendu : 6 posts, 5 événements, 4 sondages, 4 newsletters, ~40 blocs, 8 produits, 9 notifications.
-`GET /media/<id>` sans cookie → `401`.
+Attendu : 6 posts, 6 commentaires, 4 annonces, 5 événements, 4 sondages, 12 options, 8 œuvres,
+6 contenus Premium, 8 produits, 4 newsletters, 40 blocs, 9 notifications et 9 médias de démo.
+`GET /media/<id>` sans cookie → `401` ; avec cookie → image et ETag ; même `If-None-Match` → `304`.
 
 ### 9.7 Étape 5 — Annuaire et profils
 
@@ -2142,6 +2160,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 1.2 | 29/11/2026 | Ajout du suivi FAIT/À FAIRE, de la prochaine action et du prompt de reprise de session. |
 | 1.3 | 29/11/2026 | Recette d'authentification consignée ; port API de dev aligné sur `8189` ; action 10 ajoutée pour la liste statique des mots de passe courants exigée par §7.1. |
 | 1.4 | 29/11/2026 | Étape 3 terminée : liste SecLists de 1 000 mots de passe intégrée, appliquée aux trois opérations et documentée ; découpage de l'étape 4 ajouté. |
+| 1.5 | 29/11/2026 | Étape 4 terminée : upload et lecture des médias privés, import des mocks et seeder vérifiés en base ; recette HTTP et découpage de l'étape 5 consignés. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
