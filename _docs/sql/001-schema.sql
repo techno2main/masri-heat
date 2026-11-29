@@ -5,7 +5,7 @@
 -- Encodage : utf8mb4 / utf8mb4_unicode_ci — Moteur : InnoDB — Fuseau : UTC
 --
 -- IMPORT (le nom de la base est fourni par l'appelant, jamais codé ici) :
---   mysql -u root masri_heat -e "source C:/chemin/vers/_docs/sql/001-schema.sql"
+--   mysql -u root ellene_masri_heat -e "source C:/chemin/vers/_docs/sql/001-schema.sql"
 --
 -- Conventions :
 --   * id interne     : BIGINT UNSIGNED AUTO_INCREMENT (jamais exposé au front)

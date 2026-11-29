@@ -3,7 +3,7 @@
 -- Données de référence + comptes de démonstration
 -- À exécuter APRÈS 001-schema.sql, dans la même base.
 --
---   mysql -u root masri_heat -e "source C:/…/_docs/sql/002-seed-core.sql"
+--   mysql -u root ellene_masri_heat -e "source C:/…/_docs/sql/002-seed-core.sql"
 --
 -- Mot de passe commun à tous les comptes de démo : Masri2026!
 -- (argon2id). À ne JAMAIS conserver en production : changer les mots de passe
@@ -71,15 +71,15 @@ INSERT INTO members
   (public_id, email, password_hash, display_name, username, gender, bio, country,
    role, is_official, hue, cover_url, joined_at)
 VALUES
-  ('ellene', 'ellenemasri@masri-heat.test', @demo_hash,
+  ('ellene', 'ellene@masri-heat.test', @demo_hash,
    'Ellene', 'ellenemasri', 'female',
    'Official account. Singer, artist, owner of this temple. Based in Miami.',
    'United States', 'ellene', 1, 80, '/demo/ellene-stage.jpg', '2025-01-01'),
-  ('tyson', 'tys8njackson@masri-heat.test', @demo_hash,
+  ('tyson', 'tyson@masri-heat.test', @demo_hash,
    'Tys8n', 'tys8njackson', 'male',
    'Community administrator. Owner of the archive, ask me anything.',
    'France', 'admin', 0, 200, '/demo/temple-hero.jpg', '2025-02-02'),
-  ('teresamiamor3', 'teresamiamor3@masri-heat.test', @demo_hash,
+  ('teresamiamor3', 'teresa@masri-heat.test', @demo_hash,
    'Teresa', 'teresamiamor3', 'female',
    'Illustrator. I''ve been drawing Ellene as a goddess since 2024.',
    'United States', 'premium', 0, 340, '/demo/art-queen.jpg', '2025-03-12'),
@@ -111,10 +111,10 @@ VALUES
    'Ronald', '61blackberry', 'male',
    'I clip the best live moments so you don''t have to.',
    'United States', 'premium', 0, 25, '/demo/art-pyramid-city.jpg', '2025-05-30'),
-  ('swatta', 'logan0140@masri-heat.test', @demo_hash,
+  ('swatta', 'swatta@masri-heat.test', @demo_hash,
    'Swatta', 'logan0140', 'female',
    'Singer in training. Ellene''s covers got me through finals.',
-   'United States', 'premium', 0, 45, '/demo/art-queen.jpg', '2025-07-21'),
+   'United States', 'member', 0, 45, '/demo/art-queen.jpg', '2025-07-21'),
   ('sterling', 'sterling.klemisch@masri-heat.test', @demo_hash,
    'Sterling', 'sterling.klemisch', 'male',
    'Architect. Obsessed with temple geometry and golden ratios.',

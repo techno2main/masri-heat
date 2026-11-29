@@ -7,12 +7,64 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 1.0 |
+| Version du PA | 1.2 |
 | Date | 29/11/2026 |
 | Branche de travail | `dev` (commit `ddb4d7b`) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
 | Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql` |
 | Règle de travail | Aucun serveur de dev lancé depuis un terminal d'agent (cf. `AGENTS.md`) |
+
+---
+
+## Suivi du PA et reprise de session
+
+**État au 29/11/2026 :** étape 0 terminée ; étape 1 à faire ; aucune étape en cours. La base
+`ellene_masri_heat` n'a pas encore été créée ni alimentée. Aucun backend n'est implémenté.
+
+| Étape | État | Sortie attendue |
+| --- | --- | --- |
+| 0 — Cadrage et PA | **FAIT** | Décisions et plan documentés ; critères §9.2 remplis. |
+| 1 — Base locale | **À FAIRE** | Base `ellene_masri_heat`, schéma et seeds importés, contrôles §9.3 validés. |
+| 2 — Squelette API | **À FAIRE** | Routeur PHP, PDO, erreurs et `/health`. |
+| 3 — Authentification | **À FAIRE** | Invitations, sessions, CSRF et limitation de débit. |
+| 4 — Médias privés | **À FAIRE** | Service média et seeder de démonstration. |
+| 5 — Annuaire et profils | **À FAIRE** | Endpoints et écrans de membres raccordés. |
+| 6 — Mur | **À FAIRE** | Posts, réactions et commentaires persistants. |
+| 7 — Notifications | **À FAIRE** | Notifications persistantes et règles de fan-out. |
+| 8 — Événements, Oracle, annonces | **À FAIRE** | Écriture et lecture persistantes pour ces modules. |
+| 9 — Papyrus, galerie, sanctuaire | **À FAIRE** | Contenus persistants et contrôle Premium. |
+| 10 — Boutique et abonnements | **À FAIRE** | Panier, commandes, abonnements et historique. |
+| 11 — Administration | **À FAIRE** | Modération, statistiques et journal d'audit. |
+| 12 — Bascule du front | **À FAIRE** | Écrans migrés progressivement vers l'API, recette réussie. |
+| 13 — Durcissement et production | **À FAIRE** | Sécurité, sauvegardes, restauration et recette OVH validées. |
+
+### Prochaine action
+
+**Étape 1 — action 1 :** créer la base locale `ellene_masri_heat` conformément au §9.3, après le go
+explicite de l'utilisateur pour cette action précise. Ensuite, mettre à jour son état ici avant de
+passer à l'import du schéma. Une seule action est exécutée à la fois.
+
+### Prompt de reprise (copier dans une nouvelle session)
+
+```text
+Reprends le projet MASRI HEAT uniquement dans le dossier du projet. Lis AGENTS.md et le bloc
+« Suivi du PA et reprise de session » au début de _docs/PA-backend.md ; ce bloc et le PA sont la
+source de vérité pour l'avancement. Nous décidons ensemble dans le chat : une seule action à la
+fois. Avant chaque action, indique son numéro d'étape PA, l'action précise et son effet ; attends
+mon go explicite. Un go ne vaut que pour l'action annoncée. Après chaque action terminée, vérifie
+son résultat et mets à jour le statut et le journal du PA avant de proposer la suivante. Ne lance
+pas l'étape suivante et ne touche pas à la production sans mon go. Travaille uniquement dans le
+dossier du projet ; ne touche jamais aux bases existantes. Ne tue ni ne relance le serveur Vite
+5188 : respecte la procédure d'AGENTS.md. La preview locale est consultable en lecture seule.
+Le site entier doit être fonctionnel et la recette terminée avant toute mise en production.
+Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord si l'état réel a changé.
+```
+
+### Journal de progression
+
+| Date | Étape | Action / résultat | État après l'action |
+| --- | --- | --- | --- |
+| 29/11/2026 | 0 | PA relu ; nom de base `ellene_masri_heat` et comptes de démonstration alignés. | Étape 0 **FAIT** ; étape 1 **À FAIRE**. |
 
 ---
 
@@ -105,7 +157,7 @@ Remplacer l'état de démonstration persisté en `localStorage` par un backend p
 | Apache | XAMPP écoute sur le port `80` | Non utilisé par l'API en dev (serveur PHP dédié, port 8099). |
 | Composer | **absent** du poste | Backend sans dépendance Composer, autoloader interne. |
 | Vite | Port réservé `5188`, `strictPort`, déjà occupé par le serveur de l'utilisateur | Interdiction de le tuer ou d'en lancer un second. |
-| Bases existantes | `ellene_store` (PrestaShop), `ellene_wp`, `wp_ellene_local`, `chennebrun_db`, `shawenda_wp` | Aucun rapport avec ce projet : **ne pas y toucher**. Base dédiée : `masri_heat`. |
+| Bases existantes | `ellene_store` (PrestaShop), `ellene_wp`, `wp_ellene_local`, `chennebrun_db`, `shawenda_wp` | Aucun rapport avec ce projet : **ne pas y toucher**. Base dédiée : `ellene_masri_heat`. |
 
 ---
 
@@ -126,7 +178,7 @@ nouvel ADR dans ce document (annexe C).
 
 ### ADR-02 — MySQL 8 / MariaDB 10.4, InnoDB, `utf8mb4_unicode_ci`, UTC
 
-- **Décision** : base `masri_heat`, toutes les tables InnoDB, collation `utf8mb4_unicode_ci`,
+- **Décision** : base `ellene_masri_heat`, toutes les tables InnoDB, collation `utf8mb4_unicode_ci`,
   `SET time_zone = '+00:00'` dans le schéma **et** à chaque connexion PDO.
 - **Pourquoi** : `utf8mb4_0900_ai_ci` (MySQL 8) n'existe pas sur MariaDB 10.4 (poste local) ;
   `utf8mb4_unicode_ci` est commun aux deux et couvre emojis, arabe, accents. L'UTC évite les
@@ -269,6 +321,16 @@ nouvel ADR dans ce document (annexe C).
 - **Conséquences** : tests systématiques « mauvais rôle ⇒ 403 » ; les erreurs sont des codes
   (`forbidden`, `premium_required`, `account_suspended`) traduits par le front.
 
+### ADR-15 — Nom de la base dédié au groupe Ellene
+
+- **Décision** : nommer la base locale et de production `ellene_masri_heat` afin qu'elle soit
+  regroupée avec les autres bases Ellene dans phpMyAdmin. Les bases temporaires de test et de
+  restauration utilisent le même préfixe.
+- **Pourquoi** : garder la base du projet dans le groupe de bases Ellene facilite son repérage et
+  reste cohérent avec l'organisation existante du poste.
+- **Conséquences** : `DB_NAME`, les commandes d'import, sauvegarde, restauration et test utilisent
+  `ellene_masri_heat` ou un suffixe temporaire explicite. Les bases existantes restent intactes.
+
 ---
 
 ## 4. Architecture cible
@@ -296,7 +358,7 @@ nouvel ADR dans ce document (annexe C).
 └───────────────────────────────┬──────────────────────────────────────────┘
                                 │ 127.0.0.1:3306 / localhost OVH
 ┌───────────────────────────────▼──────────────────────────────────────────┐
-│ Base `masri_heat` (InnoDB, utf8mb4_unicode_ci, UTC)                      │
+│ Base `ellene_masri_heat` (InnoDB, utf8mb4_unicode_ci, UTC)                      │
 │  37 tables + vue v_public_members (cf. §5 et 001-schema.sql)             │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
@@ -376,7 +438,7 @@ backend/
 | `APP_ENV` | `local` | `local` affiche les détails d'erreur ; `production` les masque. |
 | `APP_URL` | `http://127.0.0.1:5188` | Origine de confiance (cookies, liens). |
 | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | Connexion MySQL. |
-| `DB_NAME` | `masri_heat` | Base dédiée au projet. |
+| `DB_NAME` | `ellene_masri_heat` | Base dédiée au projet. |
 | `DB_USER` / `DB_PASS` | `root` / *(vide)* | OVH : utilisateur dédié, mot de passe fort. |
 | `SESSION_COOKIE` | `mh_session` | Nom du cookie de session. |
 | `SESSION_TTL_DAYS` | `30` | Durée glissante ; durée absolue : 90 jours. |
@@ -618,8 +680,8 @@ SELECT
 
 | Fichier | Contenu | Exécution |
 | --- | --- | --- |
-| `_docs/sql/001-schema.sql` | 37 tables, 20 CHECK, clés étrangères, index, vue `v_public_members`, ligne `schema_migrations('001')`. | `mysql -u root masri_heat -e "source C:/…/001-schema.sql"` |
-| `_docs/sql/002-seed-core.sql` | 9 badges, 2 formules, 3 invitations, 3 collections, 3 réglages, 20 membres (mot de passe `Masri2026!`), 18 attributions de badges, 1 abonnement, 2 achats, 10 inscriptions Papyrus. | `mysql -u root masri_heat -e "source C:/…/002-seed-core.sql"` |
+| `_docs/sql/001-schema.sql` | 37 tables, 20 CHECK, clés étrangères, index, vue `v_public_members`, ligne `schema_migrations('001')`. | `mysql -u root ellene_masri_heat -e "source C:/…/001-schema.sql"` |
+| `_docs/sql/002-seed-core.sql` | 9 badges, 2 formules, 3 invitations, 3 collections, 3 réglages, 20 membres (mot de passe `Masri2026!`), 18 attributions de badges, 1 abonnement, 2 achats, 10 inscriptions Papyrus. | `mysql -u root ellene_masri_heat -e "source C:/…/002-seed-core.sql"` |
 | `backend/bin/seed-demo.php` (étape 4) | Contenu de démonstration restant : posts, commentaires, annonces, événements, sondages, œuvres, contenus Premium, produits, 4 éditions Papyrus + blocs, notifications. | `php backend/bin/seed-demo.php --from=src/data/mock.ts` |
 | `backend/bin/cron.php` (étape 13) | Expiration des abonnements, purge notifications > 12 mois, purge tentatives > 30 jours, médias orphelins. | Cron OVH horaire. |
 
@@ -637,7 +699,7 @@ SELECT public_id, role FROM v_public_members LIMIT 3;
 **Réinitialisation locale (destructive, base de dev uniquement) :**
 
 ```powershell
-& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "DROP DATABASE masri_heat;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "DROP DATABASE ellene_masri_heat;"
 ```
 
 puis rejouer l'import. Aucune commande destructive ne doit être exécutée sur la base de production.
@@ -649,9 +711,9 @@ puis rejouer l'import. Aucune commande destructive ne doit être exécutée sur 
 - Ordre d'application : `001` → `00N`, jamais de retour arrière en production ; un correctif se
   fait par une nouvelle migration (`006-fix-…sql`), pas en éditant une migration déjà appliquée.
 - Un script de sauvegarde précède chaque migration en production :
-  `mysqldump --single-transaction --routines masri_heat > backup-AAAAMMJJ-HHMM.sql`.
-- Les changements de structure sont testés localement sur une base jetable (`masri_heat_check`,
-  créée puis supprimée) avant d'être appliqués à `masri_heat`.
+  `mysqldump --single-transaction --routines ellene_masri_heat > backup-AAAAMMJJ-HHMM.sql`.
+- Les changements de structure sont testés localement sur une base jetable (`ellene_masri_heat_check`,
+  créée puis supprimée) avant d'être appliqués à `ellene_masri_heat`.
 
 ---
 
@@ -1288,7 +1350,7 @@ lancée avec le serveur PHP dédié (port 8099) et le serveur Vite de l'utilisat
 | Étape | Objectif | Dépend de | Estimation |
 | --- | --- | --- | --- |
 | 0 | Cadrer et valider ce PA | — | 0,5 j |
-| 1 | Créer la base `masri_heat` et importer schéma + seeds | 0 | 0,5 j |
+| 1 | Créer la base `ellene_masri_heat` et importer schéma + seeds | 0 | 0,5 j |
 | 2 | Squelette API PHP (routeur, PDO, erreurs, `/health`) | 1 | 1 j |
 | 3 | Authentification : invitations, sessions, CSRF, rate limit | 2 | 1,5 j |
 | 4 | Médias privés + seeder de démonstration | 3 | 1 j |
@@ -1311,18 +1373,18 @@ lancée avec le serveur PHP dédié (port 8099) et le serveur Vite de l'utilisat
 
 ### 9.3 Étape 1 — Base de données locale
 
-**Livrables** : base `masri_heat` créée, `schema_migrations` = 2 lignes, 20 comptes de démo.
+**Livrables** : base `ellene_masri_heat` créée, `schema_migrations` = 2 lignes, 20 comptes de démo.
 
 ```powershell
 # 1. Créer la base (une seule fois)
-& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "CREATE DATABASE masri_heat CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "CREATE DATABASE ellene_masri_heat CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 # 2. Importer le schéma puis les seeds (noter les slashs avant dans 'source')
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat -e "source C:/xampp/htdocs/web-am/dev.tad/Other Sites/Artistes/Ellene/masri-heat/_docs/sql/001-schema.sql"
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat -e "source C:/xampp/htdocs/web-am/dev.tad/Other Sites/Artistes/Ellene/masri-heat/_docs/sql/002-seed-core.sql"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "source C:/xampp/htdocs/web-am/dev.tad/Other Sites/Artistes/Ellene/masri-heat/_docs/sql/001-schema.sql"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "source C:/xampp/htdocs/web-am/dev.tad/Other Sites/Artistes/Ellene/masri-heat/_docs/sql/002-seed-core.sql"
 
 # 3. Vérifier
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat -e "SELECT COUNT(*) AS tables FROM information_schema.tables WHERE table_schema='masri_heat' AND table_type='BASE TABLE'; SELECT COUNT(*) AS members FROM members; SELECT COUNT(*) AS migrations FROM schema_migrations;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "SELECT COUNT(*) AS tables FROM information_schema.tables WHERE table_schema='ellene_masri_heat' AND table_type='BASE TABLE'; SELECT COUNT(*) AS members FROM members; SELECT COUNT(*) AS migrations FROM schema_migrations;"
 ```
 
 **Attendu** : `tables = 37`, `members = 20`, `migrations = 2`, aucune erreur SQL.
@@ -1335,7 +1397,7 @@ lancée avec le serveur PHP dédié (port 8099) et le serveur Vite de l'utilisat
    Cette copie sert aux couvertures de membres (`members.cover_url`) et de secours ; le seeder les
    importera également dans `media_assets` pour les contenus éditoriaux (voir §9.6).
 2. Contrôler les contraintes : `SELECT COUNT(*) FROM information_schema.table_constraints WHERE
-   table_schema='masri_heat' AND constraint_type='CHECK';` → **20**.
+   table_schema='ellene_masri_heat' AND constraint_type='CHECK';` → **20**.
 3. Vérifier un compte : `SELECT public_id, role, is_official FROM members WHERE public_id IN
    ('ellene','tyson');`.
 4. Ne rien lancer d'autre : pas de serveur (ni Vite, ni Apache, ni PHP).
@@ -1403,7 +1465,7 @@ inconnue renvoie `404` avec `error.code = not_found`.
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 $login = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8099/api/v1/auth/login' `
   -WebSession $session -ContentType 'application/json' `
-  -Body '{"email":"tys8njackson@masri-heat.test","password":"Masri2026!"}'
+  -Body '{"email":"tyson@masri-heat.test","password":"Masri2026!"}'
 $login.data.member.role            # attendu : admin
 $login.data.csrfToken.Length       # attendu : 64
 Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/auth/me' -WebSession $session
@@ -1445,7 +1507,7 @@ curl.exe -s -c cookies.txt -b cookies.txt -H "X-CSRF-Token: $($login.data.csrfTo
 # attendu : 201 + {id, url, mime:"image/jpeg", width, height, size}
 
 & 'C:\xampp\php\php.exe' backend\bin\seed-demo.php --fresh
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat -e "SELECT (SELECT COUNT(*) FROM posts) posts, (SELECT COUNT(*) FROM events) events, (SELECT COUNT(*) FROM polls) polls, (SELECT COUNT(*) FROM newsletters) nl, (SELECT COUNT(*) FROM newsletter_blocks) nl_blocks, (SELECT COUNT(*) FROM products) products, (SELECT COUNT(*) FROM notifications) notifs;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "SELECT (SELECT COUNT(*) FROM posts) posts, (SELECT COUNT(*) FROM events) events, (SELECT COUNT(*) FROM polls) polls, (SELECT COUNT(*) FROM newsletters) nl, (SELECT COUNT(*) FROM newsletter_blocks) nl_blocks, (SELECT COUNT(*) FROM products) products, (SELECT COUNT(*) FROM notifications) notifs;"
 ```
 
 Attendu : 6 posts, 5 événements, 4 sondages, 4 newsletters, ~40 blocs, 8 produits, 9 notifications.
@@ -1659,7 +1721,7 @@ Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/admin/members?status=active' -We
 Invoke-RestMethod -Method Patch -Uri 'http://127.0.0.1:8099/api/v1/admin/members/moha' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"status":"suspended"}'
 Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/stats' -WebSession $session
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat -e "SELECT action, target_type, target_id FROM audit_log ORDER BY id DESC LIMIT 3;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "SELECT action, target_type, target_id FROM audit_log ORDER BY id DESC LIMIT 3;"
 ```
 
 Attendu : `moha` passe `suspended` (et disparaît de l'annuaire, ne peut plus se connecter) ;
@@ -1810,13 +1872,13 @@ XAMPP : ne pas les réutiliser.
 ### 10.2 Création de la base et import
 
 ```powershell
-& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "CREATE DATABASE masri_heat CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat -e "source C:/…/masri-heat/_docs/sql/001-schema.sql"
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat -e "source C:/…/masri-heat/_docs/sql/002-seed-core.sql"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "CREATE DATABASE ellene_masri_heat CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "source C:/…/masri-heat/_docs/sql/001-schema.sql"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "source C:/…/masri-heat/_docs/sql/002-seed-core.sql"
 ```
 
 - `source` exige des **slashes** (`/`) et un chemin sans guillemets internes.
-- Le nom de la base n'est pas codé dans les scripts : on peut importer dans `masri_heat_check` pour
+- Le nom de la base n'est pas codé dans les scripts : on peut importer dans `ellene_masri_heat_check` pour
   tester, puis supprimer cette base.
 - Vérification : 37 tables, 20 membres, 2 migrations (section 5.7).
 
@@ -1824,12 +1886,12 @@ XAMPP : ne pas les réutiliser.
 
 ```powershell
 # Sauvegarde
-& 'C:\xampp\mysql\bin\mysqldump.exe' -u root --single-transaction --routines masri_heat > backup-masri-heat.sql
+& 'C:\xampp\mysql\bin\mysqldump.exe' -u root --single-transaction --routines ellene_masri_heat > backup-masri-heat.sql
 
 # Restauration dans une base jetable
-& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "CREATE DATABASE masri_heat_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-& 'C:\xampp\mysql\bin\mysql.exe' -u root masri_heat_restore -e "source C:/…/backup-masri-heat.sql"
-& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "DROP DATABASE masri_heat_restore;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "CREATE DATABASE ellene_masri_heat_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat_restore -e "source C:/…/backup-masri-heat.sql"
+& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "DROP DATABASE ellene_masri_heat_restore;"
 ```
 
 ### 10.4 Dépannage local
@@ -1852,7 +1914,7 @@ XAMPP : ne pas les réutiliser.
 ### 11.1 Tests backend sans PHPUnit (pas de Composer)
 
 `backend/tests/run.php` : mini-lanceur (`assertSame`, `assertTrue`, `expectException`), exécuté par
-`php backend/tests/run.php`. Les tests s'exécutent sur une base `masri_heat_test` créée depuis
+`php backend/tests/run.php`. Les tests s'exécutent sur une base `ellene_masri_heat_test` créée depuis
 `001` + `002`, jamais sur la base de dev.
 
 | Fichier | Couverture |
@@ -1944,7 +2006,7 @@ foreach ($c in $checks) {
 | # | Question | Étape | Décision par défaut si silence |
 | --- | --- | --- | --- |
 | Q1 | Hébergement exact (mutualisé OVH vs VPS) et nom de domaine | 13 | Mutualisé, front statique. |
-| Q2 | Adresses e-mail et rôles réels des comptes (Ellene, admin, modérateurs) | 13 | Reprendre `ellene@…` et `tys8n…@…` en les changeant. |
+| Q2 | Adresses e-mail et rôles réels des comptes (Ellene, admin, modérateurs) | 13 | Reprendre `ellene@…` et `tyson@…` en les changeant. |
 | Q3 | Prestataire de paiement et fiscalité | post‑v1 | Simulation `provider='manual'`. |
 | Q4 | Transport e-mail (SMTP OVH, Brevo, autre) | post‑v1 | `MAIL_TRANSPORT=null`. |
 | Q5 | Politique de suppression de compte (anonymisation vs purge) | 13 | Anonymisation. |
@@ -1990,7 +2052,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 
 ## Annexe B — Checklist d'import et de première connexion
 
-- [ ] Base `masri_heat` créée en `utf8mb4_unicode_ci`.
+- [ ] Base `ellene_masri_heat` créée en `utf8mb4_unicode_ci`.
 - [ ] `001-schema.sql` importé sans erreur.
 - [ ] `002-seed-core.sql` importé sans erreur.
 - [ ] `37` tables, `1` vue, `20` CHECK, `20` membres, `18` badges attribués, `10` inscriptions.
@@ -1998,7 +2060,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 - [ ] `backend/.env` créé depuis `.env.example`.
 - [ ] `php backend/tests/run.php` vert.
 - [ ] `GET /api/v1/health` → 200.
-- [ ] `POST /api/v1/auth/login` avec `tys8njackson@masri-heat.test` / `Masri2026!` → `role = admin`.
+- [ ] `POST /api/v1/auth/login` avec `tyson@masri-heat.test` / `Masri2026!` → `role = admin`.
 - [ ] `GET /api/v1/members` → 20 membres (ou 19 si un compte a été suspendu en recette).
 - [ ] Aucun serveur Vite relancé, port 5188 toujours détenu par le serveur de l'utilisateur.
 
@@ -2007,6 +2069,8 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | Version | Date | Changement |
 | --- | --- | --- |
 | 1.0 | 29/11/2026 | Création : audit, 14 ADR, schéma 37 tables, seeds, contrat d'API v1, sécurité, plan en 14 étapes (0 → 13), recette. |
+| 1.1 | 29/11/2026 | ADR-15 : base renommée `ellene_masri_heat` ; scripts, procédures et e-mails/rôle des comptes de démonstration alignés. |
+| 1.2 | 29/11/2026 | Ajout du suivi FAIT/À FAIRE, de la prochaine action et du prompt de reprise de session. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.

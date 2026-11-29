@@ -20,7 +20,7 @@ Ce dossier contient la conception du backend PHP + base SQL, **avant** toute imp
 | Étape | Statut |
 | --- | --- |
 | 0 — Cadrage et PA | ✅ terminé (ce dossier) |
-| 1 — Base locale `masri_heat` + import | ⏳ à lancer (commandes §9.3 du PA) |
+| 1 — Base locale `ellene_masri_heat` + import | ⏳ à lancer (commandes §9.3 du PA) |
 | 2 → 13 | ⏳ en attente de l'étape 1 |
 
 Le schéma et les seeds ont été validés sur une base jetable `masri_heat_check` (37 tables, 1 vue,
@@ -31,7 +31,7 @@ Le schéma et les seeds ont été validés sur une base jetable `masri_heat_chec
 - Ne pas lancer de serveur de dev depuis un terminal d'agent ; le serveur Vite de l'utilisateur
   reste sur `5188` (`AGENTS.md`).
 - L'API de développement utilisera le serveur PHP dédié sur `127.0.0.1:8099` (proxy Vite `/api`).
-- La base dédiée est `masri_heat` ; ne jamais modifier `ellene_store`, `ellene_wp`, `chennebrun_db`
+- La base dédiée est `ellene_masri_heat` ; ne jamais modifier `ellene_store`, `ellene_wp`, `chennebrun_db`
   ou `shawenda_wp`.
 - Toute évolution du schéma passe par un nouveau fichier `sql/00X-….sql` et une ligne dans
   `schema_migrations`.
