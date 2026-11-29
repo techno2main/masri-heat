@@ -12,6 +12,8 @@ node_modules
 dist
 dist-ssr
 backend/.env
+backend/storage/media/
+backend/storage/logs/
 .output
 .vinxi
 .tanstack/**
