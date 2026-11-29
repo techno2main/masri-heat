@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MediaController;
 
 /**
@@ -38,4 +39,7 @@ return [
     ['POST', '/auth/password/reset', [AuthController::class, 'resetPassword']],
     ['POST', '/media', [MediaController::class, 'store']],
     ['GET', '/media/{id}', [MediaController::class, 'show']],
+    ['GET', '/members', [MemberController::class, 'index']],
+    ['GET', '/members/{id}', [MemberController::class, 'show']],
+    ['PATCH', '/members/me', [MemberController::class, 'updateMe']],
 ];
