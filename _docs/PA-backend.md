@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 1.5 |
+| Version du PA | 1.6 |
 | Date | 29/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0 à 4 terminées ; le backend d'authentification et les médias privés sont implémentés et leurs recettes locales sont validées sur le port `8189`. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 5 est la prochaine.
+**État au 29/11/2026 :** étapes 0 à 5 terminées ; le backend d'authentification, des médias privés, de l'annuaire et des profils est implémenté et les recettes locales sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 6 est la prochaine.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -33,7 +33,7 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 2 — Squelette API | **FAIT** | Bootstrap, PDO, HTTP, routeur, points d'entrée et `/health` ; recette HTTP validée sur `8189`. |
 | 3 — Authentification | **FAIT** | Routes, sessions, invitations, inscriptions, limitation de débit, CSRF et politique des 1 000 mots de passe courants implémentés. |
 | 4 — Médias privés | **FAIT** | Upload/ré-encodage d'images, lecture authentifiée avec ETag, neuf visuels privés et contenus de démonstration persistés ; recette validée. |
-| 5 — Annuaire et profils | **À FAIRE** | Endpoints et écrans de membres raccordés. |
+| 5 — Annuaire et profils | **FAIT** | Recherche, pagination, profils, modification de son profil et DTO membre ; recette §9.7 validée. |
 | 6 — Mur | **À FAIRE** | Posts, réactions et commentaires persistants. |
 | 7 — Notifications | **À FAIRE** | Notifications persistantes et règles de fan-out. |
 | 8 — Événements, Oracle, annonces | **À FAIRE** | Écriture et lecture persistantes pour ces modules. |
@@ -45,9 +45,8 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 
 ### Prochaine action
 
-**Étape 5 — action 1 sur 4 :** créer `GET /members` avec recherche, pagination, exclusion des
-membres inactifs, badges et nombre de posts publiés. Une action à la fois ; attendre le go explicite
-avant de commencer.
+**Étape 6 — action 1 sur 6 :** créer `GET /posts` avec pagination, filtre de catégorie/auteur et
+commentaires associés. Une action à la fois ; attendre le go explicite avant de commencer.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -92,10 +91,21 @@ avant de commencer.
 
 | Action | État | Livrable |
 | --- | --- | --- |
-| 1/4 | **À FAIRE** | `GET /members` : recherche, filtres, pagination, badges et compteur de posts. |
-| 2/4 | **À FAIRE** | `GET /members/{id}` par `public_id` ou `username`, 404 si absent. |
-| 3/4 | **À FAIRE** | `PATCH /members/me` : champs autorisés, username unique, bio et média de couverture validés. |
-| 4/4 | **À FAIRE** | Mapper les membres vers le contrat front ; compatibilité de l'URL de couverture. |
+| 1/4 | **FAIT** | `GET /members` : recherche, filtres, pagination, badges et compteur de posts. |
+| 2/4 | **FAIT** | `GET /members/{id}` par `public_id` ou `username`, 404 si absent. |
+| 3/4 | **FAIT** | `PATCH /members/me` : champs autorisés, username unique, bio et média de couverture validés. |
+| 4/4 | **FAIT** | Mapper les membres vers le contrat front ; compatibilité de l'URL de couverture. |
+
+### Découpage de l'étape 6 (6 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/6 | **À FAIRE** | `GET /posts` : liste paginée, filtres de catégorie/auteur et commentaires associés. |
+| 2/6 | **À FAIRE** | `POST /posts` : validation, média appartenant à l'auteur et insertion publiée. |
+| 3/6 | **À FAIRE** | Réactions `POST|DELETE /posts/{id}/reactions` avec compteurs transactionnels. |
+| 4/6 | **À FAIRE** | `POST /posts/{id}/comments` et compteur transactionnel. |
+| 5/6 | **À FAIRE** | Suppression logique des posts/commentaires par auteur ou admin et recalcul des compteurs. |
+| 6/6 | **À FAIRE** | Limites de débit : 20 posts/h et 60 commentaires/h. |
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -144,6 +154,7 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 4 | Action 4/6 : `bin/import-mock.php` utilise le helper TypeScript `bin/export-mock.mjs` pour produire `storage/seed/mock.json` ; vérifiés : 20 membres, 6 posts, 5 événements, 4 sondages, 8 œuvres, 6 Premium, 8 produits, 4 Papyrus, 9 notifications et 40 blocs. Aucun chemin d'image manquant. | Étape 4 **EN COURS** ; import privé des médias attendu. |
 | 29/11/2026 | 4 | Action 5/6 : neuf médias copiés dans `backend/storage/media/demo/`, insérés dans `media_assets` avec Ellene comme propriétaire ; références ajoutées aux contenus et couvertures des membres. Vérification DB : 9 médias, toutes les images référencées et aucun bloc Papyrus image sans média. | Étape 4 **EN COURS** ; seeder idempotent attendu. |
 | 29/11/2026 | 4 | Action 6/6 : `bin/seed-demo.php --fresh` a inséré les données ; seconde exécution sans `--fresh` validée sans doublons : 6 posts, 6 commentaires, 4 annonces, 5 événements, 4 sondages, 12 options, 8 œuvres, 6 contenus Premium, 8 produits, 4 newsletters, 40 blocs et 9 notifications. Syntaxe PHP et intégrité Git vérifiées ; serveur Vite 5188 non touché. | Étape 4 **FAIT** ; étape 5 **À FAIRE** (4 actions planifiées). |
+| 29/11/2026 | 5 | Actions 1–4/4 : annuaire authentifié avec recherche `q`, pagination, badges triés et compteurs ; détail par `public_id`/username ; mise à jour de profil avec champs allowlistés, validation, unicité et CSRF ; DTO conforme sans champs privés et URL de couverture média/démo. Recette HTTP : anonyme 401, login 200, recherche Pamela 1 résultat (`early`, `live_regular`), détails par les deux identifiants 200, pagination (5/5 et cas `per_page=1`), absent 404, page invalide 422, bio persistée puis restaurée, username existant 409, champ inconnu 422, absence CSRF 403 sans changement, logout 204. Lecture DB et syntaxe PHP validées ; bio Tyson restaurée, sessions de test révoquées et lignes de login de recette nettoyées. Serveur API temporaire arrêté ; Vite 5188 non relancé ni arrêté. | Étape 5 **FAIT** ; étape 6 **À FAIRE** (6 actions planifiées). |
 
 ---
 
