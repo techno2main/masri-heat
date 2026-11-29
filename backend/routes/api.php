@@ -10,6 +10,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\CommunityController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -57,4 +58,17 @@ return [
     ['GET', '/notifications', [NotificationController::class, 'index']],
     ['POST', '/notifications/{id}/read', [NotificationController::class, 'markRead']],
     ['POST', '/notifications/read-all', [NotificationController::class, 'markAllRead']],
+    ['GET', '/events', [CommunityController::class, 'events']],
+    ['PUT', '/events/{id}/rsvp', [CommunityController::class, 'rsvp']],
+    ['POST', '/events', [CommunityController::class, 'saveEvent']],
+    ['PATCH', '/events/{id}', [CommunityController::class, 'saveEvent']],
+    ['GET', '/polls', [CommunityController::class, 'polls']],
+    ['POST', '/polls/{id}/votes', [CommunityController::class, 'vote']],
+    ['POST', '/polls', [CommunityController::class, 'savePoll']],
+    ['PATCH', '/polls/{id}', [CommunityController::class, 'savePoll']],
+    ['DELETE', '/polls/{id}', [CommunityController::class, 'deletePoll']],
+    ['GET', '/announcements', [CommunityController::class, 'announcements']],
+    ['POST', '/announcements', [CommunityController::class, 'saveAnnouncement']],
+    ['PATCH', '/announcements/{id}', [CommunityController::class, 'saveAnnouncement']],
+    ['DELETE', '/announcements/{id}', [CommunityController::class, 'archiveAnnouncement']],
 ];
