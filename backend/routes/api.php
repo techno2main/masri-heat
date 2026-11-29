@@ -9,6 +9,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\NotificationController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -53,4 +54,7 @@ return [
     ['GET', '/posts/{id}/comments', [PostController::class, 'comments']],
     ['POST', '/posts/{id}/comments', [PostController::class, 'storeComment']],
     ['DELETE', '/comments/{id}', [CommentController::class, 'destroy']],
+    ['GET', '/notifications', [NotificationController::class, 'index']],
+    ['POST', '/notifications/{id}/read', [NotificationController::class, 'markRead']],
+    ['POST', '/notifications/read-all', [NotificationController::class, 'markAllRead']],
 ];
