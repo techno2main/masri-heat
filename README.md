@@ -32,6 +32,38 @@ pour un autre projet.
 dependencies de Vitest 4 fait échouer l'installation standard
 (`Cannot read properties of null (reading 'edgesOut')`).
 
+### Serveur de dev hors du terminal intégré (obligatoire en session IA)
+
+Les commandes exécutées par l'agent IA (Cline) passent par un terminal intégré de
+VS Code : un `npm run dev` lancé dans un de ces terminaux est tué à la commande
+suivante. Le serveur doit donc tourner **hors** de ce pool de terminaux, de deux
+façons possibles :
+
+| Mode         | Commande                                                     | Logs              |
+| ------------ | ------------------------------------------------------------ | ----------------- |
+| Arrière-plan | `npm run dev:bg`                                             | `.dev-server.log` |
+| Fenêtre      | double-clic sur `dev.cmd` (ou tâche VS Code _dev: fenêtre…_) | console en direct |
+
+`npm run dev:bg` = `scripts/dev-background.ps1` : démarre Vite via COM
+`WScript.Shell`, donc **détaché** du terminal appelant (il survit à sa fermeture
+et aux commandes de l'agent), en écrivant la sortie dans `.dev-server.log`
+(ignoré par git). Le script est idempotent : si le port 5188 écoute déjà, il ne
+relance rien.
+
+Depuis VS Code : `Ctrl+Shift+P` → _Tasks: Run Task_ → **dev: serveur en
+arrière-plan (logs)**. Les deux tâches vivent dans `.vscode/tasks.json`, non
+versionné puisque `.vscode/` est ignoré ; sur une autre machine, `npm run dev:bg`
+suffit.
+
+Pour arrêter le serveur d'arrière-plan :
+
+```powershell
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 5188 -State Listen).OwningProcess
+```
+
+Ne lance pas un second `npm run dev` : `strictPort: true` le fait échouer tant que
+5188 est occupé.
+
 ## Scripts
 
 | Commande                | Rôle                                       |
