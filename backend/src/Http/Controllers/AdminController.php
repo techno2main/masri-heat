@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Auth\Csrf;
+use App\Domain\Admin;
+use App\Http\Guard;
+use App\Http\Request;
+use App\Http\Response;
+use RuntimeException;
+
+final class AdminController
+{
+    public static function members(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        $status = $request->query['status'] ?? null;
+        if ($status !== null && (!is_string($status) || !in_array($status, ['active', 'suspended', 'removed'], true))) Response::error('validation_failed', 'The status filter is invalid.', 422, [], $request->requestId);
+        $search = self::queryText($request->query['q'] ?? null, 100, 'q', $request);
+        [$page, $perPage] = self::pagination($request);
+        $result = Admin::members($status, $search, $page, $perPage);
+        Response::json(['data' => $result['members'], 'meta' => ['page' => $page, 'perPage' => $perPage, 'total' => $result['total'], 'totalPages' => (int) ceil($result['total'] / $perPage)]], 200, $request->requestId);
+    }
+
+    public static function updateMember(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $publicId = self::publicId($parameters['id'] ?? '', $request);
+        $body = self::body($request, ['status', 'role', 'badges']);
+        if ($body === []) Response::error('validation_failed', 'At least one member field is required.', 422, [], $request->requestId);
+        $changes = [];
+        if (array_key_exists('status', $body)) {
+            if (!is_string($body['status']) || !in_array($body['status'], ['active', 'suspended', 'removed'], true)) Response::error('validation_failed', 'The member status is invalid.', 422, [], $request->requestId);
+            $changes['status'] = $body['status'];
+        }
+        if (array_key_exists('role', $body)) {
+            if (!is_string($body['role']) || !in_array($body['role'], ['member', 'premium', 'admin'], true)) Response::error('validation_failed', 'The member role is invalid.', 422, [], $request->requestId);
+            $changes['role'] = $body['role'];
+        }
+        if (array_key_exists('badges', $body)) {
+            if (!is_array($body['badges']) || !array_is_list($body['badges']) || count($body['badges']) > 32) Response::error('validation_failed', 'Badges must be a list of badge codes.', 422, [], $request->requestId);
+            foreach ($body['badges'] as $badge) {
+                if (!is_string($badge) || preg_match('/\A[a-z][a-z0-9_]{0,31}\z/D', $badge) !== 1) Response::error('validation_failed', 'A badge code is invalid.', 422, [], $request->requestId);
+            }
+            if (count(array_unique($body['badges'])) !== count($body['badges'])) Response::error('validation_failed', 'Badge codes must be unique.', 422, [], $request->requestId);
+            $changes['badges'] = $body['badges'];
+        }
+        try {
+            $result = Admin::updateMember($publicId, (int) $context['member']['id'], (string) ($request->ip ?? ''), $changes);
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() === 'invalid_badge') Response::error('validation_failed', 'One or more badge codes do not exist.', 422, [], $request->requestId);
+            throw $exception;
+        }
+        if ($result === 'not_found') Response::error('member_not_found', 'The requested member was not found.', 404, [], $request->requestId);
+        if ($result === 'cannot_modify_self') Response::error('cannot_modify_self', 'An administrator cannot modify their own account here.', 409, [], $request->requestId);
+        if ($result === 'cannot_modify_ellene') Response::error('cannot_modify_ellene', 'The Ellene account is protected.', 409, [], $request->requestId);
+        Response::json(['data' => $result], 200, $request->requestId);
+    }
+
+    public static function moderationPosts(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        $status = $request->query['status'] ?? 'pending';
+        if (!is_string($status) || !in_array($status, ['pending', 'published', 'removed'], true)) Response::error('validation_failed', 'The moderation status is invalid.', 422, [], $request->requestId);
+        [$page, $perPage] = self::pagination($request);
+        $result = Admin::moderationQueue($status, $page, $perPage);
+        Response::json(['data' => $result['posts'], 'meta' => ['page' => $page, 'perPage' => $perPage, 'total' => $result['total'], 'totalPages' => (int) ceil($result['total'] / $perPage)]], 200, $request->requestId);
+    }
+
+    public static function moderatePost(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['action', 'reason']);
+        $action = $body['action'] ?? null;
+        if (!is_string($action) || !in_array($action, ['approve', 'remove'], true)) Response::error('validation_failed', 'The moderation action must be approve or remove.', 422, [], $request->requestId);
+        $reason = $body['reason'] ?? null;
+        if ($reason !== null && (!is_string($reason) || mb_strlen(trim($reason), 'UTF-8') > 1000 || preg_match('/[\x00-\x1F\x7F]/', $reason) === 1)) Response::error('validation_failed', 'The moderation reason is invalid.', 422, [], $request->requestId);
+        $result = Admin::moderatePost(self::publicId($parameters['id'] ?? '', $request), (int) $context['member']['id'], (string) ($request->ip ?? ''), $action, is_string($reason) ? trim($reason) : null);
+        if ($result === 'not_found') Response::error('post_not_found', 'The requested post was not found.', 404, [], $request->requestId);
+        Response::json(['data' => $result], 200, $request->requestId);
+    }
+
+    public static function invitations(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        [$page, $perPage] = self::pagination($request);
+        $items = Admin::invitations($page, $perPage);
+        Response::json(['data' => $items, 'meta' => ['page' => $page, 'perPage' => $perPage]], 200, $request->requestId);
+    }
+
+    public static function createInvitation(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['code', 'maxUses', 'expiresAt']);
+        $code = $body['code'] ?? null;
+        if ($code !== null && (!is_string($code) || preg_match('/\A[A-Za-z0-9]{4,8}(?:-[A-Za-z0-9]{4,8})?\z/D', $code) !== 1)) Response::error('validation_failed', 'Invitation code must contain 4 to 8 characters, optionally in two groups.', 422, [], $request->requestId);
+        $maxUses = $body['maxUses'] ?? null;
+        if ($maxUses !== null && (!is_int($maxUses) || $maxUses < 1 || $maxUses > 65535)) Response::error('validation_failed', 'maxUses must be an integer from 1 to 65535.', 422, [], $request->requestId);
+        $expiresAt = self::dateTime($body['expiresAt'] ?? null, $request);
+        if ($expiresAt !== null && strtotime($expiresAt . ' UTC') <= time()) Response::error('validation_failed', 'expiresAt must be in the future.', 422, [], $request->requestId);
+        try {
+            $item = Admin::createInvitation((int) $context['member']['id'], $maxUses, $expiresAt, (string) ($request->ip ?? ''), $code);
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() === 'invitation_code_taken') Response::error('invitation_code_taken', 'That invitation code already exists.', 409, [], $request->requestId);
+            throw $exception;
+        }
+        Response::json(['data' => $item], 201, $request->requestId);
+    }
+
+    public static function revokeInvitation(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $id = filter_var($parameters['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false || !Admin::revokeInvitation((int) $id, (int) $context['member']['id'], (string) ($request->ip ?? ''))) Response::error('invitation_not_found', 'The requested invitation was not found.', 404, [], $request->requestId);
+        Response::noContent($request->requestId);
+    }
+
+    public static function audit(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        [$page, $perPage] = self::pagination($request);
+        Response::json(['data' => Admin::auditLog($page, $perPage), 'meta' => ['page' => $page, 'perPage' => $perPage]], 200, $request->requestId);
+    }
+
+    private static function body(Request $request, array $allowed): array
+    {
+        if ($request->jsonError !== null) Response::error('invalid_json', 'The request body must contain valid JSON.', 400, [], $request->requestId);
+        if (!is_array($request->json) || ($request->json !== [] && array_is_list($request->json))) Response::error('validation_failed', 'A JSON object is required.', 422, [], $request->requestId);
+        $unknown = array_values(array_diff(array_map('strval', array_keys($request->json)), $allowed));
+        if ($unknown !== []) Response::error('validation_failed', 'The request contains unsupported fields.', 422, ['unknownFields' => $unknown], $request->requestId);
+        return $request->json;
+    }
+
+    private static function queryText(mixed $value, int $max, string $field, Request $request): string
+    {
+        if ($value === null) return '';
+        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || mb_strlen($value, 'UTF-8') > $max) Response::error('validation_failed', 'The ' . $field . ' filter is invalid.', 422, [], $request->requestId);
+        return trim($value);
+    }
+
+    private static function pagination(Request $request): array
+    {
+        $page = self::integer($request->query['page'] ?? null, 1, 1000000, 1, $request);
+        $perPage = self::integer($request->query['per_page'] ?? null, 1, 100, 20, $request);
+        return [$page, $perPage];
+    }
+
+    private static function integer(mixed $value, int $min, int $max, int $default, Request $request): int
+    {
+        if ($value === null) return $default;
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+        if ($parsed === false || $parsed < $min || $parsed > $max) Response::error('validation_failed', 'A pagination value is out of range.', 422, [], $request->requestId);
+        return $parsed;
+    }
+
+    private static function publicId(string $id, Request $request): string
+    {
+        if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]{0,31}\z/D', $id) !== 1) Response::error('member_not_found', 'The requested resource was not found.', 404, [], $request->requestId);
+        return $id;
+    }
+
+    private static function dateTime(mixed $value, Request $request): ?string
+    {
+        if ($value === null || $value === '') return null;
+        if (!is_string($value) || preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?\z/D', $value) !== 1) Response::error('validation_failed', 'expiresAt must be an ISO-8601 datetime.', 422, [], $request->requestId);
+        try { return (new \DateTimeImmutable($value, new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'); }
+        catch (\Throwable) { Response::error('validation_failed', 'expiresAt must be a valid datetime.', 422, [], $request->requestId); }
+    }
+}

@@ -14,6 +14,8 @@ use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\BillingController;
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\StatsController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -96,6 +98,17 @@ return [
     ['GET', '/subscriptions/me', [BillingController::class, 'current']],
     ['DELETE', '/subscriptions/me', [BillingController::class, 'cancel']],
     ['GET', '/purchases', [BillingController::class, 'purchases']],
+    ['GET', '/admin/members', [AdminController::class, 'members']],
+    ['PATCH', '/admin/members/{id}', [AdminController::class, 'updateMember']],
+    ['GET', '/admin/moderation/posts', [AdminController::class, 'moderationPosts']],
+    ['POST', '/admin/posts/{id}/moderate', [AdminController::class, 'moderatePost']],
+    ['GET', '/admin/invitations', [AdminController::class, 'invitations']],
+    ['POST', '/admin/invitations', [AdminController::class, 'createInvitation']],
+    ['DELETE', '/admin/invitations/{id}', [AdminController::class, 'revokeInvitation']],
+    ['GET', '/admin/audit', [AdminController::class, 'audit']],
+    ['GET', '/admin/stats', [StatsController::class, 'admin']],
+    ['GET', '/stats', [StatsController::class, 'stats']],
+    ['GET', '/home', [StatsController::class, 'home']],
     ['GET', '/announcements', [CommunityController::class, 'announcements']],
     ['POST', '/announcements', [CommunityController::class, 'saveAnnouncement']],
     ['PATCH', '/announcements/{id}', [CommunityController::class, 'saveAnnouncement']],

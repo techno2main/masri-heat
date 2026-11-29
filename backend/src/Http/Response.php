@@ -8,7 +8,7 @@ use JsonException;
 
 final class Response
 {
-    public static function json(mixed $payload, int $status = 200, ?string $requestId = null): never
+    public static function json(mixed $payload, int $status = 200, ?string $requestId = null, array $headers = []): never
     {
         $requestId = self::normalizeRequestId($requestId);
 
@@ -25,7 +25,7 @@ final class Response
             );
         }
 
-        self::sendHeaders($status, $requestId);
+        self::sendHeaders($status, $requestId, $headers);
         echo $body;
         exit;
     }
@@ -71,7 +71,7 @@ final class Response
         ], $status, $requestId);
     }
 
-    private static function sendHeaders(int $status, string $requestId): void
+    private static function sendHeaders(int $status, string $requestId, array $extraHeaders = []): void
     {
         if (headers_sent()) {
             return;
@@ -83,6 +83,16 @@ final class Response
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Cache-Control: no-store');
+        foreach ($extraHeaders as $name => $value) {
+            if (
+                is_string($name)
+                && is_string($value)
+                && preg_match('/\A[A-Za-z0-9-]+\z/D', $name) === 1
+                && preg_match('/[\r\n]/', $value) !== 1
+            ) {
+                header($name . ': ' . $value, true);
+            }
+        }
     }
 
     private static function normalizeRequestId(?string $requestId): string
