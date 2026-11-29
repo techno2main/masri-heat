@@ -1,0 +1,13 @@
+#!/bin/sh
+# Hook commit-msg : impose les messages en français avec accents
+# (voir scripts/check-commit-message.mjs). Activer une fois par clone :
+#   git config core.hooksPath .githooks
+set -e
+root=$(git rev-parse --show-toplevel)
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "commit-msg : node introuvable, vérification du message ignorée." >&2
+  exit 0
+fi
+
+exec node "$root/scripts/check-commit-message.mjs" "$1"

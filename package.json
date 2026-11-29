@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "lint": "eslint . && node scripts/check-tailwind-canonical.mjs",
     "lint:tailwind": "node scripts/check-tailwind-canonical.mjs",
+    "lint:commit": "node scripts/check-commit-message.mjs",
     "format": "prettier --write .",
     "test": "node scripts/run-tests.mjs",
     "test:watch": "node scripts/run-tests.mjs --watch"
