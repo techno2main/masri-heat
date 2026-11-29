@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 use App\Http\Request;
 use App\Http\Response;
+use App\Http\Controllers\AuthController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
  * Handlers and guards receive the Request and an associative parameter array.
- * Public routes are registered here before protected application routes.
+ * Session and CSRF checks for protected authentication routes live in AuthController/Guard.
  *
  * @return list<array{0: string, 1: string, 2: callable, 3?: ?callable}>
  */
@@ -26,4 +27,12 @@ return [
             ], 200, $request->requestId);
         },
     ],
+    ['POST', '/auth/login', [AuthController::class, 'login']],
+    ['POST', '/auth/logout', [AuthController::class, 'logout']],
+    ['GET', '/auth/me', [AuthController::class, 'me']],
+    ['POST', '/auth/invitation/verify', [AuthController::class, 'verifyInvitation']],
+    ['POST', '/auth/register', [AuthController::class, 'register']],
+    ['PATCH', '/auth/password', [AuthController::class, 'changePassword']],
+    ['POST', '/auth/password/forgot', [AuthController::class, 'forgotPassword']],
+    ['POST', '/auth/password/reset', [AuthController::class, 'resetPassword']],
 ];

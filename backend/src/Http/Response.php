@@ -30,6 +30,21 @@ final class Response
         exit;
     }
 
+    public static function noContent(?string $requestId = null): never
+    {
+        $requestId = self::normalizeRequestId($requestId);
+
+        if (!headers_sent()) {
+            http_response_code(204);
+            header('X-Request-Id: ' . $requestId);
+            header('X-Content-Type-Options: nosniff');
+            header('Referrer-Policy: strict-origin-when-cross-origin');
+            header('Cache-Control: no-store');
+        }
+
+        exit;
+    }
+
     /**
      * @param array<string, mixed> $fields
      */
@@ -67,6 +82,7 @@ final class Response
         header('X-Request-Id: ' . $requestId);
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Cache-Control: no-store');
     }
 
     private static function normalizeRequestId(?string $requestId): string
