@@ -11,6 +11,7 @@ use App\Http\Controllers\PostController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\ContentController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -67,6 +68,17 @@ return [
     ['POST', '/polls', [CommunityController::class, 'savePoll']],
     ['PATCH', '/polls/{id}', [CommunityController::class, 'savePoll']],
     ['DELETE', '/polls/{id}', [CommunityController::class, 'deletePoll']],
+    ['GET', '/newsletters', [ContentController::class, 'newsletters']],
+    ['GET', '/newsletters/{id}', [ContentController::class, 'newsletter']],
+    ['POST', '/newsletters', [ContentController::class, 'saveNewsletter']],
+    ['PATCH', '/newsletters/{id}', [ContentController::class, 'saveNewsletter']],
+    ['PUT', '/newsletters/subscription', [ContentController::class, 'subscribe']],
+    ['DELETE', '/newsletters/subscription', [ContentController::class, 'unsubscribe']],
+    ['GET', '/gallery/collections', [ContentController::class, 'collections']],
+    ['GET', '/gallery', [ContentController::class, 'gallery']],
+    ['POST', '/gallery', [ContentController::class, 'createGalleryItem']],
+    ['DELETE', '/gallery/{id}', [ContentController::class, 'deleteGalleryItem']],
+    ['GET', '/premium-items', [ContentController::class, 'premiumItems']],
     ['GET', '/announcements', [CommunityController::class, 'announcements']],
     ['POST', '/announcements', [CommunityController::class, 'saveAnnouncement']],
     ['PATCH', '/announcements/{id}', [CommunityController::class, 'saveAnnouncement']],

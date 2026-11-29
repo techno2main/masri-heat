@@ -46,20 +46,24 @@ final class MediaController
     /** @param array<string, string> $parameters */
     public static function show(Request $request, array $parameters = []): never
     {
-        Guard::requireActiveMember($request);
+        $context = Guard::requireActiveMember($request);
         $publicId = $parameters['id'] ?? '';
         if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]{0,31}\z/D', $publicId) !== 1) {
             Response::error('not_found', 'The requested media was not found.', 404, [], $request->requestId);
         }
 
         $statement = Connection::pdo()->prepare(
-            'SELECT storage_path, mime_type, byte_size, checksum '
-            . 'FROM media_assets WHERE public_id = :public_id LIMIT 1',
+            'SELECT media.storage_path, media.mime_type, media.byte_size, media.checksum, '
+            . 'EXISTS (SELECT 1 FROM premium_items premium WHERE premium.asset_id = media.id) AS is_premium_asset '
+            . 'FROM media_assets media WHERE media.public_id = :public_id LIMIT 1',
         );
         $statement->execute(['public_id' => strtolower($publicId)]);
         $media = $statement->fetch();
         if (!is_array($media) || !in_array($media['mime_type'], ['image/jpeg', 'image/webp'], true)) {
             Response::error('not_found', 'The requested media was not found.', 404, [], $request->requestId);
+        }
+        if ((bool) $media['is_premium_asset'] && !in_array($context['member']['role'], ['premium', 'admin', 'ellene'], true)) {
+            Response::error('premium_required', 'This media is reserved for Premium members.', 403, [], $request->requestId);
         }
 
         try {
