@@ -12,6 +12,8 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\ShopController;
+use App\Http\Controllers\BillingController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -79,6 +81,21 @@ return [
     ['POST', '/gallery', [ContentController::class, 'createGalleryItem']],
     ['DELETE', '/gallery/{id}', [ContentController::class, 'deleteGalleryItem']],
     ['GET', '/premium-items', [ContentController::class, 'premiumItems']],
+    ['GET', '/products', [ShopController::class, 'products']],
+    ['GET', '/products/{id}', [ShopController::class, 'product']],
+    ['GET', '/cart', [ShopController::class, 'cart']],
+    ['POST', '/cart/items', [ShopController::class, 'addCartItem']],
+    ['PATCH', '/cart/items/{id}', [ShopController::class, 'updateCartItem']],
+    ['DELETE', '/cart/items/{id}', [ShopController::class, 'deleteCartItem']],
+    ['DELETE', '/cart', [ShopController::class, 'clearCart']],
+    ['POST', '/checkout', [ShopController::class, 'checkout']],
+    ['GET', '/orders', [ShopController::class, 'orders']],
+    ['GET', '/orders/{id}', [ShopController::class, 'order']],
+    ['GET', '/plans', [BillingController::class, 'plans']],
+    ['POST', '/subscriptions', [BillingController::class, 'subscribe']],
+    ['GET', '/subscriptions/me', [BillingController::class, 'current']],
+    ['DELETE', '/subscriptions/me', [BillingController::class, 'cancel']],
+    ['GET', '/purchases', [BillingController::class, 'purchases']],
     ['GET', '/announcements', [CommunityController::class, 'announcements']],
     ['POST', '/announcements', [CommunityController::class, 'saveAnnouncement']],
     ['PATCH', '/announcements/{id}', [CommunityController::class, 'saveAnnouncement']],

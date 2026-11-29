@@ -8,6 +8,7 @@ use App\Auth\Csrf;
 use App\Auth\Passwords;
 use App\Auth\RateLimiter;
 use App\Auth\Sessions;
+use App\Domain\Billing;
 use App\Db\Connection;
 use App\Http\Guard;
 use App\Http\Request;
@@ -442,6 +443,7 @@ final class AuthController
     /** @return array<string, mixed> */
     private static function memberPayload(int $memberId): array
     {
+        Billing::syncRole($memberId);
         $statement = Connection::pdo()->prepare(
             'SELECT id, public_id, display_name, username, gender, bio, country, role, hue, '
             . 'cover_url, joined_at, is_official FROM members WHERE id = :id LIMIT 1',
