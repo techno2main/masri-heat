@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 1.2 |
+| Version du PA | 1.4 |
 | Date | 29/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0, 1 et 2 terminées ; étape 3 à démarrer (action 0/9).
+**État au 29/11/2026 :** étapes 0 à 3 terminées ; les 10 actions d'authentification sont implémentées et la recette HTTP des routes est validée. La liste des 1 000 mots de passe courants est intégrée et appliquée aux opérations de mot de passe. L'étape 4 est la prochaine.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -31,7 +31,7 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 0 — Cadrage et PA | **FAIT** | Décisions et plan documentés ; critères §9.2 remplis. |
 | 1 — Base locale | **FAIT** | Base, schéma, seeds et neuf visuels prêts ; contrôles §9.3 validés. |
 | 2 — Squelette API | **FAIT** | Bootstrap, PDO, HTTP, routeur, points d'entrée et `/health` ; recette HTTP validée sur `8189`. |
-| 3 — Authentification | **À FAIRE** | Invitations, sessions, CSRF et limitation de débit. |
+| 3 — Authentification | **FAIT** | Routes, sessions, invitations, inscriptions, limitation de débit, CSRF et politique des 1 000 mots de passe courants implémentés. |
 | 4 — Médias privés | **À FAIRE** | Service média et seeder de démonstration. |
 | 5 — Annuaire et profils | **À FAIRE** | Endpoints et écrans de membres raccordés. |
 | 6 — Mur | **À FAIRE** | Posts, réactions et commentaires persistants. |
@@ -45,9 +45,9 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 
 ### Prochaine action
 
-**Étape 3 — action 1 sur 9 :** créer `backend/src/Auth/Passwords.php` avec `hash()`, `verify()` et
-`needsRehash()`, selon le §9.5. Attendre le go explicite avant toute modification. Une action à la
-fois.
+**Étape 4 — action 1 sur 6 :** créer `Storage::store()` pour valider et enregistrer un média privé,
+avec contrôle MIME, taille maximale, nom dérivé du SHA-256, chemin daté, insertion en base et
+retour du `public_id`. Une action à la fois ; attendre le go explicite avant de commencer.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -60,19 +60,33 @@ fois.
 | 5/6 | **FAIT** | `.env.example`, table de routes et points d'entrée PHP ; syntaxe PHP vérifiée. |
 | 6/6 | **FAIT** | `/health` sans session ; recette sur `8189` : santé 200, racine 404, route inconnue 404, méthode POST 405. Port `8099` réservé par Windows (`8089–8188`) ; aucun serveur laissé actif. |
 
-### Découpage de l'étape 3 (9 actions)
+### Découpage de l'étape 3 (10 actions)
 
 | Action | État | Livrable |
 | --- | --- | --- |
-| 1/9 | **À FAIRE** | `Passwords` : hash Argon2id si disponible, sinon bcrypt cost 12 ; vérification et rehash. |
-| 2/9 | **À FAIRE** | `Sessions::create()` : jetons, hash, CSRF, expiration et cookie sécurisé. |
-| 3/9 | **À FAIRE** | `Sessions::current()` : lookup, expiration/révocation et `last_seen_at`. |
-| 4/9 | **À FAIRE** | `RateLimiter::login()` : limites par e-mail et IP, réponse 429. |
-| 5/9 | **À FAIRE** | Routes `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`. |
-| 6/9 | **À FAIRE** | Vérification d'invitation : casse, révocation, expiration et nombre d'utilisations. |
-| 7/9 | **À FAIRE** | Inscription transactionnelle, username unique et ouverture de session. |
-| 8/9 | **À FAIRE** | Changement de mot de passe, demande et réinitialisation par jeton. |
-| 9/9 | **À FAIRE** | Protection CSRF des mutations et recette des critères d'acceptation §9.5. |
+| 1/10 | **FAIT** | `Auth/Passwords.php` : `hash()`, `verify()`, `needsRehash()` ; Argon2id si disponible, sinon bcrypt cost 12 ; syntaxe PHP vérifiée. |
+| 2/10 | **FAIT** | `Auth/Sessions.php::create()` : token aléatoire de 32 octets, hash SHA-256, CSRF, expiration configurable (30 jours par défaut), cookie HttpOnly/SameSite=Lax/Secure sur HTTPS ; syntaxe PHP vérifiée. |
+| 3/10 | **FAIT** | `Sessions::current()` : lecture du cookie, recherche par hash, refus si expiré/révoqué, renouvellement glissant jusqu'à 90 jours, mise à jour de `last_seen_at` ; syntaxe PHP vérifiée. |
+| 4/10 | **FAIT** | `RateLimiter::login()` : cinq échecs sur 15 minutes par e-mail ou IP, stockage et remise à zéro après connexion valide. |
+| 5/10 | **FAIT** | Routes login/logout/me, cookie de session, DTO membre, compteur de notifications non lues et réponses 401/403. |
+| 6/10 | **FAIT** | Vérification d'invitation insensible à la casse, expiration, révocation et usages restants. |
+| 7/10 | **FAIT** | Inscription transactionnelle, consommation d'invitation, username unique et session immédiate. |
+| 8/10 | **FAIT** | Changement/réinitialisation du mot de passe, jeton à usage unique haché en base, demande anti-énumération et jeton journalisé en v1. |
+| 9/10 | **FAIT** | `Csrf`, `Guard` et protections logout/changement de mot de passe ; recette HTTP validée. |
+| 10/10 | **FAIT** | Liste statique SecLists des 1 000 mots de passe courants intégrée ; comparaison insensible à la casse appliquée à l'inscription, au changement et à la réinitialisation. Attribution et licence conservées dans `backend/resources/`. Syntaxe PHP et intégrité du fichier vérifiées. |
+
+**Conformité §7.1** : longueurs 10–128 caractères et refus des mots de passe figurant dans la liste statique, lors de l'inscription, du changement et de la réinitialisation.
+
+### Découpage de l'étape 4 (6 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/6 | **À FAIRE** | `Storage::store()` : validation du fichier, limite de taille, stockage daté et insertion `media_assets`. |
+| 2/6 | **À FAIRE** | `ImageProcessor` : ré-encodage, suppression EXIF et dimensions maximales. |
+| 3/6 | **À FAIRE** | Route protégée `GET /media/{id}` avec ETag, type MIME et streaming. |
+| 4/6 | **À FAIRE** | `bin/import-mock.php` pour préparer le JSON des données de démo. |
+| 5/6 | **À FAIRE** | Importer et référencer les neuf visuels de démo dans `media_assets` et les contenus. |
+| 6/6 | **À FAIRE** | `bin/seed-demo.php` idempotent pour les contenus et notifications de démo. |
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -106,7 +120,14 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 2 | Action 3/6 : `Http/Request.php` et `Http/Response.php` créés ; normalisation requête, JSON, identifiant de suivi et en-têtes de sécurité ; syntaxe PHP vérifiée. | Étape 2 **EN COURS** ; routeur attendu. |
 | 29/11/2026 | 2 | Action 4/6 : `Http/Router.php` ajouté ; correspondance de routes et paramètres, gardes/handlers, erreurs JSON 404/405 ; syntaxe PHP vérifiée. | Étape 2 **EN COURS** ; `.env.example`, table des routes et points d'entrée attendus. |
 | 29/11/2026 | 2 | Action 5/6 : `.env.example`, `routes/api.php`, `public/index.php` et `public/router.php` créés ; syntaxe PHP vérifiée sur les trois fichiers exécutables. | Étape 2 **EN COURS** ; endpoint `/health` et recette locale attendus. |
-| 29/11/2026 | 2 | Action 6/6 : `GET /health` ajouté sans session ; recette Cline validée sur `8189` : health 200, `/` 404, route inconnue 404, POST health 405. Le port `8099` est réservé par Windows (`8089–8188`) ; le processus de recette a été arrêté. | Étape 2 **FAIT** ; étape 3 **À FAIRE** (9 actions planifiées). |
+| 29/11/2026 | 2 | Action 6/6 : `GET /health` ajouté sans session ; recette Cline validée sur `8189` : health 200, `/` 404, route inconnue 404, POST health 405. Le port `8099` est réservé par Windows (`8089–8188`) ; le processus de recette a été arrêté. | Étape 2 **FAIT** ; étape 3 **À FAIRE** (10 actions planifiées). |
+| 29/11/2026 | 3 | Action 1/10 : `Auth/Passwords.php` créé avec `hash()`, `verify()` et `needsRehash()` ; Argon2id si disponible, sinon bcrypt cost 12 ; syntaxe PHP vérifiée. | Étape 3 **EN COURS** ; création de session attendue. |
+| 29/11/2026 | 3 | Action 2/10 : `Auth/Sessions.php::create()` ajouté ; jetons de session/CSRF, hash SHA-256 stocké dans `member_sessions`, IP et user-agent, expiration UTC et cookie sécurisé selon `APP_URL` ; syntaxe PHP vérifiée, aucune connexion à la base ouverte. | Étape 3 **EN COURS** ; lecture de session attendue. |
+| 29/11/2026 | 3 | Action 3/10 : `Sessions::current()` ajouté ; cookie validé, recherche par hash, sessions expirées/révoquées ignorées, `last_seen_at` actualisé et expiration/cookie renouvelés jusqu'à 90 jours ; syntaxe PHP vérifiée, aucune connexion à la base ouverte. | Étape 3 **EN COURS** ; limitation de débit login attendue. |
+| 29/11/2026 | 3 | Actions 4–5/10 : rate limit par e-mail/IP, endpoints login/logout/me, cookies et DTO membre implémentés ; syntaxe PHP vérifiée. | Invitations et inscription implémentées ; recette globale attendue. |
+| 29/11/2026 | 3 | Actions 6–7/10 : invitation contrôlée et inscription transactionnelle avec unicité du username, consommation du code et session ; syntaxe PHP vérifiée. | Gestion du mot de passe et CSRF implémentés ; recette HTTP attendue. |
+| 29/11/2026 | 3 | Action 8/10 : changement, demande et réinitialisation du mot de passe implémentés ; jeton de réinitialisation haché en base et journalisé en v1. | Action 9/10 : CSRF et recette auth à valider. |
+| 29/11/2026 | 3 | Action 9/10 : classe `Csrf`, guards et contrôle CSRF sur logout/changement de mot de passe ; syntaxe PHP de tous les fichiers vérifiée. Recette Cline : `/auth/me` sans cookie 401 ; login admin 200 avec CSRF 64 ; `/auth/me` 200 ; invitation valide 200 ; logout sans CSRF 403 puis avec CSRF 204 ; cinq échecs 401 puis sixième 429. Les cinq lignes d'essai ont été supprimées ; la ligne de connexion réussie Tyson a été conservée et la session de recette révoquée. Le processus API a été arrêté, `8189` est fermé, Vite `5188` est intact. | Action 10/10 : liste de mots de passe à intégrer. |
 
 ---
 
@@ -196,7 +217,7 @@ Remplacer l'état de démonstration persisté en `localStorage` par un backend p
 | --- | --- | --- |
 | PHP | `C:\xampp\php\php.exe` — **8.2.12** CLI ; `pdo_mysql`, `mysqli`, `gd`, `fileinfo`, `intl`, `sodium`, `openssl`, `mbstring` ; argon2id disponible | Cible locale et plancher de compatibilité (prod OVH ≥ 8.2). |
 | MySQL | MariaDB **10.4.32** (`C:\xampp\mysql\bin\mysql.exe`), écoute sur `3306` | Local ; prod MySQL 8 OVH. D'où `utf8mb4_unicode_ci` et aucune fonction 8.0-only. |
-| Apache | XAMPP écoute sur le port `80` | Non utilisé par l'API en dev (serveur PHP dédié, port 8099). |
+| Apache | XAMPP écoute sur le port `80` | Non utilisé par l'API en dev (serveur PHP dédié, port 8189). |
 | Composer | **absent** du poste | Backend sans dépendance Composer, autoloader interne. |
 | Vite | Port réservé `5188`, `strictPort`, déjà occupé par le serveur de l'utilisateur | Interdiction de le tuer ou d'en lancer un second. |
 | Bases existantes | `ellene_store` (PrestaShop), `ellene_wp`, `wp_ellene_local`, `chennebrun_db`, `shawenda_wp` | Aucun rapport avec ce projet : **ne pas y toucher**. Base dédiée : `ellene_masri_heat`. |
@@ -309,14 +330,14 @@ nouvel ADR dans ce document (annexe C).
 - **Conséquences** : chaque écran migré est listé (section 8.3) ; `src/data/mock.ts` ne disparaît
   qu'après le dernier écran basculé ; aucun test ne doit dépendre du réseau.
 
-### ADR-10 — Développement : proxy Vite `/api` → serveur PHP dédié (port 8099)
+### ADR-10 — Développement : proxy Vite `/api` → serveur PHP dédié (port 8189)
 
-- **Décision** : l'API tourne via le serveur intégré PHP sur `127.0.0.1:8099`
+- **Décision** : l'API tourne via le serveur intégré PHP sur `127.0.0.1:8189`
   (`php -S … -t backend/public backend/public/router.php`). Vite proxifie `/api` vers cette
   adresse en développement ; le navigateur ne voit qu'un seul origin (`http://127.0.0.1:5188`).
 - **Pourquoi** : pas de CORS, cookies `SameSite` fonctionnels, pas de configuration Apache
   supplémentaire, et surtout **aucune interaction avec le port 5188 ni avec Apache (80)**, ce qui
-  respecte `AGENTS.md` (serveur de dev de l'utilisateur intouchable). Le port 8099 est hors des
+  respecte `AGENTS.md` (serveur de dev de l'utilisateur intouchable). Le port 8189 est hors des
   plages XAMPP et ne doit pas être réutilisé par un autre projet.
 - **Conséquences** : ajouter `server.proxy` dans `vite.config.ts` (étape 12) ; `php -S` est
   mono-processus : suffisant pour la recette, jamais pour la production.
@@ -391,7 +412,7 @@ nouvel ADR dans ce document (annexe C).
 └───────────────────────────────┬──────────────────────────────────────────┘
                                 │ fetch /api/v1/...
 ┌───────────────────────────────▼──────────────────────────────────────────┐
-│ Dev : proxy Vite → http://127.0.0.1:8099   |   Prod : www/api/index.php  │
+│ Dev : proxy Vite → http://127.0.0.1:8189   |   Prod : www/api/index.php  │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ Router → Guard (rôle/statut) → Controller → Domain → PDO (prepared)      │
 │  ├─ Media : backend/storage/media (hors webroot, streamé après contrôle) │
@@ -769,7 +790,7 @@ puis rejouer l'import. Aucune commande destructive ne doit être exécutée sur 
 | Transport | HTTPS obligatoire en production ; HTTP toléré uniquement en local. |
 | Corps | `application/json; charset=utf-8` sauf `POST /media` (`multipart/form-data`). |
 | Authentification | Cookie `mh_session` ; `401 {"error":{"code":"unauthenticated"}}` si absent/expiré. |
-| CSRF | `X-CSRF-Token` obligatoire sur `POST`, `PATCH`, `PUT`, `DELETE` (sauf `/auth/login`, `/auth/register`, `/auth/password/*`). |
+| CSRF | `X-CSRF-Token` obligatoire sur les mutations authentifiées ; exceptions publiques : `/auth/login`, `/auth/invitation/verify` (lecture seule), `/auth/register`, `/auth/password/*`. |
 | Idempotence | `POST /posts/{id}/reactions` et `PUT /events/{id}/rsvp` sont idempotents ; `POST /checkout` accepte `Idempotency-Key`. |
 | Cache | `GET` publics/stats : `Cache-Control: private, max-age=30` ; médias : `private, max-age=86400` + `ETag`. |
 | Traçabilité | Chaque réponse porte `X-Request-Id` ; le même identifiant apparaît dans les logs. |
@@ -1385,7 +1406,7 @@ sont vraies :
 
 Règle de progression : **une étape = un commit**, critères d'acceptation vérifiés avant de passer à
 la suivante. Aucune étape ne démarre un serveur de dev dans un terminal d'agent ; l'API de dev est
-lancée avec le serveur PHP dédié (port 8099) et le serveur Vite de l'utilisateur reste sur 5188.
+lancée avec le serveur PHP dédié (port 8189) et le serveur Vite de l'utilisateur reste sur 5188.
 
 ### 9.1 Vue d'ensemble
 
@@ -1504,17 +1525,19 @@ inconnue renvoie `404` avec `error.code = not_found`.
 8. `PATCH /auth/password` (session courante) et `POST /auth/password/forgot|reset` (jeton en base ;
    en v1 le jeton est journalisé faute de transport e-mail).
 9. `Csrf` : en-tête obligatoire sur mutation, `403 csrf_invalid` sinon.
+10. Politique des mots de passe : fichier statique avec les 1 000 mots de passe les plus courants ;
+    refus à l'inscription, au changement et à la réinitialisation (§7.1).
 
 **Critères d'acceptation** :
 
 ```powershell
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-$login = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8099/api/v1/auth/login' `
+$login = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/auth/login' `
   -WebSession $session -ContentType 'application/json' `
   -Body '{"email":"tyson@masri-heat.test","password":"Masri2026!"}'
 $login.data.member.role            # attendu : admin
 $login.data.csrfToken.Length       # attendu : 64
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/auth/me' -WebSession $session
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/auth/me' -WebSession $session
 ```
 
 Vérifier aussi : `401 unauthenticated` sans cookie ; `401 invalid_credentials` avec un mauvais mot
@@ -1549,7 +1572,7 @@ de passe ; `429 too_many_attempts` après 5 échecs ; `403 csrf_invalid` sur un 
 ```powershell
 # curl.exe est présent sur Windows 10/11 ; réutiliser le cookie jar issu de l'étape 3
 curl.exe -s -c cookies.txt -b cookies.txt -H "X-CSRF-Token: $($login.data.csrfToken)" `
-  -F "file=@src/assets/art-anubis.jpg" http://127.0.0.1:8099/api/v1/media
+  -F "file=@src/assets/art-anubis.jpg" http://127.0.0.1:8189/api/v1/media
 # attendu : 201 + {id, url, mime:"image/jpeg", width, height, size}
 
 & 'C:\xampp\php\php.exe' backend\bin\seed-demo.php --fresh
@@ -1576,8 +1599,8 @@ Attendu : 6 posts, 5 événements, 4 sondages, 4 newsletters, ~40 blocs, 8 produ
 **Critères d'acceptation** :
 
 ```powershell
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/members?q=pamela' -WebSession $session
-Invoke-RestMethod -Method Patch -Uri 'http://127.0.0.1:8099/api/v1/members/me' -WebSession $session `
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/members?q=pamela' -WebSession $session
+Invoke-RestMethod -Method Patch -Uri 'http://127.0.0.1:8189/api/v1/members/me' -WebSession $session `
   -Headers @{ 'X-CSRF-Token' = $login.data.csrfToken } -ContentType 'application/json' `
   -Body '{"bio":"Night-shift nurse, day-shift Masri listener."}'
 ```
@@ -1609,11 +1632,11 @@ si l'on tente le `username` d'un autre membre.
 
 ```powershell
 $headers = @{ 'X-CSRF-Token' = $login.data.csrfToken }
-$post = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8099/api/v1/posts' -WebSession $session `
+$post = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/posts' -WebSession $session `
   -Headers $headers -ContentType 'application/json' `
   -Body '{"text":"Premier post persistant","category":"discussion"}'
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8099/api/v1/posts/$($post.data.id)/reactions" -WebSession $session -Headers $headers
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8099/api/v1/posts/$($post.data.id)/comments" -WebSession $session `
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8189/api/v1/posts/$($post.data.id)/reactions" -WebSession $session -Headers $headers
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8189/api/v1/posts/$($post.data.id)/comments" -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"text":"Bienvenue !"}'
 ```
 
@@ -1639,9 +1662,9 @@ services de l'étape 6.
 **Critères d'acceptation** :
 
 ```powershell
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/notifications' -WebSession $session
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/notifications' -WebSession $session
 # Se connecter avec le compte auteur du post commenté et vérifier :
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/notifications?unread=1' -WebSession $authorSession
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/notifications?unread=1' -WebSession $authorSession
 ```
 
 Attendu : une notification de type `comment` avec `link = "/wall"` pour l'auteur, aucune pour
@@ -1667,10 +1690,10 @@ l'auteur du commentaire ; `read-all` remet `meta.unread` à 0.
 **Critères d'acceptation** :
 
 ```powershell
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/events' -WebSession $session
-Invoke-RestMethod -Method Put -Uri 'http://127.0.0.1:8099/api/v1/events/e1/rsvp' -WebSession $session `
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/events' -WebSession $session
+Invoke-RestMethod -Method Put -Uri 'http://127.0.0.1:8189/api/v1/events/e1/rsvp' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"status":"going"}'
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8099/api/v1/polls/o1/votes' -WebSession $session `
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/polls/o1/votes' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"optionId":"b"}'
 ```
 
@@ -1698,9 +1721,9 @@ Attendu : `attendees` +1 au premier RSVP, stable au second ; `myVote = "b"` ; se
 **Critères d'acceptation** :
 
 ```powershell
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/newsletters' -WebSession $session
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/newsletters/papyrus-14' -WebSession $session
-Invoke-RestMethod -Method Put -Uri 'http://127.0.0.1:8099/api/v1/newsletters/subscription' -WebSession $session -Headers $headers
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/newsletters' -WebSession $session
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/newsletters/papyrus-14' -WebSession $session
+Invoke-RestMethod -Method Put -Uri 'http://127.0.0.1:8189/api/v1/newsletters/subscription' -WebSession $session -Headers $headers
 ```
 
 Attendu : 4 éditions, blocs dans l'ordre (`intro` en premier), `blocks[].kind` conformes,
@@ -1731,11 +1754,11 @@ Attendu : 4 éditions, blocs dans l'ordre (`intro` en premier), `blocks[].kind` 
 **Critères d'acceptation** :
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8099/api/v1/cart/items' -WebSession $session `
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/cart/items' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"productId":"pr1","quantity":1}'
-$order = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8099/api/v1/checkout' -WebSession $session `
+$order = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/checkout' -WebSession $session `
   -Headers ($headers + @{ 'Idempotency-Key' = 'test-checkout-1' }) -ContentType 'application/json' -Body '{}'
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8099/api/v1/subscriptions' -WebSession $session `
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/subscriptions' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"planCode":"monthly"}'
 ```
 
@@ -1763,10 +1786,10 @@ jusqu'à `currentPeriodEnd`.
 **Critères d'acceptation** :
 
 ```powershell
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/admin/members?status=active' -WebSession $session
-Invoke-RestMethod -Method Patch -Uri 'http://127.0.0.1:8099/api/v1/admin/members/moha' -WebSession $session `
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/admin/members?status=active' -WebSession $session
+Invoke-RestMethod -Method Patch -Uri 'http://127.0.0.1:8189/api/v1/admin/members/moha' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"status":"suspended"}'
-Invoke-RestMethod 'http://127.0.0.1:8099/api/v1/stats' -WebSession $session
+Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/stats' -WebSession $session
 & 'C:\xampp\mysql\bin\mysql.exe' -u root ellene_masri_heat -e "SELECT action, target_type, target_id FROM audit_log ORDER BY id DESC LIMIT 3;"
 ```
 
@@ -1791,7 +1814,7 @@ migrés, clés i18n ajoutées.
      allowedHosts: [".ngrok-free.dev", ".ngrok-free.app"],
      proxy: {
        // L'API PHP tourne sur le serveur intégré, jamais sur 5188.
-       "/api": { target: "http://127.0.0.1:8099", changeOrigin: false },
+       "/api": { target: "http://127.0.0.1:8189", changeOrigin: false },
      },
    },
    ```
@@ -1887,7 +1910,7 @@ sauvegarde/restauration, endpoints `GET /me/export` et `DELETE /me`.
 | PHP CLI | `C:\xampp\php\php.exe` (8.2.12) | `php` n'est pas dans le `PATH` du poste : utiliser le chemin complet. |
 | MySQL CLI | `C:\xampp\mysql\bin\mysql.exe` (MariaDB 10.4.32) | Idem, chemin complet. |
 | MySQL server | `127.0.0.1:3306`, utilisateur `root` sans mot de passe | Ne pas toucher aux bases existantes. |
-| API de dev | `http://127.0.0.1:8099` | Serveur intégré PHP, hors du pool de terminaux Vite. |
+| API de dev | `http://127.0.0.1:8189` | Serveur intégré PHP, hors du pool de terminaux Vite. |
 | Front de dev | `http://127.0.0.1:5188` | Serveur de l'utilisateur : **ne jamais le tuer ni le relancer**. |
 | Apache XAMPP | port `80` | Non utilisé par l'API en dev. |
 
@@ -1895,24 +1918,24 @@ sauvegarde/restauration, endpoints `GET /me/export` et `DELETE /me`.
 
 ```powershell
 Start-Process -FilePath 'C:\xampp\php\php.exe' `
-  -ArgumentList '-S','127.0.0.1:8099','-t','backend/public','backend/public/router.php' `
+  -ArgumentList '-S','127.0.0.1:8189','-t','backend/public','backend/public/router.php' `
   -WindowStyle Hidden
 ```
 
 **Arrêter l'API :**
 
 ```powershell
-Stop-Process -Id (Get-NetTCPConnection -LocalPort 8099 -State Listen).OwningProcess
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 8189 -State Listen).OwningProcess
 ```
 
 **Vérifier les ports :**
 
 ```powershell
-Get-NetTCPConnection -LocalPort 5188,8099,3306 -State Listen |
+Get-NetTCPConnection -LocalPort 5188,8189,3306 -State Listen |
   Select-Object LocalPort, OwningProcess
 ```
 
-Seuls `5188` (Vite), `3306` (MySQL) et `8099` (API) doivent apparaître. `8080`/`80` appartiennent à
+Seuls `5188` (Vite), `3306` (MySQL) et `8189` (API) doivent apparaître. `8080`/`80` appartiennent à
 XAMPP : ne pas les réutiliser.
 
 ### 10.2 Création de la base et import
@@ -1950,7 +1973,7 @@ XAMPP : ne pas les réutiliser.
 | `401` partout dans le navigateur | Cookie absent (origine différente) | Vérifier le proxy Vite `/api` et `credentials: "same-origin"`. |
 | `403 csrf_invalid` | En-tête manquant | Récupérer `csrfToken` via `/auth/me` et l'envoyer. |
 | Accents/emojis cassés | Client MySQL en latin1 | `--default-character-set=utf8mb4` et DSN `charset=utf8mb4`. |
-| Port 8099 occupé | Ancienne instance | Arrêter le processus propriétaire (jamais ceux de Vite/MySQL). |
+| Port 8189 occupé | Ancienne instance | Arrêter le processus propriétaire (jamais ceux de Vite/MySQL). |
 | Port 5188 occupé | Serveur de l'utilisateur | Le laisser tourner ; ne pas démarrer un second serveur. |
 
 ---
@@ -1980,9 +2003,9 @@ XAMPP : ne pas les réutiliser.
 
 ```powershell
 $checks = @(
-  @{ Uri = 'http://127.0.0.1:8099/api/v1/health'; Code = 200 },
-  @{ Uri = 'http://127.0.0.1:8099/api/v1/members'; Code = 401 },
-  @{ Uri = 'http://127.0.0.1:8099/api/v1/does-not-exist'; Code = 404 }
+  @{ Uri = 'http://127.0.0.1:8189/api/v1/health'; Code = 200 },
+  @{ Uri = 'http://127.0.0.1:8189/api/v1/members'; Code = 401 },
+  @{ Uri = 'http://127.0.0.1:8189/api/v1/does-not-exist'; Code = 404 }
 )
 foreach ($c in $checks) {
   $code = (Invoke-WebRequest $c.Uri -SkipHttpErrorCheck).StatusCode
@@ -2117,6 +2140,8 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 1.0 | 29/11/2026 | Création : audit, 14 ADR, schéma 37 tables, seeds, contrat d'API v1, sécurité, plan en 14 étapes (0 → 13), recette. |
 | 1.1 | 29/11/2026 | ADR-15 : base renommée `ellene_masri_heat` ; scripts, procédures et e-mails/rôle des comptes de démonstration alignés. |
 | 1.2 | 29/11/2026 | Ajout du suivi FAIT/À FAIRE, de la prochaine action et du prompt de reprise de session. |
+| 1.3 | 29/11/2026 | Recette d'authentification consignée ; port API de dev aligné sur `8189` ; action 10 ajoutée pour la liste statique des mots de passe courants exigée par §7.1. |
+| 1.4 | 29/11/2026 | Étape 3 terminée : liste SecLists de 1 000 mots de passe intégrée, appliquée aux trois opérations et documentée ; découpage de l'étape 4 ajouté. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
