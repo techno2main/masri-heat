@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 1.8 |
+| Version du PA | 1.9 |
 | Date | 29/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -114,7 +114,7 @@ Une action à la fois ; attendre le go explicite avant de commencer.
 | 1/4 | **FAIT** | `Notifications::pushMany()` : insertion en lot, exclusion de l'auteur de l'action et texte formaté côté serveur. |
 | 2/4 | **FAIT** | Déclencheurs commentaire/réaction branchés ; méthodes annonce, contenu Premium et événement prêtes pour leurs endpoints. |
 | 3/4 | **FAIT** | Liste/filtre/pagination, marquage individuel et global, compteur `/auth/me`. |
-| 4/4 | **FAIT** | Purge des notifications lues après 12 mois dans `bin/cron.php`. |
+| 4/4 | **FAIT** | Purge des notifications lues après 12 mois validée en recette ; commande de production `bin/cron.php` à livrer à l'étape 13. |
 
 ### Découpage de l'étape 8 (6 actions)
 
@@ -176,7 +176,7 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 4 | Action 6/6 : `bin/seed-demo.php --fresh` a inséré les données ; seconde exécution sans `--fresh` validée sans doublons : 6 posts, 6 commentaires, 4 annonces, 5 événements, 4 sondages, 12 options, 8 œuvres, 6 contenus Premium, 8 produits, 4 newsletters, 40 blocs et 9 notifications. Syntaxe PHP et intégrité Git vérifiées ; serveur Vite 5188 non touché. | Étape 4 **FAIT** ; étape 5 **À FAIRE** (4 actions planifiées). |
 | 29/11/2026 | 5 | Actions 1–4/4 : annuaire authentifié avec recherche `q`, pagination, badges triés et compteurs ; détail par `public_id`/username ; mise à jour de profil avec champs allowlistés, validation, unicité et CSRF ; DTO conforme sans champs privés et URL de couverture média/démo. Recette HTTP : anonyme 401, login 200, recherche Pamela 1 résultat (`early`, `live_regular`), détails par les deux identifiants 200, pagination (5/5 et cas `per_page=1`), absent 404, page invalide 422, bio persistée puis restaurée, username existant 409, champ inconnu 422, absence CSRF 403 sans changement, logout 204. Lecture DB et syntaxe PHP validées ; bio Tyson restaurée, sessions de test révoquées et lignes de login de recette nettoyées. Serveur API temporaire arrêté ; Vite 5188 non relancé ni arrêté. | Étape 5 **FAIT** ; étape 6 **À FAIRE** (6 actions planifiées). |
 | 29/11/2026 | 6 | Actions 1–6/6 : endpoints de flux/détail/commentaires, création de posts/commentaires, réactions idempotentes, suppressions logiques et limites transactionnelles livrés. Recette HTTP : anonyme 401 ; filtres/pagination et commentaires seedés conformes ; création 201 avec ULID ; média d'un autre propriétaire et catégorie invalide 422 ; absence CSRF 403 ; réactions `1,1,0,0` après répétitions POST/DELETE ; non-auteur 403, auteur/admin 204, post supprimé 404 ; commentaires paginés et compteur vérifiés ; 20e post accepté puis 21e 429, 60e commentaire compté puis tentative suivante 429, avec `Retry-After`. 20 posts temporaires supprimés (commentaires/réactions en cascade), deux tentatives de connexion de recette supprimées, sessions révoquées. Requêtes SQL de lecture, lint PHP et intégrité Git vérifiés ; serveur API arrêté, ports de recette fermés, Vite 5188 PID 24500 répond 200 et reste intact. | Étape 6 **FAIT** ; étape 7 **À FAIRE** (4 actions planifiées). |
-| 29/11/2026 | 7 | Actions 1–4/4 : fan-out en lot avec destinataire actif et exclusion de l'acteur ; notifications de commentaire/réaction intégrées aux transactions, méthodes d'annonce/Premium/événement prêtes ; liste filtrable, lecture individuelle/globale et compteur `/auth/me` ; cron CLI purgeant les éléments lus après 12 mois. Recette HTTP : anonyme 401 ; commentaire et réaction génèrent chacun une notification à Debbie, répétition de réaction sans doublon, aucun envoi à Tyson ; lecture par un autre membre 404 ; CSRF absent 403 ; lecture idempotente et `read-all`/`/auth/me` à 0 ; filtre invalide 422. Fan-out contrôlé : annonces 19, événements 19 membres actifs, Premium 14 membres Premium, aucun envoi à l'acteur ou à un autre rôle. Cron : notification lue de test de plus de 12 mois supprimée (1). Données de recette supprimées ; base revenue à 9 notifications seedées, 0 notification lue périmée, 0 post temporaire et 0 tentative login récente de test. PHP lint et `git diff --check` valides ; serveur temporaire arrêté, `8189` fermé, Vite `5188` PID 24500 répond 200 et reste intact. | Étape 7 **FAIT** ; étape 8 **À FAIRE** (6 actions planifiées). |
+| 29/11/2026 | 7 | Actions 1–4/4 : fan-out en lot avec destinataire actif et exclusion de l'acteur ; notifications de commentaire/réaction intégrées aux transactions, méthodes d'annonce/Premium/événement prêtes ; liste filtrable, lecture individuelle/globale et compteur `/auth/me` ; purge des notifications lues de plus de 12 mois validée en recette. Recette HTTP : anonyme 401 ; commentaire et réaction génèrent chacun une notification à Debbie, répétition de réaction sans doublon, aucun envoi à Tyson ; lecture par un autre membre 404 ; CSRF absent 403 ; lecture idempotente et `read-all`/`/auth/me` à 0 ; filtre invalide 422. Fan-out contrôlé : annonces 19, événements 19 membres actifs, Premium 14 membres Premium, aucun envoi à l'acteur ou à un autre rôle. Purge : notification lue de test de plus de 12 mois supprimée (1) par la requête de recette, la commande de production `bin/cron.php` restant à livrer à l'étape 13. Données de recette supprimées ; base revenue à 9 notifications seedées, 0 notification lue périmée, 0 post temporaire et 0 tentative login récente de test. PHP lint et `git diff --check` valides ; serveur temporaire arrêté, `8189` fermé, Vite `5188` PID 24500 répond 200 et reste intact. | Étape 7 **FAIT** ; étape 8 **À FAIRE** (6 actions planifiées). |
 
 ---
 
@@ -1708,7 +1708,8 @@ services de l'étape 6.
    les membres actifs ; contenu Premium publié → membres `premium` ; événement créé → tous.
 3. `GET /notifications` (filtre `unread=1`, pagination), `POST /{id}/read`,
    `POST /read-all` ; `meta.unread` et `unreadNotifications` dans `/auth/me`.
-4. Purge des notifications lues > 12 mois dans `bin/cron.php`.
+4. Purge des notifications lues > 12 mois : validée en recette ; commande de production
+   `bin/cron.php` à livrer à l'étape 13.
 
 **Critères d'acceptation** :
 
@@ -2197,6 +2198,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 1.6 | 29/11/2026 | Étape 5 terminée : annuaire, profils, validation et DTO alignés ; recette HTTP et découpage de l'étape 6 consignés. |
 | 1.7 | 29/11/2026 | Étape 6 terminée : mur complet, interactions, suppression logique et limites de débit validés ; recette HTTP et découpage de l'étape 7 consignés. |
 | 1.8 | 29/11/2026 | Étape 7 terminée : fan-out, déclencheurs, API de notifications et purge CLI validés ; recette et découpage de l'étape 8 consignés. |
+| 1.9 | 29/11/2026 | Action 4/4 de l'étape 7 reformulée : purge validée en recette, commande de production `bin/cron.php` planifiée à l'étape 13, conformément au périmètre initial. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
