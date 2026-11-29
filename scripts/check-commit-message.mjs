@@ -43,9 +43,7 @@ function readMessage(args) {
   }
   const file = args[0];
   if (!file) {
-    console.error(
-      'usage : node scripts/check-commit-message.mjs <fichier> | --message "<texte>"',
-    );
+    console.error('usage : node scripts/check-commit-message.mjs <fichier> | --message "<texte>"');
     process.exit(2);
   }
   return fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
