@@ -1,0 +1,355 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain;
+
+use App\Db\Connection;
+use App\Support\Ulid;
+use PDO;
+use Throwable;
+
+final class Notifications
+{
+    private const KINDS = ['post', 'comment', 'reaction', 'event', 'announcement', 'premium'];
+
+    /**
+     * Inserts one notification for each distinct active recipient except the actor.
+     * Returns the generated public IDs so callers can audit or test the exact fan-out.
+     *
+     * @param list<int> $recipientIds
+     * @return list<string>
+     */
+    public static function pushMany(
+        array $recipientIds,
+        int $actorId,
+        string $kind,
+        string $message,
+        string $link,
+        ?string $subjectType = null,
+        ?int $subjectId = null,
+    ): array {
+        self::validatePayload($actorId, $kind, $message, $link, $subjectType, $subjectId);
+        $recipientIds = array_values(array_unique(array_filter(
+            array_map('intval', $recipientIds),
+            static fn (int $id): bool => $id > 0 && $id !== $actorId,
+        )));
+        if ($recipientIds === []) {
+            return [];
+        }
+
+        $pdo = Connection::pdo();
+        $ownsTransaction = !$pdo->inTransaction();
+        if ($ownsTransaction) {
+            $pdo->beginTransaction();
+        }
+        try {
+            $placeholders = implode(', ', array_fill(0, count($recipientIds), '?'));
+            $recipients = $pdo->prepare(
+                "SELECT id FROM members WHERE status = 'active' AND id <> ? AND id IN ($placeholders) ORDER BY id",
+            );
+            $recipients->execute(array_merge([$actorId], $recipientIds));
+            $activeIds = array_map('intval', $recipients->fetchAll(PDO::FETCH_COLUMN));
+            if ($activeIds === []) {
+                if ($ownsTransaction) {
+                    $pdo->commit();
+                }
+                return [];
+            }
+
+            $publicIds = [];
+            foreach (array_chunk($activeIds, 200) as $batch) {
+                $rows = [];
+                $values = [];
+                foreach ($batch as $memberId) {
+                    $publicId = Ulid::generate();
+                    $publicIds[] = $publicId;
+                    $rows[] = '(?, ?, ?, ?, ?, ?, ?, ?)';
+                    array_push(
+                        $values,
+                        $publicId,
+                        $memberId,
+                        $kind,
+                        $message,
+                        $link,
+                        $actorId,
+                        $subjectType,
+                        $subjectId,
+                    );
+                }
+                $insert = $pdo->prepare(
+                    'INSERT INTO notifications '
+                    . '(public_id, member_id, kind, message, link, actor_id, subject_type, subject_id) VALUES '
+                    . implode(', ', $rows),
+                );
+                $insert->execute($values);
+            }
+
+            if ($ownsTransaction) {
+                $pdo->commit();
+            }
+            return $publicIds;
+        } catch (Throwable $exception) {
+            if ($ownsTransaction && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /** Notifies the post author after a newly inserted comment. */
+    public static function postCommented(int $postId, int $commentId, int $actorId): array
+    {
+        $context = self::postActorContext($postId, $actorId);
+        if ($context === null) {
+            return [];
+        }
+        return self::pushMany(
+            [(int) $context['recipient_id']],
+            $actorId,
+            'comment',
+            $context['actor_name'] . " commented on " . $context['recipient_name'] . "'s post",
+            '/wall',
+            'comment',
+            $commentId,
+        );
+    }
+
+    /** Notifies the post author once when a new reaction row is inserted. */
+    public static function postReacted(int $postId, int $actorId): array
+    {
+        $context = self::postActorContext($postId, $actorId);
+        if ($context === null) {
+            return [];
+        }
+        return self::pushMany(
+            [(int) $context['recipient_id']],
+            $actorId,
+            'reaction',
+            $context['actor_name'] . " reacted to " . $context['recipient_name'] . "'s post",
+            '/wall',
+            'post',
+            $postId,
+        );
+    }
+
+    /** Notifies all active members when an announcement is published. */
+    public static function announcementPublished(int $announcementId, int $actorId): array
+    {
+        $pdo = Connection::pdo();
+        $statement = $pdo->prepare(
+            "SELECT title FROM announcements WHERE id = :id AND author_id = :actor_id AND status = 'published' LIMIT 1",
+        );
+        $statement->execute(['id' => $announcementId, 'actor_id' => $actorId]);
+        $title = $statement->fetchColumn();
+        $actorName = self::actorName($actorId);
+        if (!is_string($title) || $actorName === null) {
+            return [];
+        }
+        return self::pushMany(
+            self::activeMemberIds(),
+            $actorId,
+            'announcement',
+            $actorName . ' published a new announcement: ' . $title,
+            '/ellene',
+            'announcement',
+            $announcementId,
+        );
+    }
+
+    /** Notifies active Premium members when Premium content is published. */
+    public static function premiumPublished(int $itemId, int $actorId): array
+    {
+        $pdo = Connection::pdo();
+        $statement = $pdo->prepare(
+            "SELECT title FROM premium_items WHERE id = :id AND status = 'published' LIMIT 1",
+        );
+        $statement->execute(['id' => $itemId]);
+        $title = $statement->fetchColumn();
+        $actorName = self::actorName($actorId);
+        if (!is_string($title) || $actorName === null) {
+            return [];
+        }
+        return self::pushMany(
+            self::premiumMemberIds(),
+            $actorId,
+            'premium',
+            $actorName . ' published new Premium content: ' . $title,
+            '/sanctuary',
+            'premium_item',
+            $itemId,
+        );
+    }
+
+    /** Notifies all active members when an event is created. */
+    public static function eventCreated(int $eventId, int $actorId): array
+    {
+        $pdo = Connection::pdo();
+        $statement = $pdo->prepare(
+            'SELECT title FROM events WHERE id = :id AND created_by = :actor_id LIMIT 1',
+        );
+        $statement->execute(['id' => $eventId, 'actor_id' => $actorId]);
+        $title = $statement->fetchColumn();
+        $actorName = self::actorName($actorId);
+        if (!is_string($title) || $actorName === null) {
+            return [];
+        }
+        return self::pushMany(
+            self::activeMemberIds(),
+            $actorId,
+            'event',
+            $actorName . ' created a new event: ' . $title,
+            '/events',
+            'event',
+            $eventId,
+        );
+    }
+
+    /** @return array{notifications: list<array<string, mixed>>, total: int, unread: int} */
+    public static function inbox(int $memberId, bool $unreadOnly, int $page, int $perPage): array
+    {
+        $pdo = Connection::pdo();
+        $unreadQuery = $pdo->prepare(
+            'SELECT COUNT(*) FROM notifications WHERE member_id = :member_id AND read_at IS NULL',
+        );
+        $unreadQuery->execute(['member_id' => $memberId]);
+        $unread = (int) $unreadQuery->fetchColumn();
+
+        $filter = $unreadOnly ? ' AND read_at IS NULL' : '';
+        $count = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE member_id = :member_id' . $filter);
+        $count->execute(['member_id' => $memberId]);
+        $total = (int) $count->fetchColumn();
+
+        $statement = $pdo->prepare(
+            'SELECT public_id, kind, message, link, created_at FROM notifications '
+            . 'WHERE member_id = :member_id' . $filter
+            . ' ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset',
+        );
+        $statement->bindValue(':member_id', $memberId, PDO::PARAM_INT);
+        $statement->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $statement->bindValue(':offset', ($page - 1) * $perPage, PDO::PARAM_INT);
+        $statement->execute();
+
+        return [
+            'notifications' => array_map(static fn (array $row): array => [
+                'id' => (string) $row['public_id'],
+                'kind' => (string) $row['kind'],
+                'text' => (string) $row['message'],
+                'createdAt' => (new \DateTimeImmutable((string) $row['created_at'], new \DateTimeZone('UTC')))
+                    ->setTimezone(new \DateTimeZone('UTC'))
+                    ->format('Y-m-d\TH:i:s\Z'),
+                'link' => (string) $row['link'],
+            ], $statement->fetchAll()),
+            'total' => $total,
+            'unread' => $unread,
+        ];
+    }
+
+    public static function markRead(int $memberId, string $publicId): bool
+    {
+        $statement = Connection::pdo()->prepare(
+            'UPDATE notifications SET read_at = COALESCE(read_at, UTC_TIMESTAMP()) '
+            . 'WHERE member_id = :member_id AND public_id = :public_id',
+        );
+        $statement->execute(['member_id' => $memberId, 'public_id' => $publicId]);
+        return $statement->rowCount() > 0 || self::existsForMember($memberId, $publicId);
+    }
+
+    public static function markAllRead(int $memberId): int
+    {
+        $statement = Connection::pdo()->prepare(
+            'UPDATE notifications SET read_at = UTC_TIMESTAMP() WHERE member_id = :member_id AND read_at IS NULL',
+        );
+        $statement->execute(['member_id' => $memberId]);
+        return self::unreadCount($memberId);
+    }
+
+    public static function unreadCount(int $memberId): int
+    {
+        $statement = Connection::pdo()->prepare(
+            'SELECT COUNT(*) FROM notifications WHERE member_id = :member_id AND read_at IS NULL',
+        );
+        $statement->execute(['member_id' => $memberId]);
+        return (int) $statement->fetchColumn();
+    }
+
+    private static function existsForMember(int $memberId, string $publicId): bool
+    {
+        $statement = Connection::pdo()->prepare(
+            'SELECT 1 FROM notifications WHERE member_id = :member_id AND public_id = :public_id LIMIT 1',
+        );
+        $statement->execute(['member_id' => $memberId, 'public_id' => $publicId]);
+        return $statement->fetchColumn() !== false;
+    }
+
+    /** @return array{recipient_id: int, recipient_name: string, actor_name: string}|null */
+    private static function postActorContext(int $postId, int $actorId): ?array
+    {
+        $statement = Connection::pdo()->prepare(
+            "SELECT recipient.id AS recipient_id, recipient.display_name AS recipient_name, actor.display_name AS actor_name "
+            . 'FROM posts p INNER JOIN members recipient ON recipient.id = p.author_id '
+            . "INNER JOIN members actor ON actor.id = :actor_id AND actor.status = 'active' WHERE p.id = :post_id LIMIT 1",
+        );
+        $statement->execute(['actor_id' => $actorId, 'post_id' => $postId]);
+        $row = $statement->fetch();
+        return is_array($row) ? [
+            'recipient_id' => (int) $row['recipient_id'],
+            'recipient_name' => (string) $row['recipient_name'],
+            'actor_name' => (string) $row['actor_name'],
+        ] : null;
+    }
+
+    /** @return list<int> */
+    private static function activeMemberIds(): array
+    {
+        $statement = Connection::pdo()->query("SELECT id FROM members WHERE status = 'active' ORDER BY id");
+        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** @return list<int> */
+    private static function premiumMemberIds(): array
+    {
+        $statement = Connection::pdo()->query(
+            "SELECT id FROM members WHERE status = 'active' AND role = 'premium' ORDER BY id",
+        );
+        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    private static function actorName(int $actorId): ?string
+    {
+        $statement = Connection::pdo()->prepare(
+            "SELECT display_name FROM members WHERE id = :id AND status = 'active' LIMIT 1",
+        );
+        $statement->execute(['id' => $actorId]);
+        $name = $statement->fetchColumn();
+        return is_string($name) ? $name : null;
+    }
+
+    private static function validatePayload(
+        int $actorId,
+        string $kind,
+        string $message,
+        string $link,
+        ?string $subjectType,
+        ?int $subjectId,
+    ): void {
+        $messageLength = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
+        if ($actorId < 1 || !in_array($kind, self::KINDS, true) || $messageLength < 1 || $messageLength > 255) {
+            throw new \InvalidArgumentException('The notification payload is invalid.');
+        }
+        if (
+            strlen($link) > 64
+            || !str_starts_with($link, '/')
+            || str_starts_with($link, '//')
+            || preg_match('/[\x00-\x20\x7F]/', $link) === 1
+        ) {
+            throw new \InvalidArgumentException('The notification link must be an internal path.');
+        }
+        if (
+            ($subjectType !== null && (strlen($subjectType) > 24 || preg_match('/\A[a-z_]+\z/D', $subjectType) !== 1))
+            || ($subjectId !== null && $subjectId < 1)
+        ) {
+            throw new \InvalidArgumentException('The notification subject is invalid.');
+        }
+    }
+}
