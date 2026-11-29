@@ -7,7 +7,9 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
 // Port réservé au projet : le serveur de dev et le preview l'utilisent tel quel.
-const DEV_PORT = 8080;
+// 5188 est choisi hors des ports XAMPP (80, 8080, 8443…) et hors des plages
+// déjà écoutées sur cette machine — ne pas le partager avec un autre projet.
+const DEV_PORT = 5188;
 
 export default defineConfig(({ command }) => ({
   server: {

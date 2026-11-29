@@ -19,12 +19,14 @@ npm install --legacy-peer-deps
 npm run dev
 ```
 
-Le serveur de développement écoute sur **http://127.0.0.1:8080**.
+Le serveur de développement écoute sur **http://127.0.0.1:5188**.
 
-`8080` est le port réservé du projet : il est défini dans `vite.config.ts`
-(`server.port` / `preview.port`) et dans les scripts `dev` / `preview` avec
-`strictPort: true`, donc Vite échoue au démarrage plutôt que de basculer sur un
-autre port.
+`5188` est le port réservé du projet : il est défini uniquement dans
+`vite.config.ts` (`server.port` / `preview.port`) avec `strictPort: true`, donc
+Vite échoue au démarrage plutôt que de basculer sur un autre port. Il a été
+choisi parce que le port 8080 appartient à XAMPP/Apache (et figure même dans les
+plages d'exclusion de ports de Windows sur cette machine) : ne le réutilise pas
+pour un autre projet.
 
 `--legacy-peer-deps` est nécessaire avec npm 10.9 : la résolution des peer
 dependencies de Vitest 4 fait échouer l'installation standard
@@ -34,9 +36,9 @@ dependencies de Vitest 4 fait échouer l'installation standard
 
 | Commande                | Rôle                                       |
 | ----------------------- | ------------------------------------------ |
-| `npm run dev`           | Serveur de développement sur le port 8080  |
+| `npm run dev`           | Serveur de développement sur le port 5188  |
 | `npm run build`         | Build de production                        |
-| `npm run preview`       | Prévisualisation du build sur le port 8080 |
+| `npm run preview`       | Prévisualisation du build sur le port 5188 |
 | `npm run lint`          | ESLint + classes Tailwind canoniques       |
 | `npm run lint:tailwind` | Contrôle des classes Tailwind canoniques   |
 | `npm run format`        | Prettier                                   |
