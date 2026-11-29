@@ -18,17 +18,19 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0 et 1 terminées ; étape 2 à faire. La base `ellene_masri_heat` est
+**État au 29/11/2026 :** étapes 0, 1 et 2 terminées ; étape 3 à démarrer (action 0/9).
+La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
 10 inscriptions Papyrus, migrations `001` et `002`). Les neuf visuels requis sont copiés dans
-`public/demo/`. Aucun backend n'est implémenté.
+`public/demo/`. Le squelette du backend est en place et sa recette HTTP locale est validée sur le
+port libre `8189` ; le port `8099` appartient à une plage réservée par Windows.
 
 | Étape | État | Sortie attendue |
 | --- | --- | --- |
 | 0 — Cadrage et PA | **FAIT** | Décisions et plan documentés ; critères §9.2 remplis. |
 | 1 — Base locale | **FAIT** | Base, schéma, seeds et neuf visuels prêts ; contrôles §9.3 validés. |
-| 2 — Squelette API | **À FAIRE** | Routeur PHP, PDO, erreurs et `/health`. |
+| 2 — Squelette API | **FAIT** | Bootstrap, PDO, HTTP, routeur, points d'entrée et `/health` ; recette HTTP validée sur `8189`. |
 | 3 — Authentification | **À FAIRE** | Invitations, sessions, CSRF et limitation de débit. |
 | 4 — Médias privés | **À FAIRE** | Service média et seeder de démonstration. |
 | 5 — Annuaire et profils | **À FAIRE** | Endpoints et écrans de membres raccordés. |
@@ -43,10 +45,34 @@ importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (
 
 ### Prochaine action
 
-**Étape 2 — action 1 :** implémenter le bootstrap PHP initial dans `backend/bootstrap.php` : parseur
-`.env`, autoloader `App\`, timezone UTC et branchement des gestionnaires d'erreurs, conformément au
-§9.4. Les critères de l'étape 1 sont validés. Vérifier d'abord l'état du dossier `backend/`, attendre
-le go explicite pour la modification, puis mettre le journal à jour. Une action à la fois.
+**Étape 3 — action 1 sur 9 :** créer `backend/src/Auth/Passwords.php` avec `hash()`, `verify()` et
+`needsRehash()`, selon le §9.5. Attendre le go explicite avant toute modification. Une action à la
+fois.
+
+### Découpage de l'étape 2 (6 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/6 | **FAIT** | `bootstrap.php`, parseur `.env`, autoloader, UTC, gestionnaire d'erreurs. |
+| 2/6 | **FAIT** | `Connection::pdo()` avec PDO et session UTC. |
+| 3/6 | **FAIT** | `Request` et `Response` avec JSON et traçabilité. |
+| 4/6 | **FAIT** | `Router` : routes, paramètres et réponses 404/405 ; syntaxe PHP vérifiée. |
+| 5/6 | **FAIT** | `.env.example`, table de routes et points d'entrée PHP ; syntaxe PHP vérifiée. |
+| 6/6 | **FAIT** | `/health` sans session ; recette sur `8189` : santé 200, racine 404, route inconnue 404, méthode POST 405. Port `8099` réservé par Windows (`8089–8188`) ; aucun serveur laissé actif. |
+
+### Découpage de l'étape 3 (9 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/9 | **À FAIRE** | `Passwords` : hash Argon2id si disponible, sinon bcrypt cost 12 ; vérification et rehash. |
+| 2/9 | **À FAIRE** | `Sessions::create()` : jetons, hash, CSRF, expiration et cookie sécurisé. |
+| 3/9 | **À FAIRE** | `Sessions::current()` : lookup, expiration/révocation et `last_seen_at`. |
+| 4/9 | **À FAIRE** | `RateLimiter::login()` : limites par e-mail et IP, réponse 429. |
+| 5/9 | **À FAIRE** | Routes `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`. |
+| 6/9 | **À FAIRE** | Vérification d'invitation : casse, révocation, expiration et nombre d'utilisations. |
+| 7/9 | **À FAIRE** | Inscription transactionnelle, username unique et ouverture de session. |
+| 8/9 | **À FAIRE** | Changement de mot de passe, demande et réinitialisation par jeton. |
+| 9/9 | **À FAIRE** | Protection CSRF des mutations et recette des critères d'acceptation §9.5. |
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -54,8 +80,10 @@ le go explicite pour la modification, puis mettre le journal à jour. Une action
 Reprends le projet MASRI HEAT uniquement dans le dossier du projet. Lis AGENTS.md et le bloc
 « Suivi du PA et reprise de session » au début de _docs/PA-backend.md ; ce bloc et le PA sont la
 source de vérité pour l'avancement. Nous décidons ensemble dans le chat : une seule action à la
-fois. Avant chaque action, indique son numéro d'étape PA, l'action précise et son effet ; attends
-mon go explicite. Un go ne vaut que pour l'action annoncée. Après chaque action terminée, vérifie
+fois. Avant chaque action, indique « Étape n, action n sur le total », l'action précise et son
+effet ; le total doit correspondre au découpage de l'étape dans le PA. Attends mon go explicite. Un
+go ne vaut que pour l'action annoncée. Avant chaque nouvelle étape, consigne son total d'actions.
+Après chaque action terminée, vérifie
 son résultat et mets à jour le statut et le journal du PA avant de proposer la suivante. Ne lance
 pas l'étape suivante et ne touche pas à la production sans mon go. Travaille uniquement dans le
 dossier du projet ; ne touche jamais aux bases existantes. Ne tue ni ne relance le serveur Vite
@@ -69,10 +97,16 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | Date | Étape | Action / résultat | État après l'action |
 | --- | --- | --- | --- |
 | 29/11/2026 | 0 | PA relu ; nom de base `ellene_masri_heat` et comptes de démonstration alignés. | Étape 0 **FAIT** ; étape 1 **À FAIRE**. |
-| 29/11/2026 | 1 | Action 1 : base `ellene_masri_heat` créée avec `utf8mb4_unicode_ci` ; confirmée dans le groupe Ellene de phpMyAdmin. | Étape 1 **EN COURS** ; import du schéma attendu. |
-| 29/11/2026 | 1 | Action 2 : `001-schema.sql` importé ; vérifiés : 37 tables, 1 vue, 20 contraintes `CHECK`, migration `001`, 0 membre. | Étape 1 **EN COURS** ; import des seeds attendu. |
-| 29/11/2026 | 1 | Action 3 : `002-seed-core.sql` importé ; vérifiés : migrations `001`/`002`, 20 membres, 18 badges, 10 inscriptions Papyrus et les quatre e-mails/rôles de référence. | Étape 1 **EN COURS** ; copie des neuf visuels attendue. |
-| 29/11/2026 | 1 | Action 4 : neuf JPG copiés de `src/assets/` vers `public/demo/` ; les critères §9.3 sont remplis. | Étape 1 **FAIT** ; étape 2 **À FAIRE**. |
+| 29/11/2026 | 1 | Action 1/4 : base `ellene_masri_heat` créée avec `utf8mb4_unicode_ci` ; confirmée dans le groupe Ellene de phpMyAdmin. | Étape 1 **EN COURS** ; import du schéma attendu. |
+| 29/11/2026 | 1 | Action 2/4 : `001-schema.sql` importé ; vérifiés : 37 tables, 1 vue, 20 contraintes `CHECK`, migration `001`, 0 membre. | Étape 1 **EN COURS** ; import des seeds attendu. |
+| 29/11/2026 | 1 | Action 3/4 : `002-seed-core.sql` importé ; vérifiés : migrations `001`/`002`, 20 membres, 18 badges, 10 inscriptions Papyrus et les quatre e-mails/rôles de référence. | Étape 1 **EN COURS** ; copie des neuf visuels attendue. |
+| 29/11/2026 | 1 | Action 4/4 : neuf JPG copiés de `src/assets/` vers `public/demo/` ; les critères §9.3 sont remplis. | Étape 1 **FAIT** ; étape 2 **À FAIRE**. |
+| 29/11/2026 | 2 | Action 1/6 : `bootstrap.php`, `Support/Env.php` et `Http/ErrorHandler.php` créés ; `.env` ignoré par Git ; syntaxe PHP vérifiée. | Étape 2 **EN COURS** ; connexion PDO attendue. |
+| 29/11/2026 | 2 | Action 2/6 : `Db/Connection.php` ajouté ; DSN validé, PDO en exceptions/préparations natives, fuseau UTC ; syntaxe PHP vérifiée sans ouvrir de connexion. | Étape 2 **EN COURS** ; primitives Request/Response attendues. |
+| 29/11/2026 | 2 | Action 3/6 : `Http/Request.php` et `Http/Response.php` créés ; normalisation requête, JSON, identifiant de suivi et en-têtes de sécurité ; syntaxe PHP vérifiée. | Étape 2 **EN COURS** ; routeur attendu. |
+| 29/11/2026 | 2 | Action 4/6 : `Http/Router.php` ajouté ; correspondance de routes et paramètres, gardes/handlers, erreurs JSON 404/405 ; syntaxe PHP vérifiée. | Étape 2 **EN COURS** ; `.env.example`, table des routes et points d'entrée attendus. |
+| 29/11/2026 | 2 | Action 5/6 : `.env.example`, `routes/api.php`, `public/index.php` et `public/router.php` créés ; syntaxe PHP vérifiée sur les trois fichiers exécutables. | Étape 2 **EN COURS** ; endpoint `/health` et recette locale attendus. |
+| 29/11/2026 | 2 | Action 6/6 : `GET /health` ajouté sans session ; recette Cline validée sur `8189` : health 200, `/` 404, route inconnue 404, POST health 405. Le port `8099` est réservé par Windows (`8089–8188`) ; le processus de recette a été arrêté. | Étape 2 **FAIT** ; étape 3 **À FAIRE** (9 actions planifiées). |
 
 ---
 
@@ -1437,9 +1471,13 @@ endpoint `GET /api/v1/health`.
 & 'C:\xampp\php\php.exe' -l backend\public\index.php
 & 'C:\xampp\php\php.exe' -l backend\src\Http\Router.php
 # Démarrage manuel du serveur d'API (jamais 5188, jamais 80)
-Start-Process -FilePath 'C:\xampp\php\php.exe' -ArgumentList '-S','127.0.0.1:8099','-t','backend/public','backend/public/router.php' -WindowStyle Hidden
-Invoke-RestMethod http://127.0.0.1:8099/api/v1/health
+Start-Process -FilePath 'C:\xampp\php\php.exe' -ArgumentList '-S','127.0.0.1:8189','-t','backend/public','backend/public/router.php' -WindowStyle Hidden
+Invoke-RestMethod http://127.0.0.1:8189/api/v1/health
 ```
+
+Sur cette machine, `8099` est dans la plage Windows réservée `8089–8188` ; la recette a été
+validée sur le port libre `8189`. Sur une autre machine, choisir un port libre hors des plages
+exclues par Windows.
 
 Réponse attendue : `{"data":{"status":"ok","version":"v1","time":"…Z"}}`, code 200 ; une route
 inconnue renvoie `404` avec `error.code = not_found`.

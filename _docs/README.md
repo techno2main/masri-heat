@@ -21,7 +21,8 @@ Ce dossier contient la conception du backend PHP + base SQL, **avant** toute imp
 | --- | --- |
 | 0 — Cadrage et PA | ✅ terminé (ce dossier) |
 | 1 — Base locale `ellene_masri_heat` + import | ✅ terminée — base, schéma, seeds et neuf visuels en place (§9.3 du PA) |
-| 2 → 13 | ⏳ en attente de l'étape 1 |
+| 2 — Squelette API | 🟡 en cours (§9.4 du PA) |
+| 3 → 13 | ⏳ à faire |
 
 Le schéma et les seeds ont été validés sur une base jetable `masri_heat_check` (37 tables, 1 vue,
 20 CHECK, 20 membres, 18 badges, 10 inscriptions Papyrus), puis cette base a été supprimée.
