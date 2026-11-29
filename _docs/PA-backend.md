@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 1.9 |
+| Version du PA | 2.0 |
 | Date | 29/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0 à 7 terminées ; le backend d'authentification, des médias privés, de l'annuaire, des profils, du mur et des notifications est implémenté et les recettes locales sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 8 est la prochaine.
+**État au 29/11/2026 :** étapes 0 à 8 terminées ; le backend d'authentification, des médias privés, de l'annuaire, des profils, du mur, des notifications, des événements, des sondages et des annonces est implémenté et les recettes locales sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 9 est la prochaine.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -36,7 +36,7 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 5 — Annuaire et profils | **FAIT** | Recherche, pagination, profils, modification de son profil et DTO membre ; recette §9.7 validée. |
 | 6 — Mur | **FAIT** | Lecture et écriture des posts, réactions/commentaires, suppressions logiques et limites de débit ; recette §9.8 validée. |
 | 7 — Notifications | **FAIT** | Fan-out, déclencheurs, boîte de réception, lecture et purge à 12 mois ; recette §9.9 validée. |
-| 8 — Événements, Oracle, annonces | **À FAIRE** | Écriture et lecture persistantes pour ces modules. |
+| 8 — Événements, Oracle, annonces | **FAIT** | Catalogue/RSVP, événements admin audités, sondages/votes, annonces Ellene et notifications de publication ; recette HTTP validée. |
 | 9 — Papyrus, galerie, sanctuaire | **À FAIRE** | Contenus persistants et contrôle Premium. |
 | 10 — Boutique et abonnements | **À FAIRE** | Panier, commandes, abonnements et historique. |
 | 11 — Administration | **À FAIRE** | Modération, statistiques et journal d'audit. |
@@ -45,7 +45,7 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 
 ### Prochaine action
 
-**Étape 8 — action 1 sur 6 :** créer `GET /events` avec tri, filtres, RSVP du membre et compteurs.
+**Étape 9 — action 1 sur 5 :** créer `GET /newsletters` avec éditions publiées et compteur d'inscriptions actives.
 Une action à la fois ; attendre le go explicite avant de commencer.
 
 ### Découpage de l'étape 2 (6 actions)
@@ -120,12 +120,22 @@ Une action à la fois ; attendre le go explicite avant de commencer.
 
 | Action | État | Livrable |
 | --- | --- | --- |
-| 1/6 | **À FAIRE** | `GET /events` : filtres, tri, RSVP du membre et compteurs. |
-| 2/6 | **À FAIRE** | `PUT /events/{id}/rsvp` : upsert, contrôle Premium et recalcul des présences. |
-| 3/6 | **À FAIRE** | CRUD admin des événements avec journal d'audit. |
-| 4/6 | **À FAIRE** | `GET /polls` et vote transactionnel, clôture et unicité du vote. |
-| 5/6 | **À FAIRE** | CRUD admin des sondages et options. |
-| 6/6 | **À FAIRE** | Annonces : lecture et CRUD Ellene ; publication avec notification globale. |
+| 1/6 | **FAIT** | `GET /events` : filtres `from`/`to`/`kind`, tri chronologique, pagination, RSVP du membre et compteur. |
+| 2/6 | **FAIT** | `PUT /events/{id}/rsvp` : RSVP idempotent, garde Premium, compteur `going` transactionnel. |
+| 3/6 | **FAIT** | Création/modification/annulation d'événements pour admin/Ellene, journal `audit_log` et notification à la création. |
+| 4/6 | **FAIT** | `GET /polls` et vote transactionnel ; option étrangère refusée, vote unique, clôture temporelle/manuelle. |
+| 5/6 | **FAIT** | CRUD sondages pour admin/Ellene, 2–8 options, clôture manuelle, audit ; options immuables après le premier vote. La suppression auditée cascade sur options/votes. |
+| 6/6 | **FAIT** | Lecture publiée et CRUD Ellene des annonces ; publication notifiée une seule fois, archivage logique et audit. |
+
+### Découpage de l'étape 9 (5 actions)
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/5 | **À FAIRE** | `GET /newsletters` : éditions publiées et nombre d'inscriptions actives. |
+| 2/5 | **À FAIRE** | `GET /newsletters/{id}` et `POST|PATCH /newsletters` par Ellene : DTO à blocs typés/ordonnés et remplacement transactionnel. |
+| 3/5 | **À FAIRE** | `PUT|DELETE /newsletters/subscription` : inscription/désinscription persistante. |
+| 4/5 | **À FAIRE** | Galerie : collections, lecture, dépôt membre et suppression logique auteur/admin. |
+| 5/5 | **À FAIRE** | Contenus Premium : accès réservé aux ayants droit et URL d'asset privée. |
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -1743,15 +1753,25 @@ l'auteur du commentaire ; `read-all` remet `meta.unread` à 0.
 
 ```powershell
 Invoke-RestMethod 'http://127.0.0.1:8189/api/v1/events' -WebSession $session
-Invoke-RestMethod -Method Put -Uri 'http://127.0.0.1:8189/api/v1/events/e1/rsvp' -WebSession $session `
+Invoke-RestMethod -Method Put -Uri 'http://127.0.0.1:8189/api/v1/events/demo-e1/rsvp' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"status":"going"}'
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/polls/o1/votes' -WebSession $session `
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8189/api/v1/polls/demo-o1/votes' -WebSession $session `
   -Headers $headers -ContentType 'application/json' -Body '{"optionId":"b"}'
 ```
 
 Attendu : `attendees` +1 au premier RSVP, stable au second ; `myVote = "b"` ; second vote →
 `409 already_voted` ; sondage clos → `410 poll_closed` ; un `member` sur un événement
 `premiumOnly` → `403 premium_required` ; un `member` qui appelle `POST /events` → `403 forbidden`.
+
+**Recette du 29/11/2026** : syntaxe PHP de tous les fichiers backend et `git diff --check` valides.
+Sur le serveur temporaire `8189` : lectures événements/sondages/annonces conformes aux seeds ;
+création et annulation d'événement avec audit ; RSVP d'un membre simple stable à `attendees = 1`
+au second appel ; membre refusé pour la création (`403`) et le RSVP Premium (`403`) ; vote `b`
+persisté, second vote `409`, sondage clos manuellement ou par date `410` ; création/mise à jour/
+archivage d'annonce Ellene, notification globale unique même après mise à jour. Les enregistrements
+temporaires, leurs notifications/audits, les sessions de recette et leurs tentatives de connexion
+ont été nettoyés ; le RSVP accidentel de recette sur `demo-e3` a été supprimé et son compteur
+restauré à `286`. Le serveur API de recette a été arrêté ; Vite `5188` est resté intact.
 
 ### 9.11 Étape 9 — Papyrus, galerie, sanctuaire
 
@@ -2199,6 +2219,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 1.7 | 29/11/2026 | Étape 6 terminée : mur complet, interactions, suppression logique et limites de débit validés ; recette HTTP et découpage de l'étape 7 consignés. |
 | 1.8 | 29/11/2026 | Étape 7 terminée : fan-out, déclencheurs, API de notifications et purge CLI validés ; recette et découpage de l'étape 8 consignés. |
 | 1.9 | 29/11/2026 | Action 4/4 de l'étape 7 reformulée : purge validée en recette, commande de production `bin/cron.php` planifiée à l'étape 13, conformément au périmètre initial. |
+| 2.0 | 29/11/2026 | Étape 8 terminée : événements/RSVP, sondages/votes et annonces livrés et testés ; résultat de recette et découpage de l'étape 9 consignés. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
