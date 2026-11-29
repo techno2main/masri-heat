@@ -7,6 +7,8 @@ use App\Http\Response;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\PostController;
+use App\Http\Controllers\CommentController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -42,4 +44,13 @@ return [
     ['GET', '/members', [MemberController::class, 'index']],
     ['GET', '/members/{id}', [MemberController::class, 'show']],
     ['PATCH', '/members/me', [MemberController::class, 'updateMe']],
+    ['GET', '/posts', [PostController::class, 'index']],
+    ['POST', '/posts', [PostController::class, 'store']],
+    ['GET', '/posts/{id}', [PostController::class, 'show']],
+    ['DELETE', '/posts/{id}', [PostController::class, 'destroy']],
+    ['POST', '/posts/{id}/reactions', [PostController::class, 'react']],
+    ['DELETE', '/posts/{id}/reactions', [PostController::class, 'react']],
+    ['GET', '/posts/{id}/comments', [PostController::class, 'comments']],
+    ['POST', '/posts/{id}/comments', [PostController::class, 'storeComment']],
+    ['DELETE', '/comments/{id}', [CommentController::class, 'destroy']],
 ];
