@@ -32,6 +32,9 @@ final class Reactions
                     'INSERT IGNORE INTO post_reactions (post_id, member_id) VALUES (:post_id, :member_id)',
                 );
                 $statement->execute(['post_id' => $postId, 'member_id' => $memberId]);
+                if ($statement->rowCount() === 1) {
+                    Notifications::postReacted($postId, $memberId);
+                }
             } else {
                 $statement = $pdo->prepare(
                     'DELETE FROM post_reactions WHERE post_id = :post_id AND member_id = :member_id',

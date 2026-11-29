@@ -114,6 +114,7 @@ final class Comments
                 'author_id' => $memberId,
                 'body' => $text,
             ]);
+            Notifications::postCommented((int) $postId, (int) $pdo->lastInsertId(), $memberId);
             self::recount($pdo, (int) $postId);
             $pdo->commit();
         } catch (Throwable $exception) {
