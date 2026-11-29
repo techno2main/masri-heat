@@ -9,7 +9,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
 | Version du PA | 1.2 |
 | Date | 29/11/2026 |
-| Branche de travail | `dev` (commit `ddb4d7b`) |
+| Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
 | Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql` |
 | Règle de travail | Aucun serveur de dev lancé depuis un terminal d'agent (cf. `AGENTS.md`) |
@@ -18,13 +18,16 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étape 0 terminée ; étape 1 à faire ; aucune étape en cours. La base
-`ellene_masri_heat` n'a pas encore été créée ni alimentée. Aucun backend n'est implémenté.
+**État au 29/11/2026 :** étapes 0 et 1 terminées ; étape 2 à faire. La base `ellene_masri_heat` est
+créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
+importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
+10 inscriptions Papyrus, migrations `001` et `002`). Les neuf visuels requis sont copiés dans
+`public/demo/`. Aucun backend n'est implémenté.
 
 | Étape | État | Sortie attendue |
 | --- | --- | --- |
 | 0 — Cadrage et PA | **FAIT** | Décisions et plan documentés ; critères §9.2 remplis. |
-| 1 — Base locale | **À FAIRE** | Base `ellene_masri_heat`, schéma et seeds importés, contrôles §9.3 validés. |
+| 1 — Base locale | **FAIT** | Base, schéma, seeds et neuf visuels prêts ; contrôles §9.3 validés. |
 | 2 — Squelette API | **À FAIRE** | Routeur PHP, PDO, erreurs et `/health`. |
 | 3 — Authentification | **À FAIRE** | Invitations, sessions, CSRF et limitation de débit. |
 | 4 — Médias privés | **À FAIRE** | Service média et seeder de démonstration. |
@@ -40,9 +43,10 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ### Prochaine action
 
-**Étape 1 — action 1 :** créer la base locale `ellene_masri_heat` conformément au §9.3, après le go
-explicite de l'utilisateur pour cette action précise. Ensuite, mettre à jour son état ici avant de
-passer à l'import du schéma. Une seule action est exécutée à la fois.
+**Étape 2 — action 1 :** implémenter le bootstrap PHP initial dans `backend/bootstrap.php` : parseur
+`.env`, autoloader `App\`, timezone UTC et branchement des gestionnaires d'erreurs, conformément au
+§9.4. Les critères de l'étape 1 sont validés. Vérifier d'abord l'état du dossier `backend/`, attendre
+le go explicite pour la modification, puis mettre le journal à jour. Une action à la fois.
 
 ### Prompt de reprise (copier dans une nouvelle session)
 
@@ -65,6 +69,10 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | Date | Étape | Action / résultat | État après l'action |
 | --- | --- | --- | --- |
 | 29/11/2026 | 0 | PA relu ; nom de base `ellene_masri_heat` et comptes de démonstration alignés. | Étape 0 **FAIT** ; étape 1 **À FAIRE**. |
+| 29/11/2026 | 1 | Action 1 : base `ellene_masri_heat` créée avec `utf8mb4_unicode_ci` ; confirmée dans le groupe Ellene de phpMyAdmin. | Étape 1 **EN COURS** ; import du schéma attendu. |
+| 29/11/2026 | 1 | Action 2 : `001-schema.sql` importé ; vérifiés : 37 tables, 1 vue, 20 contraintes `CHECK`, migration `001`, 0 membre. | Étape 1 **EN COURS** ; import des seeds attendu. |
+| 29/11/2026 | 1 | Action 3 : `002-seed-core.sql` importé ; vérifiés : migrations `001`/`002`, 20 membres, 18 badges, 10 inscriptions Papyrus et les quatre e-mails/rôles de référence. | Étape 1 **EN COURS** ; copie des neuf visuels attendue. |
+| 29/11/2026 | 1 | Action 4 : neuf JPG copiés de `src/assets/` vers `public/demo/` ; les critères §9.3 sont remplis. | Étape 1 **FAIT** ; étape 2 **À FAIRE**. |
 
 ---
 

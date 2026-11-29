@@ -20,7 +20,7 @@ Ce dossier contient la conception du backend PHP + base SQL, **avant** toute imp
 | Étape | Statut |
 | --- | --- |
 | 0 — Cadrage et PA | ✅ terminé (ce dossier) |
-| 1 — Base locale `ellene_masri_heat` + import | ⏳ à lancer (commandes §9.3 du PA) |
+| 1 — Base locale `ellene_masri_heat` + import | ✅ terminée — base, schéma, seeds et neuf visuels en place (§9.3 du PA) |
 | 2 → 13 | ⏳ en attente de l'étape 1 |
 
 Le schéma et les seeds ont été validés sur une base jetable `masri_heat_check` (37 tables, 1 vue,
