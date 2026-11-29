@@ -398,8 +398,8 @@ export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
-import type { getRouter } from '../../../../Other Sites/Ellene Masri/ellenemasri-workspace/masri-heat/src/router.tsx'
-import type { startInstance } from '../../../../Other Sites/Ellene Masri/ellenemasri-workspace/masri-heat/src/start.ts'
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
