@@ -48,7 +48,13 @@ final class Admin
         return ['members' => array_map(self::memberDto(...), $query->fetchAll()), 'total' => $total];
     }
 
-    public static function updateMember(string $publicId, int $actorId, string $ip, array $changes): array|string
+    public static function badges(): array
+    {
+        $query = Connection::pdo()->query('SELECT code FROM badges ORDER BY sort_order, code');
+        return array_map('strval', $query->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public static function updateMember(string $publicId, int $actorId, string $actorRole, string $ip, array $changes): array|string
     {
         $pdo = Connection::pdo();
         $pdo->beginTransaction();
@@ -68,6 +74,28 @@ final class Admin
             if ($member['public_id'] === 'ellene' || $member['role'] === 'ellene') {
                 $pdo->rollBack();
                 return 'cannot_modify_ellene';
+            }
+            if ($member['role'] === 'admin' && $actorRole !== 'admin') {
+                $pdo->rollBack();
+                return 'staff_member_protected';
+            }
+            if (array_key_exists('role', $changes)) {
+                if ($actorRole !== 'admin') {
+                    $pdo->rollBack();
+                    return 'role_change_forbidden';
+                }
+                if ($changes['role'] === 'premium') {
+                    $pdo->rollBack();
+                    return 'premium_role_managed';
+                }
+                if ($changes['role'] === 'member') {
+                    $activeSubscription = $pdo->prepare("SELECT 1 FROM subscriptions WHERE member_id = :member AND status IN ('active', 'past_due') AND current_period_end > UTC_TIMESTAMP() LIMIT 1");
+                    $activeSubscription->execute(['member' => $memberId]);
+                    if ($activeSubscription->fetchColumn() !== false) {
+                        $pdo->rollBack();
+                        return 'subscription_role_managed';
+                    }
+                }
             }
 
             $auditChanges = [];
@@ -209,11 +237,13 @@ final class Admin
 
     public static function invitations(int $page, int $perPage): array
     {
-        $query = Connection::pdo()->prepare('SELECT id FROM invitations ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset');
+        $pdo = Connection::pdo();
+        $count = (int) $pdo->query('SELECT COUNT(*) FROM invitations')->fetchColumn();
+        $query = $pdo->prepare('SELECT id FROM invitations ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset');
         $query->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $query->bindValue(':offset', ($page - 1) * $perPage, PDO::PARAM_INT);
         $query->execute();
-        return array_map(static fn (array $row): array => self::invitationById((int) $row['id']), $query->fetchAll());
+        return ['invitations' => array_map(static fn (array $row): array => self::invitationById((int) $row['id']), $query->fetchAll()), 'total' => $count];
     }
 
     public static function revokeInvitation(int $id, int $actorId, string $ip): bool
@@ -241,20 +271,53 @@ final class Admin
         }
     }
 
-    public static function auditLog(int $page, int $perPage): array
+    public static function auditLog(int $page, int $perPage, array $filters = []): array
     {
-        $query = Connection::pdo()->prepare(
-            'SELECT a.action, a.target_type, a.target_id, a.payload, a.ip_address, a.created_at, '
-            . 'actor.public_id AS actor_id FROM audit_log a LEFT JOIN members actor ON actor.id = a.actor_id '
-            . 'ORDER BY a.created_at DESC, a.id DESC LIMIT :limit OFFSET :offset',
+        $where = [];
+        $params = [];
+        if (($filters['actor'] ?? '') !== '') {
+            $where[] = 'actor.public_id LIKE :actor';
+            $params['actor'] = '%' . $filters['actor'] . '%';
+        }
+        if (($filters['action'] ?? '') !== '') {
+            $where[] = 'a.action LIKE :action';
+            $params['action'] = '%' . $filters['action'] . '%';
+        }
+        if (($filters['targetType'] ?? '') !== '') {
+            $where[] = 'a.target_type = :target_type';
+            $params['target_type'] = $filters['targetType'];
+        }
+        if (($filters['from'] ?? '') !== '') {
+            $where[] = 'a.created_at >= :date_from';
+            $params['date_from'] = $filters['from'] . ' 00:00:00';
+        }
+        if (($filters['to'] ?? '') !== '') {
+            $where[] = 'a.created_at < DATE_ADD(:date_to, INTERVAL 1 DAY)';
+            $params['date_to'] = $filters['to'] . ' 00:00:00';
+        }
+        $condition = $where === [] ? '1=1' : implode(' AND ', $where);
+        $pdo = Connection::pdo();
+        $count = $pdo->prepare(
+            'SELECT COUNT(*) FROM audit_log a LEFT JOIN members actor ON actor.id = a.actor_id WHERE ' . $condition,
         );
+        $count->execute($params);
+        $query = $pdo->prepare(
+            'SELECT a.action, a.target_type, a.target_id, a.created_at, actor.public_id AS actor_id '
+            . 'FROM audit_log a LEFT JOIN members actor ON actor.id = a.actor_id WHERE ' . $condition
+            . ' ORDER BY a.created_at DESC, a.id DESC LIMIT :limit OFFSET :offset',
+        );
+        foreach ($params as $key => $value) $query->bindValue(':' . $key, $value, PDO::PARAM_STR);
         $query->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $query->bindValue(':offset', ($page - 1) * $perPage, PDO::PARAM_INT);
         $query->execute();
-        return array_map(static function (array $row): array {
-            $payload = $row['payload'] === null ? null : json_decode((string) $row['payload'], true);
-            return ['action' => (string) $row['action'], 'targetType' => (string) $row['target_type'], 'targetId' => $row['target_id'] === null ? null : (int) $row['target_id'], 'payload' => $payload, 'actorId' => $row['actor_id'] === null ? null : (string) $row['actor_id'], 'ipAddress' => self::unpackIp($row['ip_address']), 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', strtotime((string) $row['created_at'] . ' UTC'))];
-        }, $query->fetchAll());
+        $entries = array_map(static fn (array $row): array => [
+            'action' => (string) $row['action'],
+            'targetType' => (string) $row['target_type'],
+            'targetId' => $row['target_id'] === null ? null : (int) $row['target_id'],
+            'actorId' => $row['actor_id'] === null ? null : (string) $row['actor_id'],
+            'createdAt' => gmdate('Y-m-d\TH:i:s\Z', strtotime((string) $row['created_at'] . ' UTC')),
+        ], $query->fetchAll());
+        return ['entries' => $entries, 'total' => (int) $count->fetchColumn()];
     }
 
     private static function memberDto(array $row): array
@@ -319,10 +382,4 @@ final class Admin
         $statement->execute();
     }
 
-    private static function unpackIp(mixed $value): ?string
-    {
-        if (!is_string($value) || $value === '') return null;
-        $ip = @inet_ntop($value);
-        return $ip === false ? null : $ip;
-    }
 }

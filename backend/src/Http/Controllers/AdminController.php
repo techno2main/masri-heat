@@ -13,6 +13,12 @@ use RuntimeException;
 
 final class AdminController
 {
+    public static function badges(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        Response::json(['data' => Admin::badges()], 200, $request->requestId);
+    }
+
     public static function members(Request $request, array $parameters = []): never
     {
         Guard::requireRole($request, ['admin', 'ellene']);
@@ -49,7 +55,7 @@ final class AdminController
             $changes['badges'] = $body['badges'];
         }
         try {
-            $result = Admin::updateMember($publicId, (int) $context['member']['id'], (string) ($request->ip ?? ''), $changes);
+            $result = Admin::updateMember($publicId, (int) $context['member']['id'], (string) $context['member']['role'], (string) ($request->ip ?? ''), $changes);
         } catch (RuntimeException $exception) {
             if ($exception->getMessage() === 'invalid_badge') Response::error('validation_failed', 'One or more badge codes do not exist.', 422, [], $request->requestId);
             throw $exception;
@@ -57,6 +63,10 @@ final class AdminController
         if ($result === 'not_found') Response::error('member_not_found', 'The requested member was not found.', 404, [], $request->requestId);
         if ($result === 'cannot_modify_self') Response::error('cannot_modify_self', 'An administrator cannot modify their own account here.', 409, [], $request->requestId);
         if ($result === 'cannot_modify_ellene') Response::error('cannot_modify_ellene', 'The Ellene account is protected.', 409, [], $request->requestId);
+        if ($result === 'staff_member_protected') Response::error('staff_member_protected', 'Only an administrator can manage staff accounts.', 403, [], $request->requestId);
+        if ($result === 'role_change_forbidden') Response::error('role_change_forbidden', 'Only an administrator can change member roles.', 403, [], $request->requestId);
+        if ($result === 'premium_role_managed') Response::error('premium_role_managed', 'The Premium role is managed by subscriptions.', 409, [], $request->requestId);
+        if ($result === 'subscription_role_managed') Response::error('subscription_role_managed', 'An active subscription controls this member role.', 409, [], $request->requestId);
         Response::json(['data' => $result], 200, $request->requestId);
     }
 
@@ -88,8 +98,8 @@ final class AdminController
     {
         Guard::requireRole($request, ['admin', 'ellene']);
         [$page, $perPage] = self::pagination($request);
-        $items = Admin::invitations($page, $perPage);
-        Response::json(['data' => $items, 'meta' => ['page' => $page, 'perPage' => $perPage]], 200, $request->requestId);
+        $result = Admin::invitations($page, $perPage);
+        Response::json(['data' => $result['invitations'], 'meta' => ['page' => $page, 'perPage' => $perPage, 'total' => $result['total'], 'totalPages' => max(1, (int) ceil($result['total'] / $perPage))]], 200, $request->requestId);
     }
 
     public static function createInvitation(Request $request, array $parameters = []): never
@@ -125,7 +135,18 @@ final class AdminController
     {
         Guard::requireRole($request, ['admin', 'ellene']);
         [$page, $perPage] = self::pagination($request);
-        Response::json(['data' => Admin::auditLog($page, $perPage), 'meta' => ['page' => $page, 'perPage' => $perPage]], 200, $request->requestId);
+        $filters = [
+            'actor' => self::queryText($request->query['actor'] ?? null, 32, 'actor', $request),
+            'action' => self::queryText($request->query['action'] ?? null, 64, 'action', $request),
+            'targetType' => self::queryText($request->query['target_type'] ?? null, 32, 'target_type', $request),
+            'from' => self::auditDate($request->query['from'] ?? null, 'from', $request),
+            'to' => self::auditDate($request->query['to'] ?? null, 'to', $request),
+        ];
+        if ($filters['from'] !== '' && $filters['to'] !== '' && $filters['from'] > $filters['to']) {
+            Response::error('validation_failed', 'The audit date range is invalid.', 422, [], $request->requestId);
+        }
+        $result = Admin::auditLog($page, $perPage, $filters);
+        Response::json(['data' => $result['entries'], 'meta' => ['page' => $page, 'perPage' => $perPage, 'total' => $result['total'], 'totalPages' => max(1, (int) ceil($result['total'] / $perPage))]], 200, $request->requestId);
     }
 
     private static function body(Request $request, array $allowed): array
@@ -168,8 +189,21 @@ final class AdminController
     private static function dateTime(mixed $value, Request $request): ?string
     {
         if ($value === null || $value === '') return null;
-        if (!is_string($value) || preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?\z/D', $value) !== 1) Response::error('validation_failed', 'expiresAt must be an ISO-8601 datetime.', 422, [], $request->requestId);
+        if (!is_string($value) || preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?\z/D', $value) !== 1) Response::error('validation_failed', 'expiresAt must be an ISO-8601 datetime.', 422, [], $request->requestId);
         try { return (new \DateTimeImmutable($value, new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'); }
         catch (\Throwable) { Response::error('validation_failed', 'expiresAt must be a valid datetime.', 422, [], $request->requestId); }
+    }
+
+    private static function auditDate(mixed $value, string $field, Request $request): string
+    {
+        if ($value === null || $value === '') return '';
+        if (!is_string($value) || preg_match('/\A\d{4}-\d{2}-\d{2}\z/D', $value) !== 1) {
+            Response::error('validation_failed', 'The audit ' . $field . ' date is invalid.', 422, [], $request->requestId);
+        }
+        [$year, $month, $day] = array_map('intval', explode('-', $value));
+        if (!checkdate($month, $day, $year)) {
+            Response::error('validation_failed', 'The audit ' . $field . ' date is invalid.', 422, [], $request->requestId);
+        }
+        return $value;
     }
 }

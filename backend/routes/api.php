@@ -103,6 +103,7 @@ return [
     ['DELETE', '/subscriptions/me', [BillingController::class, 'cancel']],
     ['GET', '/purchases', [BillingController::class, 'purchases']],
     ['GET', '/admin/members', [AdminController::class, 'members']],
+    ['GET', '/admin/badges', [AdminController::class, 'badges']],
     ['PATCH', '/admin/members/{id}', [AdminController::class, 'updateMember']],
     ['GET', '/admin/moderation/posts', [AdminController::class, 'moderationPosts']],
     ['POST', '/admin/posts/{id}/moderate', [AdminController::class, 'moderatePost']],
