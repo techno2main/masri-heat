@@ -7,22 +7,22 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 4.3 |
+| Version du PA | 4.4 |
 | Date | 30/11/2026 |
 | Branche de travail | `codex/bo-gestion` (branche dédiée à la gestion BO) |
 | Périmètre de ce lot | Backend API v1, raccordement du front, BO de gestion et préparation de déploiement |
-| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql`, `_docs/sql/003-moderation-states.sql`, `_docs/sql/004-order-fulfillment.sql` |
+| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql`, `_docs/sql/003-moderation-states.sql`, `_docs/sql/004-order-fulfillment.sql`, `_docs/sql/005-subscription-price-snapshot.sql` |
 | Règle de travail | Aucun serveur de dev lancé depuis un terminal d'agent (cf. `AGENTS.md`) |
 
 ---
 
 ## Suivi du PA et reprise de session
 
-**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étape 17 terminée : migration 003 appliquée, modération globale et historique API/BO validés, droits Admin/Artiste recettés, données QA restaurées et 14 entrées d'audit conservées. Étape 18 terminée : édition et annulation auditée des événements, gestion des sondages dans le BO, fermeture et retrait sécurisés ; RSVP préservé lors d'une annulation, compteurs de votes vérifiés et options protégées après vote. La recette API/BO, lint, TypeScript, tests, PHP lint et build avec pré-rendu passent. Étapes 0 à 12 et 14 à 18 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 19 et 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées pendant les recettes locales BO restantes. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
+**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étape 17 terminée : migration 003 appliquée, modération globale et historique API/BO validés, droits Admin/Artiste recettés, données QA restaurées et 14 entrées d'audit conservées. Étape 18 terminée : édition et annulation auditée des événements, gestion des sondages dans le BO, fermeture et retrait sécurisés ; RSVP préservé lors d'une annulation, compteurs de votes vérifiés et options protégées après vote. La recette API/BO, lint, TypeScript, tests, PHP lint et build avec pré-rendu passent. Étapes 0 à 12 et 14 à 20 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 19 et 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées pendant les recettes locales BO restantes. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
-10 inscriptions Papyrus, migrations `001`–`004`). Migration `004` sépare l'état logistique des commandes de leur statut de paiement ; elle a été appliquée après sauvegarde locale. Étape 19 terminée : API et BO de gestion catalogue/commandes, avec fixture QA dédiée conservée. Les neuf visuels requis sont copiés dans
+10 inscriptions Papyrus, migrations `001`–`005`). Les migrations 004 (état logistique séparé du paiement) et 005 (snapshot de prix/devise d'abonnement) sont appliquées après sauvegarde locale. Étape 19 terminée : API et BO de gestion catalogue/commandes avec fixture QA. Étape 20 terminée : tarification Premium BO, effet limité aux nouvelles souscriptions, snapshots des abonnements actifs et recette conforme. Les neuf visuels requis sont copiés dans
 `public/demo/`. Le squelette du backend est en place et sa recette HTTP locale est validée sur le
 port libre `8189` ; le port `8099` appartient à une plage réservée par Windows.
 
@@ -48,12 +48,12 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 17 — Modération des posts et commentaires | **FAIT (4/4)** | Migration 003 appliquée sans perte ; droits Admin/Artiste, promotion Artiste→Admin, CSRF, filtres, pagination, masquage/restauration, motifs, audit et refus Premium/membre recettés ; contenus et rôles QA restaurés, audit conservé. |
 | 18 — Gestion des événements et sondages | **FAIT (3/3)** | Édition/annulation des événements ; édition/fermeture/retrait des sondages ; permissions, CSRF, RSVP, votes, persistance, affichage BO et audit recettés. |
 | 19 — Boutique : catalogue et commandes | **FAIT (4/4)** | API et BO de gestion produits/commandes ; suivi logistique séparé du paiement ; recette des permissions, stock, archivage et checkout simulé conforme. |
-| 20 — Tarifs Premium BO | **À FAIRE (0/4)** | Modification sécurisée des tarifs, affichage synchronisé et règles d'effet sur les abonnements vérifiées. |
+| 20 — Tarifs Premium BO | **FAIT (4/4)** | Tarifs Premium administrables au BO ; nouvelles souscriptions seulement ; abonnements actifs et historiques conservent leur prix snapshoté ; API, UI, rôles et absence d'effet rétroactif recettés. |
 | 21 — Stabilisation du démarrage local (ajout après le plan initial) | **REPORTÉE** | Lanceur API idempotent ajouté ; recette locale différée car MySQL et l'API fonctionnent actuellement. Ne démarre pas MySQL et ne touche pas à Vite. |
 
 ### Prochaine action
 
-**Étape 20 — action 1/4 :** fixer la règle d'effet des nouveaux tarifs Premium sur les abonnements. Étape 19 terminée : API Admin/Ellene, onglet BO FR/EN, filtres catalogue/commandes, archivage réversible et transitions de préparation ; migration additive 004 appliquée après sauvegarde. Recette API : permissions anonyme/membre/Artiste/Admin, CSRF, validation, catalogue public, stock, checkout simulé et suivi vérifiés. Produit QA `01M8Q2NQN84C535X2KTE6A1VDA` archivé (stock 0), commande simulée QA `01M8Q2NQTKDM28XRXGVAWB1BN3` conservée comme terminée ; panier vidé et sessions QA révoquées. Commande seedée et produits préexistants inchangés. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. L'étape locale 21 reste reportée. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 19 et 20 et nécessiteront les paramètres d'hébergement et un go dédié.
+**Prochaine action PA (en attente d'un GO explicite) :** étape 13, action 6/10 — reprise du lot OVH. Les étapes BO 14–20 sont terminées. Conformément à la demande, arrêter ici avant toute mise en production OVH ; ne commencer aucune action OVH sans autorisation explicite. L'étape locale 21 (recette du lanceur API) demeure reportée. Migration 005 appliquée après sauvegarde. Recette étape 20 conforme : anonyme 401, membre 403, Admin et Ellene lisent les plans ; absence de CSRF 403, valeur invalide 422, plan inactif masqué de `/plans` et souscription refusée 404. Tarif annuel temporairement passé à `89.01 USD` : l'abonnement actif Tyson est resté à `89.00 USD`, la souscription QA Swatta a capturé `89.01 USD` ; après restauration du tarif à `89.00 USD`, le snapshot QA est resté intact. Le test QA a été expiré, son rôle est revenu à `member`, paiement/achat simulés et audit sont conservés. Tarifs mensuel/annuel restaurés à `9.99` / `89.00 USD` ; abonnements seedés inchangés. Lint (3 820 classes), TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. API `8189`, Vite `5188`, MariaDB `3306` laissés actifs et inchangés.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -181,7 +181,7 @@ l'incident MySQL/API du 30/11/2026 : démarrer MySQL dans XAMPP, puis `npm run a
 et l'API et ne démarre celle-ci que si elle manque. Cette tâche annexe est reportée car les services
 fonctionnent ; elle ne bloque pas le BO et pourra être recettée ultérieurement. Elle ne prévient pas
 une nouvelle corruption MariaDB ; effectuer un arrêt propre de MySQL et conserver des sauvegardes.
-Reprendre à l'étape 20, action 1/4 : fixer la règle d'effet des tarifs Premium sur les abonnements. L'étape 19 est terminée ; ne pas
+Reprendre à l'étape 13, action 6/10, uniquement après GO explicite : lot OVH et mise en production. Les étapes BO 14–20 sont terminées ; arrêt demandé avant OVH, donc aucune action OVH à lancer dans cette reprise. L'étape locale 21 reste reportée.
 commencer une autre étape et ne pas reprendre OVH sans le go explicite de l'utilisateur.
 ```
 
@@ -704,7 +704,7 @@ backend/
 | Table | Rôle | Colonnes / contraintes clés |
 | --- | --- | --- |
 | `subscription_plans` | Formules Premium. | `code` unique (`monthly`, `annual`), `amount` DECIMAL, `currency`, `billing_interval` (`month\|year`), `is_active`. Remplace les prix codés dans `APP_CONFIG`. |
-| `subscriptions` | Abonnements par membre. | `member_id`, `plan_id`, `status` (`active\|past_due\|cancelled\|expired`), `started_at`, `current_period_end`, `cancel_at_period_end`, `provider`, `provider_ref` ; index `(member_id, status)` et `(status, current_period_end)` pour le cron. |
+| `subscriptions` | Abonnements par membre. | `member_id`, `plan_id`, `amount_at_start`, `currency_at_start`, `status` (`active\|past_due\|cancelled\|expired`), `started_at`, `current_period_end`, `cancel_at_period_end`, `provider`, `provider_ref` ; les snapshots préservent le tarif conclu si le plan change ; index `(member_id, status)` et `(status, current_period_end)` pour le cron. |
 | `products` | Catalogue (physique et digital). | `slug` unique, `category` (`apparel\|jewelry\|music\|digital`), `is_digital`, `price` ≥ 0, `currency`, `media_id`, `is_featured`, `stock_quantity` NULL = illimité, `status` (`draft\|active\|archived`). |
 | `carts` | Panier persistant. | `member_id` unique (un panier par membre), `updated_at`. |
 | `cart_items` | Lignes de panier. | `(cart_id, product_id)` unique ; `quantity` > 0 (CHECK). |
@@ -1069,6 +1069,8 @@ Format d'un bloc dans le payload :
 | Méthode | Chemin | Corps / query | Réponse |
 | --- | --- | --- | --- |
 | `GET` | `/plans` | — | `200 {data:[{code, name, amount, currency, interval}]}`. |
+| `GET` | `/admin/plans` | Admin/Ellene | `200` tous les plans, y compris inactifs. |
+| `PATCH` | `/admin/plans/{code}` | `{amount,currency,interval,isActive}` ; Admin/Ellene + CSRF | `200` plan mis à jour ; changements limités aux nouvelles souscriptions ; entrée d'audit créée. |
 | `GET` | `/subscriptions/me` | — | `200 {data: Subscription\|null}`. |
 | `POST` | `/subscriptions` | `{planCode}` | `201 {data:{subscription, member}}` ; `409 already_subscribed`. |
 | `DELETE` | `/subscriptions/me` | — | `200 {data:{cancelAtPeriodEnd:true}}` (accès conservé jusqu'à `current_period_end`). |
@@ -2212,14 +2214,26 @@ Conserver les fixtures QA locales pendant leur recette.
 
 ### Étape 20 — Tarifs Premium (4 actions)
 
-1. **À FAIRE — action 1/4.** Figer la règle de changement de prix (nouveaux abonnements ou renouvellements), sans
-   réécrire les paiements/achats historiques ni modifier les abonnements actifs implicitement.
-2. **À FAIRE — action 2/4.** Ajouter une API d'administration protégée pour modifier les plans existants, validant
-   montant positif, devise, intervalle et état actif.
-3. **À FAIRE — action 3/4.** Ajouter au BO l'écran de consultation et de modification des tarifs ; afficher clairement
-   le prix qui s'appliquera aux nouveaux abonnements.
-4. **À FAIRE — action 4/4.** Recetter les permissions, les montants invalides, `GET /plans`, l'affichage front et la
-   souscription simulée ; vérifier l'absence d'effet rétroactif non prévu.
+1. **FAIT — action 1/4.** Un changement de tarif vaut pour les nouvelles souscriptions uniquement. Une souscription
+   active conserve le montant/devise de son démarrage, son échéance et les instantanés paiement/achat ; aucune
+   réécriture rétroactive. Il n'y a pas de renouvellement automatique en v1 ; tout futur renouvellement nécessitera
+   une décision séparée. Le champ courant `subscription_plans.amount` ne suffit pas pour garantir cet effet : le prix
+   et la devise initiaux devront être figés sur la souscription et utilisés pour son affichage.
+2. **FAIT — action 2/4.** API Admin/Ellene `GET /admin/plans` et `PATCH /admin/plans/{code}` avec CSRF,
+   montant strictement positif, USD, intervalle `month|year`, état actif et audit avant/après. Migration additive
+   `005-subscription-price-snapshot.sql` appliquée après sauvegarde ; montant/devise ajoutés à `subscriptions`,
+   existants backfillés par paiements/achats lorsque disponibles, sinon par leur plan actuel. Les nouvelles
+   souscriptions snapshotent la valeur du plan ; `/subscriptions/me` et l'export de compte utilisent ce snapshot.
+3. **FAIT — action 3/4.** Onglet Tarifs Premium au BO avec consultation/édition, état actif, devise et périodicité ;
+   page Membership affiche les tarifs actifs depuis `/plans`, masque les formules inactives et explique que le prix
+   affiché est celui des nouvelles souscriptions. Textes FR/EN alignés ; renouvellement automatique explicitement
+   absent en v1.
+4. **FAIT — action 4/4.** Recette complète : anonyme 401, membre 403, Admin et Ellene autorisés ; mutation sans CSRF
+   403, données invalides 422 ; plan inactif caché dans `/plans` et souscription refusée 404. Tarif annuel
+   temporairement porté à 89.01 USD : Tyson est resté à 89.00 ; la nouvelle souscription simulée Swatta a fixé
+   89.01 et a gardé son snapshot après retour du plan à 89.00. Le test QA a été expiré, achat/paiement QA conservés
+   et rôle membre restauré. Tarif mensuel revenu à 9.99 USD ; paiements/achats et abonnements actifs préexistants
+   inchangés. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis.
 
 **Sortie des étapes 14–20 :** interfaces BO présentes, routes autorisées côté serveur, recettes des rôles et des
 parcours persistants passées ; fixtures QA conservées. À cette condition seulement, reprendre l'étape 13 action 6/10.
@@ -2515,6 +2529,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 4.1 | 30/11/2026 | Étape 17 terminée : migration 003 appliquée à `ellene_masri_heat` (3 versions, ENUM élargis, 7 posts / 8 commentaires préservés) ; recette API/BO des droits Admin/Artiste, promotion QA→Admin, CSRF, filtres/pagination, masquage/restauration, motifs, audit et refus Premium/membre réussie. Rôles, statuts et contenus QA restaurés, 14 entrées d'audit conservées, sessions de recette révoquées. Build (pré-rendu `/` compris), lint (3 630 classes), TypeScript, 2 tests et PHP lint (53 fichiers) réussis ; Vite 5188 et API 8189 laissés intacts. Prochaine action : étape 18, action 1/3. |
 | 4.2 | 30/11/2026 | Étape 18 terminée : BO et API événements/sondages livrés ; dates ISO à millisecondes acceptées ; permissions/CSRF, RSVP, votes, fermeture, retrait, affichage et audits recettés. Événement QA annulé avec RSVP conservé ; sondage QA supprimé ; sessions de recette révoquées. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis ; services locaux inchangés. Prochaine action : étape 19, action 1/4. |
 | 4.3 | 30/11/2026 | Étape 19 terminée : API et BO de gestion catalogue/commandes, filtres et archivage réversible ; migration additive 004 sépare le paiement de la préparation et est appliquée après sauvegarde. Recette des rôles Admin/Ellene, CSRF, validation, stock, catalogue public, checkout simulé et transitions logistiques conforme ; données préexistantes conservées, produit QA archivé et commande QA terminée gardée comme fixture, panier/sessions QA nettoyés. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis ; services locaux inchangés. Prochaine action : étape 20, action 1/4. |
+| 4.4 | 30/11/2026 | Étape 20 terminée : API/BO des tarifs Premium, nouvelle migration additive 005 appliquée après sauvegarde locale, prix/devise figés à la souscription et affichés depuis les snapshots ; changement de plan réservé aux nouvelles souscriptions, sans renouvellement automatique en v1. Recette complète conforme : autorisations Admin/Ellene, CSRF, validations, masquage et refus des plans inactifs, prix actif préservé et nouveau prix snapshoté. Tarifs de plans restaurés ; souscription/achat/paiement QA conservés comme fixtures, rôle QA remis à member. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. API, Vite et MariaDB laissés actifs. Prochaine action PA : étape 13, action 6/10, uniquement après GO explicite ; arrêt demandé avant toute mise en production OVH. Étape locale 21 reportée. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
