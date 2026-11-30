@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "dev:bg": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-background.ps1",
+    "api:dev:bg": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/api-background.ps1",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
