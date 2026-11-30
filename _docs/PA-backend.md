@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 2.9 |
+| Version du PA | 3.9 |
 | Date | 30/11/2026 |
 | Branche de travail | `codex/bo-gestion` (branche dédiée à la gestion BO) |
 | Périmètre de ce lot | Backend API v1, raccordement du front, BO de gestion et préparation de déploiement |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 30/11/2026 :** à la demande de l'utilisateur, les étapes 14 à 19 et leurs 16 actions ont été ajoutées après le plan initial afin de compléter les fonctions du BO avant la mise en production. Étapes 0 à 12 terminées ; les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 14 à 19. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles statiques passent (lint, build, TypeScript, tests, PHP lint et `git diff --check`), sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées dans la base locale jusqu'à la fin de sa recette. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
+**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étapes 0 à 12 et 14 à 16 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 17 à 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels (lint, TypeScript, tests, PHP lint et `git diff --check`) passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées dans la base locale jusqu'à la fin de sa recette. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -41,17 +41,19 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 10 — Boutique et abonnements | **FAIT** | Catalogue, panier, checkout idempotent, commandes, abonnements, rôle Premium et historique ; recette §9.12 validée. |
 | 11 — Administration | **FAIT** | Membres protégés, modération, invitations, statistiques, agrégat `/home` et audit ; recette §9.13 validée. |
 | 12 — Bascule du front | **FAIT** | Écrans raccordés à l'API ; recette navigateur locale et persistance multi-session validées. Fixtures de recette conservées pour le BO. |
-| 13 — Durcissement et production | **EN ATTENTE** | Actions locales 1 à 5 terminées. Actions OVH 6 à 10 reportées jusqu'à la fin des étapes 14 à 19 et à un go dédié. |
-| 14 — Membres, rôles et badges | **À FAIRE** | Matrice de permissions clarifiée, attribution de rôles/badges disponible dans le BO et contrôles API recettés. |
-| 15 — Invitations | **À FAIRE** | Consultation, création et révocation des invitations depuis le BO ; API existante réutilisée. |
-| 16 — Audit et statistiques BO | **À FAIRE** | Vues d'audit et de statistiques intégrées au BO avec permissions et filtres vérifiés. |
-| 17 — Gestion des événements et sondages | **À FAIRE** | Modification et retrait possibles depuis le BO ; API et compteurs recettés. |
-| 18 — Catalogue produits BO | **À FAIRE** | API d'administration et interface de création, modification et archivage des produits. |
-| 19 — Tarifs Premium BO | **À FAIRE** | Modification sécurisée des tarifs, affichage synchronisé et règles d'effet sur les abonnements vérifiées. |
+| 13 — Durcissement et production | **EN ATTENTE** | Actions locales 1 à 5 terminées. Actions OVH 6 à 10 reportées jusqu'à la fin des étapes 14 à 20 et à un go dédié. |
+| 14 — Membres, rôles et badges | **FAIT (4/4)** | Droits serveur et contrôles BO par niveau validés ; 29 contrôles API, UI et statiques conformes, données métier inchangées. |
+| 15 — Invitations | **FAIT (1/1)** | Création par formulaire réel, code et expiration testés, révocation, pagination et permissions validés ; deux invitations QA révoquées et auditées, seeds préservés. |
+| 16 — Audit et statistiques BO | **FAIT (2/2)** | Audit filtrable/paginé sans payload ni IP ; statistiques et reprise après erreur réseau/changement de langue validées, contrôles statiques réussis. |
+| 17 — Modération des posts et commentaires | **À FAIRE** | Modération globale, masquage/restauration et historique d'actions pour Admin et Artiste. |
+| 18 — Gestion des événements et sondages | **À FAIRE** | Modification et retrait possibles depuis le BO ; API et compteurs recettés. |
+| 19 — Boutique : catalogue et commandes | **À FAIRE** | Gestion du catalogue, stock et suivi des commandes sans opérations de paiement non intégrées. |
+| 20 — Tarifs Premium BO | **À FAIRE** | Modification sécurisée des tarifs, affichage synchronisé et règles d'effet sur les abonnements vérifiées. |
+| 21 — Stabilisation du démarrage local (ajout après le plan initial) | **REPORTÉE** | Lanceur API idempotent ajouté ; recette locale différée car MySQL et l'API fonctionnent actuellement. Ne démarre pas MySQL et ne touche pas à Vite. |
 
 ### Prochaine action
 
-**Étape 14 — action 1/3 :** formaliser la matrice de permissions pour l'attribution des rôles et badges. La branche `codex/bo-gestion` est créée et poussée ; le paquet statique local de recette est prêt sous `_build/ovh-package/`. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 14 à 19, puis nécessiteront les paramètres d'hébergement et un go dédié.
+**Étape 17 — action 1/4 :** définir la politique de modération avant de concevoir les écrans et opérations : états visible/masqué/restauré/retiré, motif, historique, pouvoirs Admin/Artiste et comportement des commentaires dans leurs modules. Favoriser les actions réversibles ; ne pas prévoir de suppression définitive dans le parcours BO courant. L'étape locale 21 reste reportée et pourra être recettée avant OVH. La branche `codex/bo-gestion` est créée et poussée ; le paquet statique local de recette est prêt sous `_build/ovh-package/`. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 17 à 20, puis nécessiteront les paramètres d'hébergement et un go dédié.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -170,11 +172,16 @@ dossier du projet ; ne touche jamais aux bases existantes. Ne tue ni ne relance 
 5188 : respecte la procédure d'AGENTS.md. La preview locale est consultable en lecture seule.
 Le site entier doit être fonctionnel et la recette terminée avant toute mise en production.
 Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord si l'état réel a changé.
-Important : les étapes 14 à 19 (16 actions) ont été ajoutées à la demande de l'utilisateur après
-le plan initial, pour compléter dans le BO les fonctions de gestion des rôles/badges, invitations,
-audit/statistiques, événements/sondages, catalogue et tarifs Premium. Elles doivent être réalisées
-avant de reprendre les actions OVH 6 à 10 de l'étape 13. La prochaine action reste l'étape 14,
-action 1/3 ; ne supprime ni ne requalifie ces étapes comme faisant partie du plan initial.
+À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) ont été ajoutées après le plan
+initial : membres et matrice des droits, invitations, audit/statistiques, modération globale des
+posts/commentaires, événements/sondages, catalogue/commandes boutique et tarifs Premium. Le périmètre
+révisé doit être présenté à l'utilisateur et validé avant tout code BO. Elles doivent être achevées
+avant les actions OVH 6 à 10 de l'étape 13. L'étape locale 21, action 1/1, a été ajoutée après
+l'incident MySQL/API du 30/11/2026 : démarrer MySQL dans XAMPP, puis `npm run api:dev:bg` vérifie PDO
+et l'API et ne démarre celle-ci que si elle manque. Cette tâche annexe est reportée car les services
+fonctionnent ; elle ne bloque pas le BO et pourra être recettée ultérieurement. Elle ne prévient pas
+une nouvelle corruption MariaDB ; effectuer un arrêt propre de MySQL et conserver des sauvegardes.
+Reprendre à l'étape 14, action 1/4, après validation par l'utilisateur de la matrice proposée.
 ```
 
 ### Journal de progression
@@ -1083,8 +1090,10 @@ Format d'un bloc dans le payload :
 | `GET` | `/admin/moderation/posts` | `?status=pending` | `200` liste de posts à modérer. |
 | `POST` | `/admin/posts/{id}/moderate` | `{action:"approve"\|"remove", reason?}` | `200 Post` ; journalisé dans `audit_log`. |
 | `GET` | `/admin/stats` | — | `200` compteurs (membres par rôle, posts 7 j, inscriptions Papyrus, revenus simulés). |
-| `POST` | `/admin/invitations` | `{code?, maxUses?, expiresAt?}` | `201` invitation (code généré si absent). |
-| `GET` | `/admin/audit` | `?page=` | `200` entrées `audit_log`. |
+| `POST` | `/admin/invitations` | `{code?, maxUses?, expiresAt?}` | `201` invitation (code généré si absent ; date ISO-8601, fractions de seconde acceptées). |
+| `GET` | `/admin/invitations` | `?page=&per_page=` | `200` invitations avec `meta.page`, `perPage`, `total` et `totalPages`. |
+| `DELETE` | `/admin/invitations/{id}` | — | `204` révocation auditée ; `404 invitation_not_found`. |
+| `GET` | `/admin/audit` | `?page=&per_page=&actor=&action=&target_type=&from=&to=` (dates UTC `YYYY-MM-DD`) | `200` entrées `{actorId, action, targetType, targetId, createdAt}` filtrées, avec pagination/compte total. Le payload brut et l'adresse IP ne sont pas exposés dans ce DTO BO. |
 | `GET` | `/stats` | — | `200 {members, postsThisWeek, countries, nextLiveAt}`. |
 | `GET` | `/home` | — | `200 {stats, posts[3], announcements[2], events[3], gallery[4], premium[3]}` (agrégat d'accueil, `Cache-Control: private, max-age=30`). Les entrées `premium` ne contiennent que `id`, `title` et `cover` pour un compte non Premium (aperçu flouté côté front). |
 | `GET` | `/health` | — | `200 {status:"ok", version:"v1", time}` (aucune donnée sensible). |
@@ -2052,7 +2061,7 @@ sauvegarde/restauration, endpoints `GET /me/export` et `DELETE /me`.
    `www/api/index.php` fait `require __DIR__ . '/../../../masri-heat/backend/bootstrap.php';`
    (chemin à ajuster selon le compte OVH) puis délègue au front controller.
 
-6. **REPORTÉE — action 6/10.** Après les étapes BO 14 à 19 et sur go dédié : créer la base et l'utilisateur MySQL dédié sur OVH, importer `001` puis `002`, puis exécuter
+6. **REPORTÉE — action 6/10.** Après les étapes BO 14 à 20 et sur go dédié : créer la base et l'utilisateur MySQL dédié sur OVH, importer `001` puis `002`, puis exécuter
    `seed-demo.php` **uniquement sur l'environnement de recette**.
 7. **REPORTÉE — action 7/10.** Programmer `php backend/bin/cron-maintenance.php` toutes les heures (cron OVH) — chemin de repli
    tant que `cron.php` est bloqué par Avast : expiration des abonnements, purge notifications/tentatives/médias orphelins.
@@ -2070,35 +2079,70 @@ sauvegarde/restauration, endpoints `GET /me/export` et `DELETE /me`.
 - Sauvegarde restaurée avec succès sur une base jetable.
 - `404`/`401`/`403` conformes ; aucun endpoint de démo accessible sans session.
 
-## 9.16 Étapes 14 à 19 — compléter le BO avant OVH
+## 9.16 Étapes 14 à 20 — compléter le BO avant OVH
 
-**Dépendance d'ordre :** les actions OVH 6 à 10 de l'étape 13 restent reportées tant que les six étapes
-BO ci-dessous ne sont pas terminées. Conserver les fixtures QA locales pendant toute leur recette ;
-ne pas lancer d'opération sur OVH sans les paramètres requis et un go dédié.
+**Ajout à la demande de l'utilisateur après le plan initial :** ces sept étapes contiennent maintenant 22 actions.
+Elles couvrent l'accès selon le rang, la modération de l'ensemble du contenu, la boutique et les fonctions
+déjà planifiées. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à leur achèvement et un go dédié.
+Conserver les fixtures QA locales pendant leur recette.
 
-### Étape 14 — Membres, rôles et badges (3 actions)
+### Étape 14 — Membres, rôles, badges et droits (4 actions)
 
-1. **À FAIRE — action 1/3.** Figer la matrice des pouvoirs d'administration : qui peut suspendre/réactiver/retirer
-   un membre, attribuer `member`/`premium`/`admin`, gérer les badges et modifier Ellene/son propre compte.
-   Décider explicitement qui peut attribuer le rôle `admin` ; le compte Ellene et l'auto-modification restent protégés.
-2. **À FAIRE — action 2/3.** Appliquer la matrice dans `AdminController::updateMember` et auditer les changements.
-   L'API de rôle/badges existe déjà ; la recette doit couvrir les autorisations et l'effet des abonnements Premium.
-3. **À FAIRE — action 3/3.** Ajouter au BO les contrôles d'attribution des rôles et badges, avec états de chargement
-   et erreurs ; vérifier persistance, affichage et refus d'accès côté API.
+1. **FAIT — action 1/4.** Matrice des droits figée :
+   `admin` (Tys8n) a l'administration complète ; `ellene` (Ellene) gère le contenu éditorial et la modération des
+   posts/commentaires, les invitations, événements/sondages, la boutique, la consultation des statistiques/audits métier et les accès de base
+   (statut/badges des membres non-staff). Seul `admin` peut
+   attribuer ou retirer le rôle `admin` et gérer les comptes staff. Aucun ne peut modifier son propre rôle/statut ;
+   le compte Ellene est protégé. `premium` et `member` n'ont aucun accès BO. Le rôle `premium` découle d'un
+   abonnement actif, sans attribution manuelle dans l'écran des membres ; Premium n'accorde aucun pouvoir de gestion.
+2. **FAIT — action 2/4.** Matrice appliquée côté API : seuls les admins modifient les rôles et comptes staff ;
+   les comptes Ellene et le compte de l'acteur sont protégés ; le rôle Premium est refusé en attribution manuelle
+   et une souscription active bloque sa rétrogradation. Les changements de rôle/statut/badges restent audités.
+   La route `GET /admin/badges` fournit le catalogue issu de la base.
+3. **FAIT — action 3/4.** Le BO propose l'édition du rôle (Admin seulement), des badges et du statut ; Ellene
+   ne voit que ses pouvoirs autorisés, les comptes staff et le compte courant n'ont pas de contrôles éditables.
+   Les statuts suspendu/retiré sont distingués et réactivables ; erreurs traduites EN/FR.
+4. **FAIT — action 4/4.** Recette complète API/UI : 29 contrôles API réussis pour anonyme, `admin`, `ellene`,
+   `premium` et `member` ; écran vérifié par navigateur pour les quatre rôles authentifiés. Auto-modification,
+   protection Ellene, refus de gestion staff par l'Artiste, refus d'attribution manuelle Premium, blocage de
+   rétrogradation d'une abonnée et CSRF vérifiés. Build, lint, TypeScript, 2 tests, PHP lint et `git diff --check`
+   réussis. Onze sessions de recette ont été déconnectées ; les données membres/rôles/badges/abonnements/contenus
+   et l'audit sont restés inchangés. API `8189` PID 29844 et Vite `5188` PID 16808 sont restés actifs et intacts.
 
 ### Étape 15 — Invitations (1 action)
 
-1. **À FAIRE — action 1/1.** Ajouter au BO une liste paginée d'invitations, création et révocation, avec expiration,
-   usages restants et statut. Réutiliser les routes existantes ; recette des rôles, CSRF et mise à jour immédiate.
+1. **FAIT — action 1/1.** BO de consultation/création/révocation et route API paginée livrés. Recette finale via
+   formulaire réel : code personnalisé `QA15-FNL2`, 2 usages, date envoyée avec millisecondes acceptée, affichage
+   actif puis révocation confirmée. Permissions Admin/Artiste, refus Premium/membre, CSRF, pagination API et
+   affichage UI vérifiés ; seeds inchangés. Les fixtures QA `QA15-XXXX` (id 5) et `QA15-FNL2` (id 6) sont
+   révoquées et conservées avec leurs deux entrées d'audit chacune.
 
 ### Étape 16 — Audit et statistiques (2 actions)
 
-1. **À FAIRE — action 1/2.** Ajouter un écran d'audit (acteur, action, cible, date, filtres/pagination) alimenté par
-   `GET /admin/audit` ; ne jamais afficher ni journaliser de secrets.
-2. **À FAIRE — action 2/2.** Ajouter un tableau de statistiques alimenté par `GET /admin/stats`, avec état vide,
-   erreurs et permissions testées pour `admin`, `ellene` et les autres rôles.
+1. **FAIT — action 1/2.** Onglet Audit, filtres acteur/action/type de cible/plage UTC, pagination, états vide/erreur
+   et permissions validés en UI/API (30 contrôles de l'étape). Réponse sans payload brut ni adresse IP.
+2. **FAIT — action 2/2.** Statistiques lues sur `/admin/stats`, chargement/erreur/vide validés. Défaut de reprise
+   après panne réseau corrigé : bouton « Réessayer », remise à zéro de l'erreur au chargement et nouvel appel au
+   changement de langue. Re-recette réussie sans rechargement de `/admin` : après clic sur Réessayer et après
+   changement de langue, les cartes `7`, `10`, `1`, `12,00 $US` réapparaissent. Build, lint (3 514 classes),
+   TypeScript, 2 tests et `git diff --check` réussis ; données métier inchangées.
 
-### Étape 17 — Gestion des événements et sondages (3 actions)
+### Étape 17 — Modération des posts et commentaires (4 actions)
+
+1. **À FAIRE — action 1/4.** Définir la politique de modération : contenu visible/masqué/restauré/retiré, motif,
+   historique et pouvoirs distincts selon la matrice de l'étape 14. Favoriser masquage/restauration réversibles ;
+   ne pas purger définitivement le contenu dans le parcours BO normal.
+2. **À FAIRE — action 2/4.** Compléter l'API et le BO de modération des posts du mur : liste globale filtrable,
+   aperçu du post et de son auteur, masquer/restaurer/retirer, motif et entrée d'audit. L'API existante couvre déjà
+   une liste et des actions `approve`/`remove`, mais pas encore nécessairement ces états réversibles.
+3. **À FAIRE — action 3/4.** Créer une vue globale paginée de tous les commentaires existants sur le site, filtrable
+   par auteur, module/contenu, période et état ; agréger les familles de commentaires utilisées par le mur, Papyrus
+   et les autres modules actifs, sans omission silencieuse. Ajouter masquer/restaurer/retirer avec motif, traçabilité
+   et lien vers le contexte du contenu.
+4. **À FAIRE — action 4/4.** Recetter les droits `admin`/`ellene`, CSRF, filtres, pagination, restauration, audit,
+   affichage front et refus des appels directs par `premium`/`member` ; confirmer l'absence de suppression irréversible.
+
+### Étape 18 — Gestion des événements et sondages (3 actions)
 
 1. **À FAIRE — action 1/3.** Compléter le BO événements : modifier les événements via `PATCH`, ajouter côté API et
    interface une annulation/archivage sécurisée (la route de retrait n'existe pas encore).
@@ -2107,16 +2151,20 @@ ne pas lancer d'opération sur OVH sans les paramètres requis et un go dédié.
 3. **À FAIRE — action 3/3.** Recetter permissions, CSRF, compteurs RSVP/votes, persistance et affichage côté front ;
    vérifier qu'un rôle non autorisé ne peut pas appeler directement les routes.
 
-### Étape 18 — Catalogue produits (3 actions)
+### Étape 19 — Boutique : catalogue et commandes (4 actions)
 
-1. **À FAIRE — action 1/3.** Ajouter des routes d'administration protégées pour créer, modifier et archiver les
+1. **À FAIRE — action 1/4.** Définir le périmètre de gestion boutique : catalogue, prix, stock, produits physiques/
+   numériques, consultation des commandes et progression de traitement ; préciser les actions réservées à `admin`
+   ou permises à `ellene`.
+2. **À FAIRE — action 2/4.** Ajouter des routes d'administration protégées pour créer, modifier et archiver les
    produits, avec validation serveur des prix, devise, catégorie, stock, format numérique et média.
-2. **À FAIRE — action 2/3.** Ajouter au BO la liste, les filtres et les formulaires produit ; permettre le choix du
-   média existant et distinguer produits physiques et numériques.
-3. **À FAIRE — action 3/3.** Recetter droits, erreurs de validation, stock, archivage, catalogue public, panier et
-   checkout simulé ; conserver l'historique des commandes.
+3. **À FAIRE — action 3/4.** Construire les vues BO du catalogue et des commandes : filtres, détails, stock,
+   archives et mise à jour des seuls états de traitement autorisés ; conserver les instantanés historiques.
+4. **À FAIRE — action 4/4.** Recetter la matrice des rôles, les erreurs de validation, stock, archivage, parcours
+   catalogue/panier/checkout simulé et suivi des commandes. Aucun paiement, remboursement ou mouvement financier
+   réel n'est ajouté sans prestataire de paiement et décision dédiés.
 
-### Étape 19 — Tarifs Premium (4 actions)
+### Étape 20 — Tarifs Premium (4 actions)
 
 1. **À FAIRE — action 1/4.** Figer la règle de changement de prix (nouveaux abonnements ou renouvellements), sans
    réécrire les paiements/achats historiques ni modifier les abonnements actifs implicitement.
@@ -2127,8 +2175,24 @@ ne pas lancer d'opération sur OVH sans les paramètres requis et un go dédié.
 4. **À FAIRE — action 4/4.** Recetter les permissions, les montants invalides, `GET /plans`, l'affichage front et la
    souscription simulée ; vérifier l'absence d'effet rétroactif non prévu.
 
-**Sortie des étapes 14–19 :** interfaces BO présentes, routes autorisées côté serveur, recettes des rôles et des
+**Sortie des étapes 14–20 :** interfaces BO présentes, routes autorisées côté serveur, recettes des rôles et des
 parcours persistants passées ; fixtures QA conservées. À cette condition seulement, reprendre l'étape 13 action 6/10.
+
+### Étape 21 — Stabilisation du démarrage local (ajout après le plan initial, 1 action)
+
+1. **REPORTÉE — action 1/1.** Le code de `scripts/api-background.ps1` et la commande `npm run api:dev:bg` sont
+   ajoutés ; la recette sur le poste utilisateur reste à faire et pourra être reprise avant OVH. Le lanceur exige
+   une connexion PDO fonctionnelle
+   à `ellene_masri_heat`, refuse un port `8189` occupé par un processus
+   inattendu, réutilise l'API PHP attendue si elle est déjà saine, sinon lance une unique instance détachée,
+   attend `/api/v1/health` et revérifie PDO. Il ne démarre ni n'arrête MySQL, ne touche pas à Vite `5188`
+   et ne termine aucun processus. Journaux locaux ignorés par Git : `.api-server.out.log` et
+   `.api-server.err.log`. Démarrer d'abord MySQL dans XAMPP, puis exécuter `npm run api:dev:bg`.
+
+**Limite :** cette étape évite le refus de connexion causé par une API PHP oubliée après le démarrage de MySQL.
+Elle ne prévient pas une corruption des fichiers MariaDB. La corruption de `mysql.db` constatée le
+30/11/2026 a été réparée après sauvegarde froide dans `D:\bak-mysql-data-20261130-1644` ; sa cause
+récurrente reste à établir. Arrêter MySQL proprement depuis XAMPP avant d'éteindre Windows.
 
 ---
 
@@ -2145,13 +2209,15 @@ parcours persistants passées ; fixtures QA conservées. À cette condition seul
 | Front de dev | `http://127.0.0.1:5188` | Serveur de l'utilisateur : **ne jamais le tuer ni le relancer**. |
 | Apache XAMPP | port `80` | Non utilisé par l'API en dev. |
 
-**Démarrer l'API (une seule instance, détachée) :**
+**Démarrer ou vérifier l'API (après le démarrage de MySQL dans XAMPP) :**
 
 ```powershell
-Start-Process -FilePath 'C:\xampp\php\php.exe' `
-  -ArgumentList '-S','127.0.0.1:8189','-t','backend/public','backend/public/router.php' `
-  -WindowStyle Hidden
+npm run api:dev:bg
 ```
+
+Le lanceur refuse de démarrer si la base `ellene_masri_heat` n'est pas joignable ; il contrôle aussi le
+processus déjà présent sur `8189` pour éviter un doublon. Il ne démarre pas MySQL : lancer celui-ci dans
+XAMPP d'abord. Pour Vite, conserver `npm run dev:bg` conformément à `AGENTS.md`.
 
 **Arrêter l'API :**
 
@@ -2323,7 +2389,7 @@ foreach ($c in $checks) {
 | Lot C — Commerce | 10 → 11 | 3 j |
 | Lot D — Bascule front | 12 | 5 j |
 | Lot E — Mise en ligne | 13 | 1,5 j |
-| Lot F — Compléments BO | 14 → 19 | À estimer |
+| Lot F — Compléments BO | 14 → 20 (22 actions) | À estimer |
 | **Total** | | **≈ 19,5 – 20 j + Lot F à estimer** |
 
 Charge estimée pour un développeur à temps plein, hors allers-retours de validation éditoriale
@@ -2389,6 +2455,16 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 2.7 | 30/11/2026 | Étape 13, action 5 préparée : builder du paquet privé/public ajouté, build SPA nécessaire au front statique configuré. Le build client compile, mais le pré-rendu local échoue (`EACCES`/HTTP 500) et aucun paquet n'est généré ; reprise par Cline requise. Actions 6–10 en attente de l'accès et des paramètres OVH ainsi que d'une base jetable pour le test de restauration. |
 | 2.8 | 30/11/2026 | Branche dédiée renommée `codex/bo-gestion`, créée depuis `codex/bo` pour conserver les commits de travail BO ; `main` alignée sur `dev` en fast-forward. Ajout des étapes 14–19 (16 actions) pour compléter le BO avant reprise des actions OVH 6–10 de l'étape 13. Prochaine action : étape 14, action 1/3. |
 | 2.9 | 30/11/2026 | Suivi et prompt de reprise précisent que les étapes 14–19 (16 actions) ont été ajoutées à la demande de l'utilisateur après le plan initial, afin de compléter le BO avant la reprise des actions OVH de l'étape 13. |
+| 3.0 | 30/11/2026 | Après la corruption Aria de `mysql.db` et l'API arrêtée sur `8189`, ajout d'une étape locale à la demande de l'utilisateur : lanceur API idempotent, contrôle PDO réel, détection d'un port occupé et vérification de `/health`. Rappel du démarrage XAMPP préalable et de la limite : la cause racine de la corruption MariaDB reste inconnue. |
+| 3.1 | 30/11/2026 | À la demande de l'utilisateur, extension du plan BO : 22 actions sur les étapes 14–20, avec matrice Admin/Artiste par rang, modération globale des posts/commentaires et gestion des commandes boutique. L'étape de stabilisation locale est renumérotée 21 ; le nouveau périmètre doit être validé avant tout code. |
+| 3.2 | 30/11/2026 | Reprise priorisée à l'étape 14, action 1/4. L'étape 21 de stabilisation locale est reportée : MySQL et l'API fonctionnent et cette vérification ne bloque pas le BO. |
+| 3.3 | 30/11/2026 | Étape 14 : matrice appliquée à l'API et à l'interface ; recette finale laissée en attente d'exécution locale par Cline. |
+| 3.4 | 30/11/2026 | Étape 14 terminée : matrice des rôles, contrôles API/BO et recette des quatre rôles validés ; prochaine action étape 15, action 1/1. |
+| 3.5 | 30/11/2026 | Étape 15 implémentée : liste paginée, création et révocation des invitations au BO ; recette HTTP/UI locale à effectuer avant de marquer l'action 1/1 terminée. |
+| 3.6 | 30/11/2026 | Correctifs après recette étape 15 : ajout d'un champ de code facultatif et acceptation des fractions de seconde ISO ; re-recette UI/API requise avant clôture. |
+| 3.7 | 30/11/2026 | Étape 15 terminée après recette UI/API ; étape 16 implémentée : audit filtrable/paginé sans exposition du payload/IP et tableau de statistiques, recette des rôles encore à faire. |
+| 3.8 | 30/11/2026 | Après recette étape 16, correction de la reprise du panneau Statistiques après erreur réseau ; bouton Réessayer ajouté, re-recette ciblée et build attendus. |
+| 3.9 | 30/11/2026 | Étape 16 terminée : re-recette Statistiques confirme la reprise après clic sur Réessayer et changement de langue sans rechargement ; API, droits, filtres et contrôles statiques validés. Prochaine action : étape 17, action 1/4. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
