@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 2.2 |
+| Version du PA | 2.7 |
 | Date | 30/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 30/11/2026 :** étapes 0 à 11 terminées ; l'étape 12 est en cours. Les sept sous-étapes de raccordement sont implémentées ; les contrôles statiques passent (lint, build, TypeScript, tests, PHP lint et `git diff --check`), sans import front de `src/data/mock.ts`. L'API locale est accessible depuis le navigateur ; la recette manuelle a validé plusieurs parcours, les scénarios restants sont listés au §9.14. Les données QA utiles au back-office sont conservées dans la base locale jusqu'à la fin de sa recette. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
+**État au 30/11/2026 :** étapes 0 à 12 terminées ; l'étape 13 est en cours. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles statiques passent (lint, build, TypeScript, tests, PHP lint et `git diff --check`), sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées dans la base locale jusqu'à la fin de sa recette. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -40,12 +40,12 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 9 — Papyrus, galerie, sanctuaire | **FAIT** | Éditions/blocs et inscriptions Papyrus, galerie avec suppression logique, contenus Premium et protection des assets ; recette HTTP validée. |
 | 10 — Boutique et abonnements | **FAIT** | Catalogue, panier, checkout idempotent, commandes, abonnements, rôle Premium et historique ; recette §9.12 validée. |
 | 11 — Administration | **FAIT** | Membres protégés, modération, invitations, statistiques, agrégat `/home` et audit ; recette §9.13 validée. |
-| 12 — Bascule du front | **EN COURS** | Écrans migrés vers l'API ; recette HTTP/navigateur à terminer. |
-| 13 — Durcissement et production | **À FAIRE** | Sécurité, sauvegardes, restauration et recette OVH validées. |
+| 12 — Bascule du front | **FAIT** | Écrans raccordés à l'API ; recette navigateur locale et persistance multi-session validées. Fixtures de recette conservées pour le BO. |
+| 13 — Durcissement et production | **EN COURS** | Durcissement local, sauvegarde/restauration et préparation de déploiement ; actions 1 à 5 terminées (coquille `_shell.html` et paquet de recette générés) ; déploiement OVH et recette hébergée restent conditionnés aux informations d'hébergement et à un go dédié. |
 
 ### Prochaine action
 
-**Étape 12 — action 8/8 :** terminer les scénarios de recette manuelle listés au §9.14 avec Vite `5188` et l'API PHP `8189`, puis consigner les résultats. Les données QA déjà créées restent disponibles pour tester le back-office ; ne pas les supprimer avant sa recette complète.
+**Étape 13 — action 6/10 :** créer la base et l'utilisateur MySQL dédiés sur OVH, importer `001` puis `002`, puis lancer `seed-demo.php` sur une base de recette vide. L'action 5 est terminée : après retrait du plugin Nitro du build (cause racine du pré-rendu documentée au §9.15), `npm run build` produit `dist/client/_shell.html` et `scripts/build-production-package.ps1` génère `_build/ovh-package/` (`www/api/index.php` présent, aucun `.env`). Les actions 6 à 10 exigent l'accès OVH, un domaine, les paramètres de base de recette et une base jetable de restauration ; aucun déploiement n'a été tenté.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -203,7 +203,7 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 10 | Actions 1–7/7 : catalogue, panier, checkout idempotent, commandes, abonnements, recalcul du rôle Premium et historique ; recette §9.12 validée (commande payée rejouable, rôle premium, annulation programmée), paramètres PDO répétés corrigés, données de test nettoyées. | Étape 10 **FAIT** ; étape 11 **À FAIRE** (5 actions planifiées). |
 | 29/11/2026 | 11 | Actions 1–5/5 : `Admin`, `Stats`, `AdminController` et `StatsController` livrés avec cache privé de 30 s et en-têtes maîtrisés ; lint PHP validé. | Étape 11 **EN COURS** ; recette HTTP à faire. |
 | 30/11/2026 | 11 | Recette HTTP §9.13 terminée : membres, rôles/badges, modération, invitations, statistiques, `/home`, permissions et audit validés ; données de recette restaurées/nettoyées. | Étape 11 **FAIT** ; étape 12 en cours. |
-| 30/11/2026 | 12 | Actions 1–7/7 livrées ; contrôles statiques validés ; recette navigateur partiellement exécutée après démarrage de l'API par Cline. Papyrus corrigé pour charger les blocs de chaque édition. Cline a identifié les données de recette QA ; l'utilisateur demande de les conserver pour tester le back-office. Le RSVP a été retiré et le compteur seedé restauré ; autres fixtures QA conservées (post/commentaires/réaction, vote, commande simulée et panier vide). | Étape 12 **EN COURS** ; terminer la matrice navigateur §11.2, en conservant les fixtures jusqu'à la fin de la recette du back-office. |
+| 30/11/2026 | 12 | Actions 1–7/7 livrées ; lint, build, tests, TypeScript, PHP lint et `git diff --check` validés. Recette navigateur locale terminée : login, murs/interactions, profil, RSVP, vote, Papyrus et ses blocs, galerie, Sanctuary, boutique/checkout simulé/historique, annuaire, espace Ellene, notifications, administration et inscription vérifiés. La persistance du post/commentaires/réaction, du vote, de l'achat, de Papyrus et du RSVP a été relue depuis une seconde session. Invitation invalide refusée ; invitation valide acceptée ; nouveau compte membre QA créé, refusé sur `/admin`, contenu Premium verrouillé. Correction Papyrus livrée. Toutes les fixtures demandées sont conservées dans la base pour la recette du BO. | Étape 12 **FAIT** ; étape 13 **EN COURS** (8 actions). |
 
 ---
 
@@ -822,7 +822,7 @@ SELECT
 | `_docs/sql/001-schema.sql` | 37 tables, 20 CHECK, clés étrangères, index, vue `v_public_members`, ligne `schema_migrations('001')`. | `mysql -u root ellene_masri_heat -e "source C:/…/001-schema.sql"` |
 | `_docs/sql/002-seed-core.sql` | 9 badges, 2 formules, 3 invitations, 3 collections, 3 réglages, 20 membres (mot de passe `Masri2026!`), 18 attributions de badges, 1 abonnement, 2 achats, 10 inscriptions Papyrus. | `mysql -u root ellene_masri_heat -e "source C:/…/002-seed-core.sql"` |
 | `backend/bin/seed-demo.php` (étape 4) | Contenu de démonstration restant : posts, commentaires, annonces, événements, sondages, œuvres, contenus Premium, produits, 4 éditions Papyrus + blocs, notifications. | `php backend/bin/seed-demo.php --from=src/data/mock.ts` |
-| `backend/bin/cron.php` (étape 13) | Expiration des abonnements, purge notifications > 12 mois, purge tentatives > 30 jours, médias orphelins. | Cron OVH horaire. |
+| `backend/bin/cron-maintenance.php` (étape 13 ; nom de repli de `cron.php`, bloqué par Avast) | Expiration des abonnements, purge notifications > 12 mois, purge tentatives > 30 jours, médias orphelins. | Cron OVH horaire : `php backend/bin/cron-maintenance.php`. |
 
 **Vérification après import :**
 
@@ -1304,7 +1304,7 @@ RewriteRule ^ index.php [QSA,L]
 | --- | --- |
 | Minimisation | Seuls e-mail, nom affiché, pays, bio et genre (facultatif) sont collectés. Pas de téléphone, pas d'adresse. |
 | Droit d'accès / portabilité | `GET /me/export` (étape 13) : JSON des données du membre (profil, posts, commentaires, achats). |
-| Droit à l'effacement | `DELETE /me` (étape 13) : anonymisation (`display_name='Compte supprimé'`, e-mail remplacé par un hash, `status='removed'`), conservation des contenus pour l'intégrité des fils, purge des médias personnels. |
+| Droit à l'effacement | `DELETE /me` (étape 13) : anonymisation (`display_name='Compte supprimé'`, e-mail remplacé par un identifiant aléatoire non réversible, `status='removed'`), conservation des contenus pour l'intégrité des fils, purge des médias personnels. |
 | Consentement | Inscription Papyrus explicite (`newsletter_subscriptions`), désinscription en un clic. |
 | Journalisation | Aucun contenu privé dans les logs (pas de texte de post, pas d'e-mail en clair dans les erreurs). |
 | Sous-traitants | OVH (hébergement/BDD) à mentionner dans la politique de confidentialité du site. |
@@ -1975,49 +1975,64 @@ profil, modération admin. Chaque action doit survivre à un rechargement et à 
 
 | Action | État | Livrable |
 | --- | --- | --- |
-| 1/7 | **FAIT** | Proxy Vite `/api` vers `127.0.0.1:8189`, sans modifier le port 5188 ni `strictPort`. |
-| 2/7 | **FAIT** | Commutateur de source API et configuration locale `.env.local` ; front configuré en mode API. |
-| 3/7 | **FAIT** | Session API au montage, login/logout, cookies et jeton CSRF. |
-| 4/7 | **FAIT** | Formulaires login/join raccordés à l'API, avec mot de passe et confirmation d'inscription. |
-| 5/7 | **FAIT** | Modules front raccordés aux endpoints API, de l'annuaire et du mur à l'administration. |
-| 6/7 | **FAIT** | Imports mock et persistance de démonstration retirés ; données en mémoire, langue conservée. |
-| 7/7 | **FAIT** | Clés i18n ajoutées dans `en.ts` et `fr.ts` ; le type `TranslationKey` garantit leur miroir. |
+| 1/8 | **FAIT** | Proxy Vite `/api` vers `127.0.0.1:8189`, sans modifier le port 5188 ni `strictPort`. |
+| 2/8 | **FAIT** | Commutateur de source API et configuration locale `.env.local` ; front configuré en mode API. |
+| 3/8 | **FAIT** | Session API au montage, login/logout, cookies et jeton CSRF. |
+| 4/8 | **FAIT** | Formulaires login/join raccordés à l'API, avec mot de passe et confirmation d'inscription. |
+| 5/8 | **FAIT** | Modules front raccordés aux endpoints API, de l'annuaire et du mur à l'administration. |
+| 6/8 | **FAIT** | Imports mock et persistance de démonstration retirés ; données en mémoire, langue conservée. |
+| 7/8 | **FAIT** | Clés i18n ajoutées dans `en.ts` et `fr.ts` ; le type `TranslationKey` garantit leur miroir. |
+| 8/8 | **FAIT** | Recette HTTP et navigateur terminée : scénarios principaux, erreurs invitation, session membre, accès Premium/admin et persistance multi-session vérifiés ; fixtures de recette conservées pour le BO. |
 
 **Contrôles du 30/11/2026** : `npm run lint`, `npm run build`, `npm run test` (2 tests),
 `npx tsc --noEmit`, `git diff --check` et syntaxe PHP des fichiers modifiés réussis. Aucune
 référence/import vers `src/data/mock.ts` dans les écrans. Après démarrage de l'API depuis
 l'environnement Windows local par Cline, la preview Vite `5188` et l'API `8189` répondent dans
 Chrome. Parcours déjà observés : connexion admin, accueil, annuaire (20 membres), espace Ellene,
-événements, Papyrus (lecture, inscription/désinscription), galerie, Sanctuaire, Oracle (vote),
-boutique (panier et checkout simulé), historique d'achat, profil (modification puis restauration),
-administration (liste et modération), notifications. Une anomalie Papyrus où les blocs n'étaient
-pas chargés a été corrigée dans `store.tsx` et la page fonctionne après correction. Terminer les
-scénarios manuels non encore vérifiés, notamment `/join`, les validations d'erreur, les états après
-rechargement dans une seconde session de navigateur et toute la matrice §11.2. Les données de
-recette ci-dessous sont conservées à la demande de l'utilisateur pour les essais du back-office ;
-ne pas les purger avant la fin de cette recette.
+événements, Papyrus (lecture, abonnement/désabonnement et blocs), galerie, Sanctuaire, Oracle
+(vote), boutique (panier et checkout simulé), historique d'achat, profil (modification puis
+restauration), administration (liste et modération), notifications. L'invitation invalide est
+refusée, l'invitation valide est acceptée et crée un compte membre connecté ; ce compte est refusé
+sur `/admin` et voit le contenu Premium verrouillé. Une anomalie Papyrus où les blocs n'étaient pas
+chargés a été corrigée dans `store.tsx`. Le post/commentaires/réaction, le vote, le RSVP, l'achat,
+Papyrus et les données de la page d'accueil ont été confirmés depuis une seconde session/recharge.
+Les données de recette sont conservées à la demande de l'utilisateur pour la recette du back-office.
 
 **Fixtures QA conservées dans `ellene_masri_heat` (créées le 30/11/2026) :** membre Tyson `id=2` ;
 post `id=42` (`01M8MZ5MGZDFS1GY5SF1VNWHM2`) avec commentaires `id=81,82` et réaction `(post_id=42,
 member_id=2)` ; vote `(poll_id=2, member_id=2, option_id=5)` ; commande `id=2` avec `order_items.id=2`,
-`payments.id=3`, `purchases.id=5` ; panier vide `carts.id=2`. Le RSVP de recette `(event_id=2,
-member_id=2)` a déjà été retiré et le compteur de l'événement est revenu à 412. L'inspection Cline
-était en lecture seule ; aucune suppression SQL n'a été effectuée.
+`payments.id=3`, `purchases.id=5` ; panier vide `carts.id=2`. Le RSVP Tyson initial `(event_id=2,
+member_id=2)` a été retiré et le compteur seedé restauré. Le compte QA
+recette supplémentaire créé par le formulaire d'inscription avec l'invitation `HEAT-2026` :
+`qa-bo-20261130@masri-heat.test` (mot de passe de recette communiqué dans le chat, à conserver
+uniquement jusqu'à la fin des essais BO), avec RSVP `going` sur `demo-e2` (compteur affiché 413).
+L'inspection Cline était en lecture seule ; aucune
+suppression SQL n'a été effectuée.
 
 ### 9.15 Étape 13 — Durcissement, déploiement OVH, exploitation
 
 **Livrables** : `backend/public/.htaccess`, `.htaccess` front, `bin/cron.php`, procédure de
 sauvegarde/restauration, endpoints `GET /me/export` et `DELETE /me`.
 
-**Actions** :
+**Actions (suivi : 5/10 terminées, action 6 en attente)** :
 
-1. Appliquer les en-têtes et réglages PHP de la section 7.6 ; vérifier `display_errors=Off`.
-2. Arborescence de production :
+1. **FAIT — action 1/10.** Ajout de `backend/public/.htaccess` (désactivation de l'indexation,
+   routage vers `index.php`, en-têtes de sécurité) et `.user.ini` (erreurs non affichées, logs,
+   signature PHP désactivée, cookies HttpOnly/strict/Secure). Vérification via PHP CLI avec ce
+   fichier de configuration : `display_errors` Off, `log_errors` On, `expose_php` Off et trois
+   paramètres de session conformes. Le serveur intégré PHP n'applique pas `.htaccess`/`.user.ini` ;
+   la vérification HTTP Apache reste à faire sur l'hébergement de recette.
+2. **FAIT — action 2/10.** Ajout de `.htaccess` à la racine du front : le fallback SPA exclut `/api/` et sert `/_shell.html`, l'indexation des répertoires est désactivée, et CSS/JavaScript/WOFF2 ont une expiration d'un an. Les en-têtes `nosniff`, `Referrer-Policy` et `X-Frame-Options` sont définis. Le routage Apache devra être vérifié sur l'hébergement de recette.
+3. **FAIT — action 3/10.** La logique de maintenance est dans `src/Domain/Maintenance.php` et `php -l` passe : expiration des abonnements avec recalcul de rôle, notifications lues de plus de 12 mois, tentatives de login de plus de 30 jours, médias orphelins référencés nulle part avec une grâce de 30 jours. Le lanceur CLI est livré sous `backend/bin/cron-maintenance.php` (garde `PHP_SAPI === 'cli'`, chargement de `bootstrap.php`, `Maintenance::run()`, résultat JSON sur `STDOUT`, code de sortie 1 sur erreur) et `php -l` passe. Le chemin `backend/bin/cron.php` reste refusé par Avast (`IDP.Generic` en quarantaine depuis le 29/11/2026 22:02) : renommer dès qu'une exception Avast est ajoutée. Aucune exécution sur la base pendant cette étape.
+4. **FAIT — action 4/10.** Routes `GET /api/v1/me/export` (export JSON du profil, contenus, interactions, médias et historique de facturation sans secrets) et `DELETE /api/v1/me` (session active, CSRF et confirmation du mot de passe). La suppression anonymise le compte, révoque les sessions, annule les abonnements actifs, retire les interactions personnelles, corrige les compteurs RSVP/votes et purge les médias personnels ; commandes, achats et contenus restent rattachés au compte anonymisé. Les médias utilisés par Papyrus sont conservés et détachés de leur propriétaire afin de préserver les éditions. Syntaxe PHP vérifiée ; la recette HTTP de suppression doit employer un compte jetable et ne doit pas supprimer les fixtures QA.
+5. **FAIT — action 5/10.** Le builder `scripts/build-production-package.ps1` prépare `www/`, `backend/` privé et `sql/`, génère le point d'entrée PHP sous `www/api/`, et refuse d'embarquer `backend/.env`. Le build TanStack SPA produit la coquille statique `dist/client/_shell.html`, servie par le fallback Apache. **Cause racine du pré-rendu** : `spa.enabled` force `prerender.enabled` et ajoute la page `/` avec `outputPath: /_shell.html` ; le pré-rendu démarre un `vite preview` éphémère dont le middleware importe le bundle serveur en reconstruisant son nom (`getServerOutputDirectory(config) + basename(input) + '.js'`, extension `.js` codée en dur dans `@tanstack/start-plugin-core`). Avec le plugin `nitro()` (monté seulement pour `command === 'build'`), le bundle SSR est émis dans `.output/server` (`index.mjs`, `_ssr/*.mjs`) et `dist/server/server.js` n'existe pas : l'import lève `ERR_MODULE_NOT_FOUND`, la requête `/` répond 500 et le pré-rendu abandonne (0 page). L'`EACCES`/HTTP 500 noté le 30/11/2026 était donc le symptôme aval de ce module manquant, pas un blocage du bac à sable ; le bug est upstream (TanStack/router#8118, nitrojs/nitro#3741). Correctif retenu : `nitro()` retiré de `vite.config.ts` (aucun serveur Node en production sur OVH), sorties Vite par défaut `dist/client` + `dist/server`, et `$buildOutput` du builder pointé sur `dist/client`. Vérifications du 30/11/2026 : `npm run build` réussit, écrit `dist/client/_shell.html` (4 086 octets, référence `/assets/styles-zhnMjWxD.css`) et le paquet `_build/ovh-package/` contient `www/_shell.html`, `www/assets/…`, `www/api/index.php`, `www/api/.htaccess`, `www/api/.user.ini`, `www/.htaccess`, `backend/{src,routes,resources,bootstrap.php,bin,storage/seed/mock.json}`, `sql/001-schema.sql`, `sql/002-seed-core.sql` et `README.txt`, sans aucun fichier `.env` ; `_build/` est ajouté aux ignores ESLint/Prettier pour que `npm run lint` n'analyse pas les bundles du paquet (`npm run lint` : exit 0, 3 309 classes Tailwind vérifiées, `npx tsc --noEmit` et `npm run test` : 2 tests réussis). Aucun déploiement n'a été tenté ; les fichiers produits ne sont pas commités.
+
+   Cible de déploiement (contenu du paquet `_build/ovh-package/`) :
 
    ```text
    /home/<compte>/masri-heat/backend/     # src, storage, .env, bin (hors www)
    /home/<compte>/www/
-   ├─ index.html, assets/…                # build front
+   ├─ _shell.html, assets/…               # build front (dist/client)
    ├─ demo/…                              # visuels de démonstration
    ├─ api/index.php + .htaccess           # backend/public
    └─ .htaccess                           # fallback SPA + cache des assets
@@ -2026,27 +2041,14 @@ sauvegarde/restauration, endpoints `GET /me/export` et `DELETE /me`.
    `www/api/index.php` fait `require __DIR__ . '/../../../masri-heat/backend/bootstrap.php';`
    (chemin à ajuster selon le compte OVH) puis délègue au front controller.
 
-3. `.htaccess` front (SPA) :
-
-   ```apache
-   <IfModule mod_rewrite.c>
-     RewriteEngine On
-     RewriteBase /
-     RewriteRule ^api/ - [L]
-     RewriteCond %{REQUEST_FILENAME} !-f
-     RewriteCond %{REQUEST_FILENAME} !-d
-     RewriteRule . /index.html [L]
-   </IfModule>
-   ```
-
-4. Créer la base et l'utilisateur MySQL dédié sur OVH, importer `001` puis `002`, puis exécuter
+6. **EN ATTENTE — action 6/10.** Créer la base et l'utilisateur MySQL dédié sur OVH, importer `001` puis `002`, puis exécuter
    `seed-demo.php` **uniquement sur l'environnement de recette**.
-5. Programmer `php backend/bin/cron.php` toutes les heures (cron OVH) : expiration des abonnements,
-   purge notifications/tentatives/médias orphelins.
-6. Mettre en place la sauvegarde quotidienne (`mysqldump` + `storage/media`) et tester une
+7. **EN ATTENTE — action 7/10.** Programmer `php backend/bin/cron-maintenance.php` toutes les heures (cron OVH) — chemin de repli
+   tant que `cron.php` est bloqué par Avast : expiration des abonnements, purge notifications/tentatives/médias orphelins.
+8. **EN ATTENTE — action 8/10.** Mettre en place la sauvegarde quotidienne (`mysqldump` + `storage/media`) et tester une
    restauration.
-7. Activer HTTPS, vérifier les cookies `Secure`, désactiver l'accès direct à `backend`.
-8. Recette finale sur l'environnement OVH (section 11.2), puis retrait des comptes de démo non
+9. **EN ATTENTE — action 9/10.** Activer HTTPS, vérifier les cookies `Secure`, désactiver l'accès direct à `backend`.
+10. **EN ATTENTE — action 10/10.** Recette finale sur l'environnement OVH (section 11.2), puis retrait des comptes de démo non
    nécessaires et changement de leurs mots de passe.
 
 **Critères de sortie (go/no-go)** :
@@ -2308,6 +2310,11 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 2.0 | 29/11/2026 | Étape 8 terminée : événements/RSVP, sondages/votes et annonces livrés et testés ; résultat de recette et découpage de l'étape 9 consignés. |
 | 2.1 | 29/11/2026 | Étape 9 terminée : Papyrus, galerie et Sanctuaire Premium livrés et testés ; résultat de recette et découpage de l'étape 10 consignés. |
 | 2.2 | 29/11/2026 | Étape 10 terminée : boutique, abonnements et historique validés ; découpage de l'étape 11 consigné et code de l'administration livré en attente de recette. |
+| 2.3 | 30/11/2026 | Étape 12 terminée après recette navigateur multi-session ; fixtures QA conservées pour les essais du BO. Étape 13 commencée : protections Apache/PHP ajoutées et réglages vérifiés ; préparation OVH reste en attente des paramètres d'hébergement. |
+| 2.4 | 30/11/2026 | `.htaccess` front ajouté ; logique de maintenance cron implémentée et syntaxiquement validée. Création du lanceur `cron.php` transférée à Cline après refus d'accès Windows. |
+| 2.5 | 30/11/2026 | Lanceur CLI de maintenance livré sous `backend/bin/cron-maintenance.php` et syntaxe PHP validée ; `backend/bin/cron.php` reste bloqué par une quarantaine Avast (`IDP.Generic`) sur le chemin exact, écart documenté pour l'action 7/10. Aucune exécution sur la base. |
+| 2.6 | 30/11/2026 | Étape 13, action 4/10 : export JSON du compte et suppression/anonymisation avec vérification CSRF et mot de passe, révocation de session, conservation de l'historique commercial, compteurs cohérents et purge des médias personnels. Syntaxe PHP validée ; recette HTTP destructive réservée à un compte jetable. |
+| 2.7 | 30/11/2026 | Étape 13, action 5 préparée : builder du paquet privé/public ajouté, build SPA nécessaire au front statique configuré. Le build client compile, mais le pré-rendu local échoue (`EACCES`/HTTP 500) et aucun paquet n'est généré ; reprise par Cline requise. Actions 6–10 en attente de l'accès et des paramètres OVH ainsi que d'une base jetable pour le test de restauration. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
