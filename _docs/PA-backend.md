@@ -8,7 +8,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
 | Version du PA | 2.2 |
-| Date | 29/11/2026 |
+| Date | 30/11/2026 |
 | Branche de travail | `codex/bo` (branche dédiée au back-office) |
 | Périmètre de ce lot | Backend API v1 + base SQL + plan de raccordement du front |
 | Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql` |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 29/11/2026 :** étapes 0 à 10 terminées ; le backend inclut l'authentification, les médias privés, l'annuaire, les profils, le mur, les notifications, les événements, les sondages, les annonces, Papyrus, la galerie, le Sanctuaire Premium, la boutique, les abonnements et l'historique d'achats ; les recettes locales des étapes terminées sont validées. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent. L'étape 11 est en cours : le code est livré, la recette HTTP reste à valider.
+**État au 30/11/2026 :** étapes 0 à 11 terminées ; l'étape 12 est en cours. Les sept sous-étapes de raccordement sont implémentées ; les contrôles statiques passent (lint, build, TypeScript, tests, PHP lint et `git diff --check`), sans import front de `src/data/mock.ts`. L'API locale est accessible depuis le navigateur ; la recette manuelle a validé plusieurs parcours, les scénarios restants sont listés au §9.14. Les données QA utiles au back-office sont conservées dans la base locale jusqu'à la fin de sa recette. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -39,14 +39,13 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 8 — Événements, Oracle, annonces | **FAIT** | Catalogue/RSVP, événements admin audités, sondages/votes, annonces Ellene et notifications de publication ; recette HTTP validée. |
 | 9 — Papyrus, galerie, sanctuaire | **FAIT** | Éditions/blocs et inscriptions Papyrus, galerie avec suppression logique, contenus Premium et protection des assets ; recette HTTP validée. |
 | 10 — Boutique et abonnements | **FAIT** | Catalogue, panier, checkout idempotent, commandes, abonnements, rôle Premium et historique ; recette §9.12 validée. |
-| 11 — Administration | **EN COURS** | Membres, modération, invitations, journal d'audit et statistiques livrés ; recette HTTP à faire. |
-| 12 — Bascule du front | **À FAIRE** | Écrans migrés progressivement vers l'API, recette réussie. |
+| 11 — Administration | **FAIT** | Membres protégés, modération, invitations, statistiques, agrégat `/home` et audit ; recette §9.13 validée. |
+| 12 — Bascule du front | **EN COURS** | Écrans migrés vers l'API ; recette HTTP/navigateur à terminer. |
 | 13 — Durcissement et production | **À FAIRE** | Sécurité, sauvegardes, restauration et recette OVH validées. |
 
 ### Prochaine action
 
-**Étape 11 — recette des actions 1 à 5 :** valider en HTTP la liste et la modification des membres, la modération auditée, les invitations, `/admin/stats`, `/stats` et `/home`, puis consigner le résultat.
-Le code est livré ; attendre le go explicite avant de lancer la recette.
+**Étape 12 — action 8/8 :** terminer les scénarios de recette manuelle listés au §9.14 avec Vite `5188` et l'API PHP `8189`, puis consigner les résultats. Les données QA déjà créées restent disponibles pour tester le back-office ; ne pas les supprimer avant sa recette complète.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -203,6 +202,8 @@ Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord s
 | 29/11/2026 | 9 | Actions 1–5/5 : Papyrus (liste/détail/blocs/édition), abonnement durable, galerie/collections et soft delete, catalogue Premium avec contrôle de l'accès direct aux assets. Recette HTTP validée : 4 newsletters, 10 abonnés, 8 œuvres, 3 collections, bloc image invalide 422, non-auteur 403, membre sur média Premium 403 et ayante droit 200. Toutes données et traces temporaires nettoyées ; `asset_id` seedé restauré à NULL ; API temporaire arrêtée, Vite intact. | Étape 9 **FAIT** ; étape 10 **À FAIRE** (7 actions planifiées). |
 | 29/11/2026 | 10 | Actions 1–7/7 : catalogue, panier, checkout idempotent, commandes, abonnements, recalcul du rôle Premium et historique ; recette §9.12 validée (commande payée rejouable, rôle premium, annulation programmée), paramètres PDO répétés corrigés, données de test nettoyées. | Étape 10 **FAIT** ; étape 11 **À FAIRE** (5 actions planifiées). |
 | 29/11/2026 | 11 | Actions 1–5/5 : `Admin`, `Stats`, `AdminController` et `StatsController` livrés avec cache privé de 30 s et en-têtes maîtrisés ; lint PHP validé. | Étape 11 **EN COURS** ; recette HTTP à faire. |
+| 30/11/2026 | 11 | Recette HTTP §9.13 terminée : membres, rôles/badges, modération, invitations, statistiques, `/home`, permissions et audit validés ; données de recette restaurées/nettoyées. | Étape 11 **FAIT** ; étape 12 en cours. |
+| 30/11/2026 | 12 | Actions 1–7/7 livrées ; contrôles statiques validés ; recette navigateur partiellement exécutée après démarrage de l'API par Cline. Papyrus corrigé pour charger les blocs de chaque édition. Cline a identifié les données de recette QA ; l'utilisateur demande de les conserver pour tester le back-office. Le RSVP a été retiré et le compteur seedé restauré ; autres fixtures QA conservées (post/commentaires/réaction, vote, commande simulée et panier vide). | Étape 12 **EN COURS** ; terminer la matrice navigateur §11.2, en conservant les fixtures jusqu'à la fin de la recette du back-office. |
 
 ---
 
@@ -1906,6 +1907,23 @@ Attendu : `moha` passe `suspended` (et disparaît de l'annuaire, ne peut plus se
 `audit_log` contient `member.suspend` ; `/stats` renvoie les 4 champs attendus ; un `member` sur
 `/admin/members` reçoit `403 forbidden`.
 
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/5 | **FAIT** | Liste admin de tous statuts, mise à jour status/rôle/badges, refus auto-édition et protection Ellene ; révocation des sessions suspendues. |
+| 2/5 | **FAIT** | File de modération, décisions approve/remove et journal avec acteur, cible, motif et IP. |
+| 3/5 | **FAIT** | Création d'invitations avec code fourni ou généré, liste et révocation auditées. |
+| 4/5 | **FAIT** | Statistiques d'administration : rôles/statuts, activité, abonnés Papyrus et revenus simulés. |
+| 5/5 | **FAIT** | `/stats`, agrégat `/home`, aperçu Premium filtré par rôle et cache privé de 30 s. |
+
+**Recette HTTP du 29/11/2026** : `/admin/members`, `/admin/stats`, `/admin/moderation/posts`,
+`/admin/invitations`, `/admin/audit`, `/stats` et `/home` répondent comme attendu ; cache privé
+30 secondes et agrégat de 3 posts / 2 annonces / 3 événements / 4 œuvres / 3 contenus Premium.
+Un rôle `member` reçoit 403 ; auto-modification et modification d'Ellene refusées en 409 ; Moha
+suspendu disparaît de l'annuaire et la connexion échoue en 403, puis son état initial est restauré.
+L'affectation puis le remplacement des badges, les deux actions de modération, la génération et la
+révocation d'une invitation sont validés. Posts, invitation, journaux, sessions et tentatives de QA
+ont été nettoyés. Lint PHP et `git diff --check` validés ; l'API temporaire arrêtée, Vite intact.
+
 ### 9.14 Étape 12 — Bascule du front
 
 **Livrables** : `src/lib/api/*`, `store.tsx` réduit à la session, `vite.config.ts` (proxy), écrans
@@ -1928,9 +1946,9 @@ migrés, clés i18n ajoutées.
    },
    ```
 
-2. **Commutateur** — `APP_CONFIG.dataSource = (import.meta.env.VITE_DATA_SOURCE ?? "mock")`.
-   Créer `.env.local` avec `VITE_DATA_SOURCE=api` pour la recette ; le mode `mock` reste le défaut
-   tant que la bascule n'est pas complète.
+2. **Commutateur** — `APP_CONFIG.dataSource = import.meta.env.VITE_DATA_SOURCE ?? "api"`.
+   `.env.local` fixe `VITE_DATA_SOURCE=api` pour le développement local ; le mode API est désormais
+   le défaut après la bascule du front. Les fixtures de `mock.ts` ne sont plus consommées par les écrans.
 3. **Session** — `store.tsx` : `GET /auth/me` au montage, `login/logout`, `setCsrfToken`,
    suppression de `DEMO_ACCOUNTS` de `login.tsx` (les boutons de démo disparaissent).
 4. **Formulaires** — `/login` appelle `POST /auth/login` ; `/join` ajoute mot de passe + confirmation,
@@ -1954,6 +1972,37 @@ Get-NetTCPConnection -LocalPort 5188 -State Listen   # le serveur de l'utilisate
 Recette manuelle (navigateur, serveur Vite de l'utilisateur) : connexion, publication sur le mur,
 réaction, commentaire, RSVP, vote, abonnement Papyrus, ajout au panier + checkout, changement de
 profil, modération admin. Chaque action doit survivre à un rechargement et à un second navigateur.
+
+| Action | État | Livrable |
+| --- | --- | --- |
+| 1/7 | **FAIT** | Proxy Vite `/api` vers `127.0.0.1:8189`, sans modifier le port 5188 ni `strictPort`. |
+| 2/7 | **FAIT** | Commutateur de source API et configuration locale `.env.local` ; front configuré en mode API. |
+| 3/7 | **FAIT** | Session API au montage, login/logout, cookies et jeton CSRF. |
+| 4/7 | **FAIT** | Formulaires login/join raccordés à l'API, avec mot de passe et confirmation d'inscription. |
+| 5/7 | **FAIT** | Modules front raccordés aux endpoints API, de l'annuaire et du mur à l'administration. |
+| 6/7 | **FAIT** | Imports mock et persistance de démonstration retirés ; données en mémoire, langue conservée. |
+| 7/7 | **FAIT** | Clés i18n ajoutées dans `en.ts` et `fr.ts` ; le type `TranslationKey` garantit leur miroir. |
+
+**Contrôles du 30/11/2026** : `npm run lint`, `npm run build`, `npm run test` (2 tests),
+`npx tsc --noEmit`, `git diff --check` et syntaxe PHP des fichiers modifiés réussis. Aucune
+référence/import vers `src/data/mock.ts` dans les écrans. Après démarrage de l'API depuis
+l'environnement Windows local par Cline, la preview Vite `5188` et l'API `8189` répondent dans
+Chrome. Parcours déjà observés : connexion admin, accueil, annuaire (20 membres), espace Ellene,
+événements, Papyrus (lecture, inscription/désinscription), galerie, Sanctuaire, Oracle (vote),
+boutique (panier et checkout simulé), historique d'achat, profil (modification puis restauration),
+administration (liste et modération), notifications. Une anomalie Papyrus où les blocs n'étaient
+pas chargés a été corrigée dans `store.tsx` et la page fonctionne après correction. Terminer les
+scénarios manuels non encore vérifiés, notamment `/join`, les validations d'erreur, les états après
+rechargement dans une seconde session de navigateur et toute la matrice §11.2. Les données de
+recette ci-dessous sont conservées à la demande de l'utilisateur pour les essais du back-office ;
+ne pas les purger avant la fin de cette recette.
+
+**Fixtures QA conservées dans `ellene_masri_heat` (créées le 30/11/2026) :** membre Tyson `id=2` ;
+post `id=42` (`01M8MZ5MGZDFS1GY5SF1VNWHM2`) avec commentaires `id=81,82` et réaction `(post_id=42,
+member_id=2)` ; vote `(poll_id=2, member_id=2, option_id=5)` ; commande `id=2` avec `order_items.id=2`,
+`payments.id=3`, `purchases.id=5` ; panier vide `carts.id=2`. Le RSVP de recette `(event_id=2,
+member_id=2)` a déjà été retiré et le compteur de l'événement est revenu à 412. L'inspection Cline
+était en lecture seule ; aucune suppression SQL n'a été effectuée.
 
 ### 9.15 Étape 13 — Durcissement, déploiement OVH, exploitation
 
