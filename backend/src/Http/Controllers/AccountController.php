@@ -37,7 +37,7 @@ final class AccountController
             'orderItems' => self::rows($pdo, 'SELECT oi.product_name, oi.unit_price, oi.quantity, oi.is_digital, o.public_id AS order_id FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.member_id = :member ORDER BY o.placed_at', $memberId),
             'payments' => self::rows($pdo, 'SELECT p.amount, p.currency, p.status, p.paid_at, p.created_at FROM payments p LEFT JOIN orders o ON o.id = p.order_id LEFT JOIN subscriptions s ON s.id = p.subscription_id WHERE o.member_id = :member_order OR s.member_id = :member_subscription ORDER BY p.created_at', ['member_order' => $memberId, 'member_subscription' => $memberId]),
             'purchases' => self::rows($pdo, 'SELECT public_id, kind, label, amount, currency, occurred_on, created_at FROM purchases WHERE member_id = :member ORDER BY occurred_on', $memberId),
-            'subscriptions' => self::rows($pdo, 'SELECT s.public_id, s.status, s.started_at, s.current_period_end, s.cancel_at_period_end, s.cancelled_at, s.provider, p.code AS plan FROM subscriptions s JOIN subscription_plans p ON p.id = s.plan_id WHERE s.member_id = :member ORDER BY s.started_at', $memberId),
+            'subscriptions' => self::rows($pdo, 'SELECT s.public_id, s.status, s.started_at, s.current_period_end, s.cancel_at_period_end, s.cancelled_at, s.provider, s.amount_at_start, s.currency_at_start, p.code AS plan FROM subscriptions s JOIN subscription_plans p ON p.id = s.plan_id WHERE s.member_id = :member ORDER BY s.started_at', $memberId),
         ];
 
         Response::json(['data' => $data], 200, $request->requestId, [

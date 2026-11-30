@@ -42,8 +42,8 @@ final class Billing
             $start = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
             $end = $start->modify($plan['billing_interval'] === 'year' ? '+1 year' : '+1 month');
             $publicId = Ulid::generate();
-            $insert = $pdo->prepare("INSERT INTO subscriptions (public_id, member_id, plan_id, status, started_at, current_period_end, provider) VALUES (:public_id, :member, :plan, 'active', :started, :period_end, 'manual')");
-            $insert->execute(['public_id' => $publicId, 'member' => $memberId, 'plan' => (int) $plan['id'], 'started' => $start->format('Y-m-d H:i:s'), 'period_end' => $end->format('Y-m-d H:i:s')]);
+            $insert = $pdo->prepare("INSERT INTO subscriptions (public_id, member_id, plan_id, amount_at_start, currency_at_start, status, started_at, current_period_end, provider) VALUES (:public_id, :member, :plan, :amount, :currency, 'active', :started, :period_end, 'manual')");
+            $insert->execute(['public_id' => $publicId, 'member' => $memberId, 'plan' => (int) $plan['id'], 'amount' => (string) $plan['amount'], 'currency' => (string) $plan['currency'], 'started' => $start->format('Y-m-d H:i:s'), 'period_end' => $end->format('Y-m-d H:i:s')]);
             $subscriptionId = (int) $pdo->lastInsertId();
             $now = $start->format('Y-m-d H:i:s');
             $payment = $pdo->prepare("INSERT INTO payments (subscription_id, provider, provider_ref, amount, currency, status, paid_at) VALUES (:subscription, 'manual', :ref, :amount, :currency, 'succeeded', :paid_at)");
@@ -89,14 +89,14 @@ final class Billing
     public static function current(int $memberId): ?array
     {
         $query = Connection::pdo()->prepare(
-            'SELECT s.public_id, s.status, s.started_at, s.current_period_end, s.cancel_at_period_end, p.code AS plan_code, p.name AS plan_name, p.amount, p.currency '
+            'SELECT s.public_id, s.status, s.started_at, s.current_period_end, s.cancel_at_period_end, s.amount_at_start, s.currency_at_start, p.code AS plan_code, p.name AS plan_name '
             . 'FROM subscriptions s INNER JOIN subscription_plans p ON p.id = s.plan_id WHERE s.member_id = :member '
             . "AND s.status IN ('active','past_due') AND s.current_period_end > UTC_TIMESTAMP() ORDER BY s.current_period_end DESC LIMIT 1",
         );
         $query->execute(['member' => $memberId]);
         $row = $query->fetch();
         if (!is_array($row)) return null;
-        return ['id' => (string) $row['public_id'], 'status' => (string) $row['status'], 'plan' => ['code' => (string) $row['plan_code'], 'name' => (string) $row['plan_name'], 'amount' => (string) $row['amount'], 'currency' => (string) $row['currency']], 'startedAt' => (string) $row['started_at'], 'currentPeriodEnd' => (string) $row['current_period_end'], 'cancelAtPeriodEnd' => (bool) $row['cancel_at_period_end']];
+        return ['id' => (string) $row['public_id'], 'status' => (string) $row['status'], 'plan' => ['code' => (string) $row['plan_code'], 'name' => (string) $row['plan_name'], 'amount' => (string) $row['amount_at_start'], 'currency' => (string) $row['currency_at_start']], 'startedAt' => (string) $row['started_at'], 'currentPeriodEnd' => (string) $row['current_period_end'], 'cancelAtPeriodEnd' => (bool) $row['cancel_at_period_end']];
     }
 
     public static function syncRole(int $memberId, ?PDO $pdo = null): void
