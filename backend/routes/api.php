@@ -65,6 +65,7 @@ return [
     ['POST', '/notifications/read-all', [NotificationController::class, 'markAllRead']],
     ['GET', '/events', [CommunityController::class, 'events']],
     ['PUT', '/events/{id}/rsvp', [CommunityController::class, 'rsvp']],
+    ['DELETE', '/events/{id}/rsvp', [CommunityController::class, 'rsvp']],
     ['POST', '/events', [CommunityController::class, 'saveEvent']],
     ['PATCH', '/events/{id}', [CommunityController::class, 'saveEvent']],
     ['GET', '/polls', [CommunityController::class, 'polls']],

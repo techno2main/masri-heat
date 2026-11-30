@@ -27,9 +27,11 @@ final class CommunityController
     }
     public static function rsvp(Request $r,array $p=[]): never
     {
-        $c=Guard::requireActiveMember($r);Csrf::assertValid($r,$c['session']);$body=self::body($r,['status']);
-        if(!is_string($body['status']??null)||!in_array($body['status'],['going','interested'],true)){Response::error('validation_failed','RSVP status must be going or interested.',422,[],$r->requestId);}
-        $result=Events::rsvp(self::id($p,$r),(int)$c['member']['id'],(string)$c['member']['role'],$body['status']);
+        $c=Guard::requireActiveMember($r);Csrf::assertValid($r,$c['session']);
+        $body=$r->method==='DELETE'?[]:self::body($r,['status']);
+        $status=$r->method==='DELETE'?'':($body['status']??null);
+        if(!is_string($status)||($status!==''&&!in_array($status,['going','interested'],true))){Response::error('validation_failed','RSVP status must be going or interested.',422,[],$r->requestId);}
+        $result=Events::rsvp(self::id($p,$r),(int)$c['member']['id'],(string)$c['member']['role'],$status);
         if($result==='not_found'){Response::error('event_not_found','The event was not found.',404,[],$r->requestId);}
         if($result==='premium_required'){Response::error('premium_required','This event is reserved for Premium members.',403,[],$r->requestId);}
         Response::json(['data'=>$result],200,$r->requestId);
