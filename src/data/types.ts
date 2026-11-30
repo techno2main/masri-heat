@@ -16,6 +16,7 @@ export type Member = {
   hue: number; // avatar monogram tint seed
   postsCount: number;
   official?: boolean;
+  status?: "active" | "suspended" | "removed";
 };
 
 export type Comment = { id: string; authorId: string; text: string; createdAt: string };
@@ -29,6 +30,8 @@ export type Post = {
   createdAt: string;
   reactions: number;
   comments: Comment[];
+  commentsCount?: number;
+  reacted?: boolean;
 };
 
 export type Announcement = {
@@ -50,6 +53,7 @@ export type EventItem = {
   image: string;
   attendees: number;
   premiumOnly?: boolean;
+  rsvp?: "going" | "interested" | null;
 };
 
 export type Poll = {
@@ -58,6 +62,7 @@ export type Poll = {
   options: { id: string; label: string; votes: number }[];
   closesAt: string;
   closed?: boolean;
+  myVote?: string | null;
 };
 
 export type NotificationKind =
@@ -68,6 +73,7 @@ export type NotificationItem = {
   text: string;
   createdAt: string;
   link: string;
+  readAt?: string | null;
 };
 
 export type GalleryItem = {

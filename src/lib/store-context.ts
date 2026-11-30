@@ -1,6 +1,18 @@
 import { createContext, useContext } from "react";
 import type { Language, Role } from "@/config/app";
-import type { Announcement, EventItem, Member, Poll, Post, Purchase } from "@/data/types";
+import type {
+  Announcement,
+  EventItem,
+  GalleryItem,
+  Member,
+  Newsletter,
+  NotificationItem,
+  Poll,
+  Post,
+  PremiumItem,
+  Product,
+  Purchase,
+} from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 
 export type State = {
@@ -16,19 +28,35 @@ export type State = {
   cart: string[];
   purchases: Purchase[];
   read: string[];
-  profiles: Record<string, { displayName?: string; username?: string; bio?: string }>;
-  roleOverride: Record<string, Exclude<Role, "visitor">>;
-  removed: string[];
-  suspended: string[];
-  extraMembers: Member[];
+  membersData: Member[];
   /** Member ids subscribed to the Papyrus newsletter. */
   newsletterSubscribed: string[];
+  gallery: GalleryItem[];
+  premium: PremiumItem[];
+  products: Product[];
+  newsletters: Newsletter[];
+  notifications: NotificationItem[];
+  communityStats: { members: number; postsThisWeek: number; countries: number };
+  unreadNotifications: number;
+  newsletterSubscribers: number;
+  premiumPlans: { monthly: number; annual: number };
 };
 
 export type StoreContextValue = {
   state: State;
   hydrated: boolean;
   update: (fn: (s: State) => State) => void;
+  refresh: () => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  register: (input: {
+    code: string;
+    name: string;
+    email: string;
+    country: string;
+    password: string;
+  }) => Promise<void>;
+  verifyInvitation: (code: string) => Promise<{ valid: boolean; remainingUses: number | null }>;
   t: (k: TranslationKey, vars?: Record<string, string | number>) => string;
   tx: (en: string, fr: string) => string;
   members: Member[];
