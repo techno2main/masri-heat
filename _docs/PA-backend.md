@@ -7,11 +7,11 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 4.2 |
+| Version du PA | 4.3 |
 | Date | 30/11/2026 |
 | Branche de travail | `codex/bo-gestion` (branche dédiée à la gestion BO) |
 | Périmètre de ce lot | Backend API v1, raccordement du front, BO de gestion et préparation de déploiement |
-| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql`, `_docs/sql/003-moderation-states.sql` |
+| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql`, `_docs/sql/003-moderation-states.sql`, `_docs/sql/004-order-fulfillment.sql` |
 | Règle de travail | Aucun serveur de dev lancé depuis un terminal d'agent (cf. `AGENTS.md`) |
 
 ---
@@ -22,7 +22,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
-10 inscriptions Papyrus, migrations `001`, `002` et `003`). Les neuf visuels requis sont copiés dans
+10 inscriptions Papyrus, migrations `001`–`004`). Migration `004` sépare l'état logistique des commandes de leur statut de paiement ; elle a été appliquée après sauvegarde locale. Étape 19 terminée : API et BO de gestion catalogue/commandes, avec fixture QA dédiée conservée. Les neuf visuels requis sont copiés dans
 `public/demo/`. Le squelette du backend est en place et sa recette HTTP locale est validée sur le
 port libre `8189` ; le port `8099` appartient à une plage réservée par Windows.
 
@@ -47,13 +47,13 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 16 — Audit et statistiques BO | **FAIT (2/2)** | Audit filtrable/paginé sans payload ni IP ; statistiques et reprise après erreur réseau/changement de langue validées, contrôles statiques réussis. |
 | 17 — Modération des posts et commentaires | **FAIT (4/4)** | Migration 003 appliquée sans perte ; droits Admin/Artiste, promotion Artiste→Admin, CSRF, filtres, pagination, masquage/restauration, motifs, audit et refus Premium/membre recettés ; contenus et rôles QA restaurés, audit conservé. |
 | 18 — Gestion des événements et sondages | **FAIT (3/3)** | Édition/annulation des événements ; édition/fermeture/retrait des sondages ; permissions, CSRF, RSVP, votes, persistance, affichage BO et audit recettés. |
-| 19 — Boutique : catalogue et commandes | **À FAIRE** | Gestion du catalogue, stock et suivi des commandes sans opérations de paiement non intégrées. |
-| 20 — Tarifs Premium BO | **À FAIRE** | Modification sécurisée des tarifs, affichage synchronisé et règles d'effet sur les abonnements vérifiées. |
+| 19 — Boutique : catalogue et commandes | **FAIT (4/4)** | API et BO de gestion produits/commandes ; suivi logistique séparé du paiement ; recette des permissions, stock, archivage et checkout simulé conforme. |
+| 20 — Tarifs Premium BO | **À FAIRE (0/4)** | Modification sécurisée des tarifs, affichage synchronisé et règles d'effet sur les abonnements vérifiées. |
 | 21 — Stabilisation du démarrage local (ajout après le plan initial) | **REPORTÉE** | Lanceur API idempotent ajouté ; recette locale différée car MySQL et l'API fonctionnent actuellement. Ne démarre pas MySQL et ne touche pas à Vite. |
 
 ### Prochaine action
 
-**Étape 19 — action 1/4 :** définir le périmètre de gestion boutique (catalogue, prix, stock, produits physiques/numériques, commandes et transitions) et les actions réservées à `admin` avant toute modification. L'étape 18 est terminée : API et BO d'événements/sondages livrés ; permissions, CSRF, compteurs, persistance et affichage recettés. L'événement QA a été annulé et son RSVP conservé ; le sondage QA a été retiré ; sessions de recette révoquées. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. L'étape locale 21 reste reportée et pourra être recettée avant OVH. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 19 et 20, puis nécessiteront les paramètres d'hébergement et un go dédié.
+**Étape 20 — action 1/4 :** fixer la règle d'effet des nouveaux tarifs Premium sur les abonnements. Étape 19 terminée : API Admin/Ellene, onglet BO FR/EN, filtres catalogue/commandes, archivage réversible et transitions de préparation ; migration additive 004 appliquée après sauvegarde. Recette API : permissions anonyme/membre/Artiste/Admin, CSRF, validation, catalogue public, stock, checkout simulé et suivi vérifiés. Produit QA `01M8Q2NQN84C535X2KTE6A1VDA` archivé (stock 0), commande simulée QA `01M8Q2NQTKDM28XRXGVAWB1BN3` conservée comme terminée ; panier vidé et sessions QA révoquées. Commande seedée et produits préexistants inchangés. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. L'étape locale 21 reste reportée. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 19 et 20 et nécessiteront les paramètres d'hébergement et un go dédié.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -181,7 +181,7 @@ l'incident MySQL/API du 30/11/2026 : démarrer MySQL dans XAMPP, puis `npm run a
 et l'API et ne démarre celle-ci que si elle manque. Cette tâche annexe est reportée car les services
 fonctionnent ; elle ne bloque pas le BO et pourra être recettée ultérieurement. Elle ne prévient pas
 une nouvelle corruption MariaDB ; effectuer un arrêt propre de MySQL et conserver des sauvegardes.
-Reprendre à l'étape 19, action 1/4 : définir le périmètre de gestion boutique. L'étape 18 est terminée ; ne pas
+Reprendre à l'étape 20, action 1/4 : fixer la règle d'effet des tarifs Premium sur les abonnements. L'étape 19 est terminée ; ne pas
 commencer une autre étape et ne pas reprendre OVH sans le go explicite de l'utilisateur.
 ```
 
@@ -2186,16 +2186,29 @@ Conserver les fixtures QA locales pendant leur recette.
 
 ### Étape 19 — Boutique : catalogue et commandes (4 actions)
 
-1. **À FAIRE — action 1/4.** Définir le périmètre de gestion boutique : catalogue, prix, stock, produits physiques/
-   numériques, consultation des commandes et progression de traitement ; préciser les actions réservées à `admin`
-   ou permises à `ellene`.
-2. **À FAIRE — action 2/4.** Ajouter des routes d'administration protégées pour créer, modifier et archiver les
-   produits, avec validation serveur des prix, devise, catégorie, stock, format numérique et média.
-3. **À FAIRE — action 3/4.** Construire les vues BO du catalogue et des commandes : filtres, détails, stock,
-   archives et mise à jour des seuls états de traitement autorisés ; conserver les instantanés historiques.
-4. **À FAIRE — action 4/4.** Recetter la matrice des rôles, les erreurs de validation, stock, archivage, parcours
-   catalogue/panier/checkout simulé et suivi des commandes. Aucun paiement, remboursement ou mouvement financier
-   réel n'est ajouté sans prestataire de paiement et décision dédiés.
+1. **FAIT — action 1/4.** Matrice de gestion définie : `admin` et `ellene` peuvent consulter tous les produits et commandes,
+   créer/modifier/activer/archiver des produits, gérer leurs prix/stock et faire progresser la préparation ; les autres rôles
+   ne voient que leur propre historique de commandes. Aucun rôle BO ne modifie les articles/prix d'une commande existante,
+   son statut de paiement, ni n'effectue paiement/remboursement. Les catégories restent `apparel`, `jewelry`, `music`,
+   `digital`; devise v1 `USD` seulement. Une fiche `digital` exige `digital=true` et stock nul ; une fiche physique exige
+   `digital=false`, stock entier non négatif ou nul (illimité). Les états produit sont `draft`, `active`, `archived` ;
+   l'archivage est réversible et conserve les snapshots de commande. Le statut de paiement `orders.status` reste intact ;
+   une migration additive séparera la logistique : `unfulfilled → processing → shipped → completed`, avec passage direct
+   `unfulfilled → completed` possible, `shipped` réservé à une commande contenant un article physique, aucun retour arrière.
+   Seules les commandes payées (`paid`, simulation locale existante) peuvent être préparées ; les états `pending`, `refunded`
+   et `cancelled` restent non modifiables depuis ce BO.
+2. **FAIT — action 2/4.** API d'administration pour lister, créer, modifier et changer l'état des produits, lister
+   les commandes et avancer leur préparation ; droits serveur Admin/Ellene, validation, CSRF et audit. Migration
+   additive `004-order-fulfillment.sql` appliquée à la base locale après sauvegarde, sans toucher à `orders.status`.
+3. **FAIT — action 3/4.** Onglet Boutique au BO, bilingue FR/EN : formulaire produit, image, catégorie, prix USD,
+   stock, mise en avant, état, filtres catalogue et états de commande ; détail des articles, statut de paiement
+   distinct de la préparation et commandes filtrables.
+4. **FAIT — action 4/4.** Recette locale : anonyme 401, membre 403, Admin et Ellene 200 ; mutation sans CSRF 403,
+   données physiques/numériques incohérentes 422, transitions invalides et stock nul contrôlés ; création/édition,
+   visibilité publique, archivage/restauration, panier, checkout simulé et transitions
+   `unfulfilled → processing → shipped → completed` conformes. La commande seedée et les autres produits
+   préexistants sont inchangés. Le produit QA est archivé et la commande QA conservée pour les prochains essais BO.
+   Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis.
 
 ### Étape 20 — Tarifs Premium (4 actions)
 
@@ -2501,6 +2514,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 4.0 | 30/11/2026 | Étape 17 : politique fixée ; API/BO globales des posts et commentaires Wall livrées, migration additive 003 créée et ajoutée au paquet ; matrice des statuts et actions par rôle intégrée au BO. À la demande de l'utilisateur, Ellene peut promouvoir un compte non-staff en Admin ; la recette de base et BO reste à faire. Prochaine action : étape 17, action 4/4. |
 | 4.1 | 30/11/2026 | Étape 17 terminée : migration 003 appliquée à `ellene_masri_heat` (3 versions, ENUM élargis, 7 posts / 8 commentaires préservés) ; recette API/BO des droits Admin/Artiste, promotion QA→Admin, CSRF, filtres/pagination, masquage/restauration, motifs, audit et refus Premium/membre réussie. Rôles, statuts et contenus QA restaurés, 14 entrées d'audit conservées, sessions de recette révoquées. Build (pré-rendu `/` compris), lint (3 630 classes), TypeScript, 2 tests et PHP lint (53 fichiers) réussis ; Vite 5188 et API 8189 laissés intacts. Prochaine action : étape 18, action 1/3. |
 | 4.2 | 30/11/2026 | Étape 18 terminée : BO et API événements/sondages livrés ; dates ISO à millisecondes acceptées ; permissions/CSRF, RSVP, votes, fermeture, retrait, affichage et audits recettés. Événement QA annulé avec RSVP conservé ; sondage QA supprimé ; sessions de recette révoquées. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis ; services locaux inchangés. Prochaine action : étape 19, action 1/4. |
+| 4.3 | 30/11/2026 | Étape 19 terminée : API et BO de gestion catalogue/commandes, filtres et archivage réversible ; migration additive 004 sépare le paiement de la préparation et est appliquée après sauvegarde. Recette des rôles Admin/Ellene, CSRF, validation, stock, catalogue public, checkout simulé et transitions logistiques conforme ; données préexistantes conservées, produit QA archivé et commande QA terminée gardée comme fixture, panier/sessions QA nettoyés. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis ; services locaux inchangés. Prochaine action : étape 20, action 1/4. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
