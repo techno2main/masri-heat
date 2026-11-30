@@ -54,6 +54,7 @@ export type EventItem = {
   attendees: number;
   premiumOnly?: boolean;
   rsvp?: "going" | "interested" | null;
+  status?: "scheduled" | "live" | "completed" | "cancelled";
 };
 
 export type Poll = {

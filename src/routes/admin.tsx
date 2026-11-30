@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, fmtDateTime, pageHead } from "@/lib/format";
-import type { Invitation, Member, Post } from "@/data/types";
+import type { EventItem, Invitation, Member, Poll, Post } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,8 @@ function Admin() {
   const [badgeCatalog, setBadgeCatalog] = useState<string[]>([]);
   const [ev, setEv] = useState({ title: "", date: "", description: "" });
   const [poll, setPoll] = useState({ question: "", options: "" });
+  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [editingPoll, setEditingPoll] = useState<Poll | null>(null);
   const [official, setOfficial] = useState({ title: "", body: "" });
   const loadAdmin = useCallback(async () => {
     const [memberList, badges] = await Promise.all([
@@ -212,14 +214,96 @@ function Admin() {
           </form>
           <ul className="space-y-2">
             {state.events.map((e) => (
-              <li
-                key={e.id}
-                className="flex justify-between gap-3 rounded-lg border border-border px-4 py-2 text-sm"
-              >
-                <span className="truncate">{e.title}</span>
-                <span className="shrink-0 text-muted-foreground">
-                  {fmtDateTime(e.date, state.lang)}
-                </span>
+              <li key={e.id} className="rounded-lg border border-border px-4 py-3 text-sm">
+                {editingEvent?.id === e.id ? (
+                  <form
+                    className="grid gap-3 sm:grid-cols-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!editingEvent.title.trim() || !editingEvent.date) return;
+                      void api
+                        .patch(`/events/${e.id}`, {
+                          title: editingEvent.title,
+                          description: editingEvent.description,
+                          startsAt: new Date(editingEvent.date).toISOString(),
+                        })
+                        .then(() => {
+                          setEditingEvent(null);
+                          done();
+                        })
+                        .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                    }}
+                  >
+                    <Label className="sm:col-span-2">{t("admin.eventTitle")}</Label>
+                    <Input
+                      aria-label={t("admin.eventTitle")}
+                      value={editingEvent.title}
+                      onChange={(event) =>
+                        setEditingEvent({ ...editingEvent, title: event.target.value })
+                      }
+                    />
+                    <Input
+                      aria-label={t("admin.eventDate")}
+                      type="datetime-local"
+                      value={toLocalDateTimeInput(editingEvent.date)}
+                      onChange={(event) =>
+                        setEditingEvent({ ...editingEvent, date: event.target.value })
+                      }
+                    />
+                    <Textarea
+                      aria-label={t("admin.eventDescription")}
+                      value={editingEvent.description}
+                      onChange={(event) =>
+                        setEditingEvent({ ...editingEvent, description: event.target.value })
+                      }
+                      className="sm:col-span-2"
+                    />
+                    <div className="flex gap-2 sm:col-span-2">
+                      <Button type="submit" size="sm">
+                        {t("admin.saveChanges")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditingEvent(null)}
+                      >
+                        {t("admin.cancelEdit")}
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="font-medium">{e.title}</span>
+                      <span className="ml-2 text-muted-foreground">
+                        {fmtDateTime(e.date, state.lang)}
+                      </span>
+                      <span className="ml-2 text-muted-foreground">
+                        {t("admin.eventRsvpCount", { count: e.attendees })}
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setEditingEvent(e)}>
+                        {t("admin.edit")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        onClick={() => {
+                          if (!window.confirm(t("admin.confirmCancelEvent"))) return;
+                          void api
+                            .delete(`/events/${e.id}`)
+                            .then(done)
+                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                        }}
+                      >
+                        {t("admin.cancelEvent")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -270,11 +354,144 @@ function Admin() {
             </Button>
           </form>
           <ul className="space-y-2">
-            {state.polls.map((p) => (
-              <li key={p.id} className="rounded-lg border border-border px-4 py-2 text-sm">
-                {p.question}
-              </li>
-            ))}
+            {state.polls.map((p) => {
+              const votes = p.options.reduce((total, option) => total + option.votes, 0);
+              return (
+                <li key={p.id} className="rounded-lg border border-border px-4 py-3 text-sm">
+                  {editingPoll?.id === p.id ? (
+                    <form
+                      className="grid gap-3"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!editingPoll.question.trim() || !editingPoll.closesAt) return;
+                        if (
+                          votes === 0 &&
+                          editingPoll.options.filter((option) => option.label.trim()).length < 2
+                        ) {
+                          toast.error(t("error.validation"));
+                          return;
+                        }
+                        const body: {
+                          question: string;
+                          closesAt: string;
+                          options?: { label: string }[];
+                        } = {
+                          question: editingPoll.question,
+                          closesAt: new Date(editingPoll.closesAt).toISOString(),
+                        };
+                        if (votes === 0) {
+                          body.options = editingPoll.options
+                            .map((option) => option.label.trim())
+                            .filter(Boolean)
+                            .map((label) => ({ label }));
+                        }
+                        void api
+                          .patch(`/polls/${p.id}`, body)
+                          .then(() => {
+                            setEditingPoll(null);
+                            done();
+                          })
+                          .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                      }}
+                    >
+                      <Input
+                        aria-label={t("admin.pollQuestion")}
+                        value={editingPoll.question}
+                        onChange={(event) =>
+                          setEditingPoll({ ...editingPoll, question: event.target.value })
+                        }
+                      />
+                      <Input
+                        aria-label={t("admin.pollClosesAt")}
+                        type="datetime-local"
+                        value={toLocalDateTimeInput(editingPoll.closesAt)}
+                        onChange={(event) =>
+                          setEditingPoll({ ...editingPoll, closesAt: event.target.value })
+                        }
+                      />
+                      {votes === 0 ? (
+                        <Textarea
+                          aria-label={t("admin.pollOptionsEdit")}
+                          value={editingPoll.options.map((option) => option.label).join("\n")}
+                          onChange={(event) =>
+                            setEditingPoll({
+                              ...editingPoll,
+                              options: event.target.value.split("\n").map((label, index) => ({
+                                id: String.fromCharCode(97 + index),
+                                label,
+                                votes: 0,
+                              })),
+                            })
+                          }
+                        />
+                      ) : (
+                        <p className="text-muted-foreground">
+                          {t("admin.pollOptionsLocked", { count: votes })}
+                        </p>
+                      )}
+                      <div className="flex gap-2">
+                        <Button type="submit" size="sm">
+                          {t("admin.saveChanges")}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditingPoll(null)}
+                        >
+                          {t("admin.cancelEdit")}
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="font-medium">{p.question}</span>
+                        <span className="ml-2 text-muted-foreground">
+                          {p.closed ? t("admin.pollClosed") : t("admin.pollOpen")}
+                        </span>
+                        <span className="ml-2 text-muted-foreground">
+                          {t("admin.pollVoteCount", { count: votes })}
+                        </span>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" onClick={() => setEditingPoll(p)}>
+                          {t("admin.edit")}
+                        </Button>
+                        {!p.closed && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              void api
+                                .patch(`/polls/${p.id}`, { closed: true })
+                                .then(done)
+                                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                            }}
+                          >
+                            {t("admin.closePoll")}
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive"
+                          onClick={() => {
+                            if (!window.confirm(t("admin.confirmDeletePoll"))) return;
+                            void api
+                              .delete(`/polls/${p.id}`)
+                              .then(done)
+                              .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                          }}
+                        >
+                          {t("admin.deletePoll")}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </TabsContent>
 
@@ -1434,4 +1651,11 @@ function MemberAccessEditor({
       </div>
     </details>
   );
+}
+
+function toLocalDateTimeInput(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
 }
