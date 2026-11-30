@@ -31,18 +31,15 @@ function Admin() {
   const { t, isAdmin, role, state, refresh, getMember, me } = useStore();
   const [adminMembers, setAdminMembers] = useState<(Member & { status?: string })[]>([]);
   const [badgeCatalog, setBadgeCatalog] = useState<string[]>([]);
-  const [moderationPosts, setModerationPosts] = useState<Post[]>([]);
   const [ev, setEv] = useState({ title: "", date: "", description: "" });
   const [poll, setPoll] = useState({ question: "", options: "" });
   const [official, setOfficial] = useState({ title: "", body: "" });
   const loadAdmin = useCallback(async () => {
-    const [memberList, queue, badges] = await Promise.all([
+    const [memberList, badges] = await Promise.all([
       api.getPage<Member & { status?: string }>("/admin/members?per_page=100"),
-      api.getPage<Post>("/admin/moderation/posts?per_page=100"),
       api.get<string[]>("/admin/badges"),
     ]);
     setAdminMembers(memberList.data);
-    setModerationPosts(queue.data);
     setBadgeCatalog(badges);
   }, []);
   useEffect(() => {
@@ -79,6 +76,7 @@ function Admin() {
         </TabsList>
 
         <TabsContent value="members">
+          <AccessRules role={role} t={t} />
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {adminMembers.map((m) => {
               const inactive = m.status !== "active";
@@ -108,7 +106,8 @@ function Admin() {
                         key={`${m.id}-${m.role}-${m.badges.join(",")}`}
                         member={m}
                         badgeCatalog={badgeCatalog}
-                        canManageRole={role === "admin"}
+                        canManageRole={role === "admin" || role === "ellene"}
+                        canPromoteOnly={role === "ellene"}
                         t={t}
                         onSave={(changes) => {
                           void api
@@ -131,19 +130,21 @@ function Admin() {
                       >
                         {inactive ? t("admin.activate") : t("admin.suspend")}
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive"
-                        onClick={() => {
-                          void api
-                            .patch(`/admin/members/${m.id}`, { status: "removed" })
-                            .then(done)
-                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                        }}
-                      >
-                        {t("admin.remove")}
-                      </Button>
+                      {m.status !== "removed" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive"
+                          onClick={() => {
+                            void api
+                              .patch(`/admin/members/${m.id}`, { status: "removed" })
+                              .then(done)
+                              .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                          }}
+                        >
+                          {t("admin.remove")}
+                        </Button>
+                      )}
                     </div>
                   )}
                 </li>
@@ -153,48 +154,7 @@ function Admin() {
         </TabsContent>
 
         <TabsContent value="moderation">
-          <h3 className="mb-3 font-semibold">{t("admin.queue")}</h3>
-          <ul className="space-y-2">
-            {moderationPosts.slice(0, 6).map((p) => (
-              <li
-                key={p.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3 sm:flex"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs text-muted-foreground">
-                    <MemberName member={getMember(p.authorId) ?? { displayName: "—" }} /> ·{" "}
-                    {fmtDate(p.createdAt, state.lang)}
-                  </div>
-                  <p className="line-clamp-2 text-sm">{p.text}</p>
-                </div>
-                <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      void api
-                        .post(`/admin/posts/${p.id}/moderate`, { action: "approve" })
-                        .then(done);
-                    }}
-                  >
-                    {t("admin.approve")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive"
-                    onClick={() => {
-                      void api
-                        .post(`/admin/posts/${p.id}/moderate`, { action: "remove" })
-                        .then(done);
-                    }}
-                  >
-                    {t("admin.remove")}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ModerationPanel t={t} lang={state.lang} onChanged={done} />
         </TabsContent>
 
         <TabsContent value="events">
@@ -856,6 +816,497 @@ function AdminStatsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang
   );
 }
 
+function AccessRules({ role, t }: { role: string; t: (key: TranslationKey) => string }) {
+  const statuses = ["active", "suspended", "removed"] as const;
+  return (
+    <section className="mb-5 overflow-x-auto rounded-xl border border-border bg-card p-4">
+      <h3 className="mb-2 font-semibold">{t("admin.accessMatrix.title")}</h3>
+      <p className="mb-3 text-sm text-muted-foreground">
+        {t(role === "ellene" ? "admin.accessMatrix.artist" : "admin.accessMatrix.admin")}
+      </p>
+      <table className="w-full min-w-155 border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-border">
+            <th className="p-2">{t("admin.accessMatrix.status")}</th>
+            <th className="p-2">{t("role.admin")}</th>
+            <th className="p-2">{t("role.ellene")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {statuses.map((status) => (
+            <tr key={status} className="border-b border-border last:border-0">
+              <th className="p-2 font-medium">{t(`admin.status.${status}` as TranslationKey)}</th>
+              <td className="p-2">{t(`admin.accessMatrix.admin.${status}` as TranslationKey)}</td>
+              <td className="p-2">{t(`admin.accessMatrix.artist.${status}` as TranslationKey)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+type ModerationPost = Post & { status: string; authorName: string; authorUsername: string };
+type ModerationComment = {
+  id: string;
+  text: string;
+  createdAt: string;
+  status: string;
+  authorId: string;
+  authorName: string;
+  authorUsername: string;
+  postId: string;
+  postText: string;
+  postCategory: string;
+  postStatus: string;
+};
+type ModerationHistoryEntry = {
+  action: "hide" | "restore" | "remove";
+  actorName: string | null;
+  reason: string;
+  previousStatus: string | null;
+  status: string | null;
+  createdAt: string;
+};
+
+function ModerationPanel({
+  t,
+  lang,
+  onChanged,
+}: {
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  lang: string;
+  onChanged: () => void;
+}) {
+  const [kind, setKind] = useState<"posts" | "comments">("posts");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [posts, setPosts] = useState<ModerationPost[]>([]);
+  const [comments, setComments] = useState<ModerationComment[]>([]);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [history, setHistory] = useState<Record<string, ModerationHistoryEntry[]>>({});
+  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
+  const [historyLoading, setHistoryLoading] = useState<Record<string, boolean>>({});
+  const [reload, setReload] = useState(0);
+  const initialFilters = {
+    status: "all",
+    category: "",
+    q: "",
+    author: "",
+    post: "",
+    from: "",
+    to: "",
+  };
+  const [draft, setDraft] = useState(initialFilters);
+  const [filters, setFilters] = useState(initialFilters);
+
+  const load = useCallback(async () => {
+    const query = new URLSearchParams({
+      page: String(page),
+      per_page: "10",
+      status: filters.status,
+    });
+    if (filters.q.trim()) query.set("q", filters.q.trim());
+    if (filters.from) query.set("from", filters.from);
+    if (filters.to) query.set("to", filters.to);
+    try {
+      if (kind === "posts") {
+        if (filters.category) query.set("category", filters.category);
+        const result = await api.getPage<ModerationPost>(`/admin/moderation/posts?${query}`);
+        setPosts(result.data);
+        setTotalPages(Math.max(1, Number(result.meta?.["totalPages"] ?? 1)));
+      } else {
+        query.set("module", "wall");
+        if (filters.author.trim()) query.set("author", filters.author.trim());
+        if (filters.post.trim()) query.set("post", filters.post.trim());
+        const result = await api.getPage<ModerationComment>(`/admin/moderation/comments?${query}`);
+        setComments(result.data);
+        setTotalPages(Math.max(1, Number(result.meta?.["totalPages"] ?? 1)));
+      }
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    }
+  }, [filters, kind, page, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load, reload]);
+
+  const toggleHistory = async (entity: "posts" | "comments", id: string) => {
+    const key = `${entity}:${id}`;
+    if (historyOpen[key]) {
+      setHistoryOpen((current) => ({ ...current, [key]: false }));
+      return;
+    }
+    setHistoryOpen((current) => ({ ...current, [key]: true }));
+    if (history[key]) return;
+    setHistoryLoading((current) => ({ ...current, [key]: true }));
+    try {
+      const target = new URLSearchParams({
+        type: entity === "posts" ? "post" : "comment",
+        id,
+        per_page: "50",
+      });
+      const result = await api.getPage<ModerationHistoryEntry>(
+        `/admin/moderation/history?${target}`,
+      );
+      setHistory((current) => ({ ...current, [key]: result.data }));
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+      setHistoryOpen((current) => ({ ...current, [key]: false }));
+    } finally {
+      setHistoryLoading((current) => ({ ...current, [key]: false }));
+    }
+  };
+
+  const historyBlock = (entity: "posts" | "comments", id: string) => {
+    const key = `${entity}:${id}`;
+    if (!historyOpen[key]) return null;
+    if (historyLoading[key])
+      return <p className="text-sm text-muted-foreground">{t("admin.moderationHistoryLoading")}</p>;
+    const entries = history[key] ?? [];
+    if (entries.length === 0)
+      return <p className="text-sm text-muted-foreground">{t("admin.moderationHistoryEmpty")}</p>;
+    return (
+      <ol className="space-y-2 rounded-lg bg-muted/40 p-3 text-xs">
+        {entries.map((entry, index) => {
+          const actionKey: Record<ModerationHistoryEntry["action"], TranslationKey> = {
+            hide: "admin.moderationHide",
+            restore: "admin.moderationRestore",
+            remove: "admin.remove",
+          };
+          return (
+            <li
+              key={`${entry.createdAt}-${index}`}
+              className="border-b border-border pb-2 last:border-0 last:pb-0"
+            >
+              <div className="flex flex-wrap justify-between gap-2 font-medium">
+                <span>
+                  {t(actionKey[entry.action])} · {statusLabel(entry.previousStatus ?? "")}
+                  {entry.status ? ` → ${statusLabel(entry.status)}` : ""}
+                </span>
+                <span>{fmtDateTime(entry.createdAt, lang as "en" | "fr")}</span>
+              </div>
+              <p>{t("admin.moderationActor", { name: entry.actorName ?? "—" })}</p>
+              <p className="text-muted-foreground">
+                {entry.reason || t("admin.moderationReasonEmpty")}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    );
+  };
+
+  const submitModeration = async (
+    entity: "posts" | "comments",
+    id: string,
+    action: "hide" | "restore" | "remove",
+  ) => {
+    const reason = reasons[id]?.trim() ?? "";
+    if (!reason) return;
+    try {
+      await api.post(`/admin/${entity}/${id}/moderate`, { action, reason });
+      toast.success(t("admin.saved"));
+      setReasons((current) => ({ ...current, [id]: "" }));
+      const historyKey = `${entity}:${id}`;
+      setHistory((current) => {
+        const next = { ...current };
+        delete next[historyKey];
+        return next;
+      });
+      setHistoryOpen((current) => ({ ...current, [historyKey]: false }));
+      setReload((current) => current + 1);
+      onChanged();
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    }
+  };
+
+  const statusLabel = (status: string) => {
+    const keys: Record<string, TranslationKey> = {
+      pending: "admin.moderationPending",
+      published: "admin.moderationPublished",
+      hidden: "admin.moderationHidden",
+      removed: "admin.moderationRemoved",
+    };
+    return keys[status] ? t(keys[status]) : status;
+  };
+  const actions = (entity: "posts" | "comments", id: string, status: string) => (
+    <div className="flex flex-wrap gap-2">
+      {status !== "hidden" && status !== "removed" && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!reasons[id]?.trim()}
+          onClick={() => void submitModeration(entity, id, "hide")}
+        >
+          {t("admin.moderationHide")}
+        </Button>
+      )}
+      {status !== "published" && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!reasons[id]?.trim()}
+          onClick={() => void submitModeration(entity, id, "restore")}
+        >
+          {t("admin.moderationRestore")}
+        </Button>
+      )}
+      {status !== "removed" && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-destructive"
+          disabled={!reasons[id]?.trim()}
+          onClick={() => void submitModeration(entity, id, "remove")}
+        >
+          {t("admin.remove")}
+        </Button>
+      )}
+    </div>
+  );
+  const reasonField = (id: string) => (
+    <Label className="space-y-1">
+      <span>{t("admin.moderationReason")}</span>
+      <Textarea
+        maxLength={1000}
+        value={reasons[id] ?? ""}
+        placeholder={t("admin.moderationReasonPlaceholder")}
+        onChange={(event) => setReasons((current) => ({ ...current, [id]: event.target.value }))}
+      />
+    </Label>
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant={kind === "posts" ? "default" : "outline"}
+          onClick={() => {
+            setKind("posts");
+            setPage(1);
+          }}
+        >
+          {t("admin.moderationPosts")}
+        </Button>
+        <Button
+          variant={kind === "comments" ? "default" : "outline"}
+          onClick={() => {
+            setKind("comments");
+            setPage(1);
+          }}
+        >
+          {t("admin.moderationComments")}
+        </Button>
+      </div>
+      <form
+        className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPage(1);
+          setFilters({ ...draft });
+        }}
+      >
+        <Label className="space-y-1">
+          <span>{t("admin.moderationStatus")}</span>
+          <Select
+            value={draft.status}
+            onValueChange={(value) => setDraft((current) => ({ ...current, status: value }))}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("admin.moderationAll")}</SelectItem>
+              <SelectItem value="pending">{t("admin.moderationPending")}</SelectItem>
+              <SelectItem value="published">{t("admin.moderationPublished")}</SelectItem>
+              <SelectItem value="hidden">{t("admin.moderationHidden")}</SelectItem>
+              <SelectItem value="removed">{t("admin.moderationRemoved")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </Label>
+        {kind === "posts" ? (
+          <Label className="space-y-1">
+            <span>{t("admin.moderationCategory")}</span>
+            <Select
+              value={draft.category || "all"}
+              onValueChange={(value) =>
+                setDraft((current) => ({ ...current, category: value === "all" ? "" : value }))
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("admin.moderationAll")}</SelectItem>
+                {(["discussion", "fanart", "live", "ai"] as const).map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {t(`wall.filter.${category}` as TranslationKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Label>
+        ) : (
+          <>
+            <Label className="space-y-1">
+              <span>{t("admin.moderationAuthor")}</span>
+              <Input
+                value={draft.author}
+                maxLength={100}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, author: event.target.value }))
+                }
+              />
+            </Label>
+            <Label className="space-y-1">
+              <span>{t("admin.moderationPostContext")}</span>
+              <Input
+                value={draft.post}
+                maxLength={32}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, post: event.target.value }))
+                }
+              />
+            </Label>
+          </>
+        )}
+        <Label className="space-y-1 sm:col-span-2">
+          <span>{t("admin.moderationSearch")}</span>
+          <Input
+            value={draft.q}
+            maxLength={100}
+            onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
+          />
+        </Label>
+        <Label className="space-y-1">
+          <span>{t("admin.moderationFrom")}</span>
+          <Input
+            type="date"
+            value={draft.from}
+            onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))}
+          />
+        </Label>
+        <Label className="space-y-1">
+          <span>{t("admin.moderationTo")}</span>
+          <Input
+            type="date"
+            value={draft.to}
+            onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))}
+          />
+        </Label>
+        <div className="flex items-end">
+          <Button type="submit">{t("admin.applyFilters")}</Button>
+        </div>
+      </form>
+      {kind === "posts" ? (
+        <ul className="space-y-3">
+          {posts.map((post) => (
+            <li key={post.id} className="space-y-3 rounded-xl border border-border bg-card p-4">
+              <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  {post.authorName} (@{post.authorUsername}) ·{" "}
+                  {t(`wall.filter.${post.category}` as TranslationKey)}
+                </span>
+                <span>
+                  {fmtDateTime(post.createdAt, lang as "en" | "fr")} · {statusLabel(post.status)}
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void toggleHistory("posts", post.id)}
+              >
+                {t("admin.moderationHistory")}
+              </Button>
+              {historyBlock("posts", post.id)}
+              <p className="whitespace-pre-wrap text-sm">{post.text}</p>
+              {post.image && (
+                <img className="max-h-56 rounded-lg object-contain" src={post.image} alt="" />
+              )}
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                {reasonField(post.id)}
+                <div className="flex items-end">{actions("posts", post.id, post.status)}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="space-y-3">
+          {comments.map((comment) => (
+            <li key={comment.id} className="space-y-3 rounded-xl border border-border bg-card p-4">
+              <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  {comment.authorName} (@{comment.authorUsername}) · {t("admin.moderationWall")}
+                </span>
+                <span>
+                  {fmtDateTime(comment.createdAt, lang as "en" | "fr")} ·{" "}
+                  {statusLabel(comment.status)}
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void toggleHistory("comments", comment.id)}
+              >
+                {t("admin.moderationHistory")}
+              </Button>
+              {historyBlock("comments", comment.id)}
+              <p className="whitespace-pre-wrap text-sm">{comment.text}</p>
+              <div className="rounded-lg bg-muted/50 p-3 text-xs">
+                <span className="font-medium">
+                  {t("admin.moderationContext")} ·{" "}
+                  {t(`wall.filter.${comment.postCategory}` as TranslationKey)} ·{" "}
+                  {statusLabel(comment.postStatus)}
+                </span>
+                <p className="mt-1 line-clamp-3">{comment.postText}</p>
+                <a
+                  className="mt-2 inline-block text-primary underline"
+                  href={`/wall#post-${comment.postId}`}
+                >
+                  {comment.postId}
+                </a>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                {reasonField(comment.id)}
+                <div className="flex items-end">
+                  {actions("comments", comment.id, comment.status)}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(kind === "posts" ? posts.length : comments.length) === 0 && (
+        <p className="rounded-xl border border-border p-6 text-center text-sm text-muted-foreground">
+          {t("admin.moderationEmpty")}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-3">
+        <Button
+          variant="outline"
+          disabled={page <= 1}
+          onClick={() => setPage((current) => current - 1)}
+        >
+          {t("common.previous")}
+        </Button>
+        <span className="text-sm text-muted-foreground">
+          {t("admin.moderationPage", { page, total: totalPages })}
+        </span>
+        <Button
+          variant="outline"
+          disabled={page >= totalPages}
+          onClick={() => setPage((current) => current + 1)}
+        >
+          {t("common.next")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function StatsBreakdown({
   title,
   values,
@@ -899,12 +1350,14 @@ function MemberAccessEditor({
   member,
   badgeCatalog,
   canManageRole,
+  canPromoteOnly,
   t,
   onSave,
 }: {
   member: Member & { status?: string };
   badgeCatalog: string[];
   canManageRole: boolean;
+  canPromoteOnly: boolean;
   t: (key: TranslationKey) => string;
   onSave: (changes: { role?: string; badges?: string[] }) => void;
 }) {
@@ -912,13 +1365,14 @@ function MemberAccessEditor({
     member.role === "admin" ? "admin" : "member",
   );
   const [badges, setBadges] = useState(member.badges);
+  const roleChanged = member.role === "premium" ? role === "admin" : role !== member.role;
   return (
     <details className="relative">
       <summary className="cursor-pointer list-none rounded-md px-2 py-1 text-xs text-primary hover:bg-muted">
         {t("admin.access")}
       </summary>
       <div className="absolute right-0 z-20 mt-2 w-64 space-y-3 rounded-lg border border-border bg-popover p-3 shadow-lg">
-        {canManageRole && member.role !== "premium" && (
+        {canManageRole && (member.role !== "admin" || !canPromoteOnly) && (
           <div className="space-y-1">
             <Label>{t("admin.role")}</Label>
             <Select value={role} onValueChange={(value) => setRole(value as "member" | "admin")}>
@@ -926,13 +1380,20 @@ function MemberAccessEditor({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="member">{t("role.member")}</SelectItem>
+                {!canPromoteOnly && member.role !== "premium" && (
+                  <SelectItem value="member">{t("role.member")}</SelectItem>
+                )}
+                {member.role === "premium" && (
+                  <SelectItem value="member" disabled>
+                    {t("role.premium")}
+                  </SelectItem>
+                )}
                 <SelectItem value="admin">{t("role.admin")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
-        {member.role === "premium" && (
+        {member.role === "premium" && !canPromoteOnly && (
           <p className="text-xs text-muted-foreground">{t("admin.premiumManaged")}</p>
         )}
         <div className="space-y-2">
@@ -957,7 +1418,15 @@ function MemberAccessEditor({
           size="sm"
           className="w-full"
           onClick={() =>
-            onSave({ ...(canManageRole && member.role !== "premium" ? { role } : {}), badges })
+            onSave({
+              ...(canManageRole &&
+              (!canPromoteOnly || role === "admin") &&
+              (member.role !== "admin" || !canPromoteOnly) &&
+              roleChanged
+                ? { role }
+                : {}),
+              badges,
+            })
           }
         >
           {t("admin.saveAccess")}

@@ -154,7 +154,7 @@ export function PostCard({ post }: { post: Post }) {
   };
 
   return (
-    <article className="rounded-xl border border-border bg-card p-4 sm:p-5">
+    <article id={`post-${post.id}`} className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <header className="flex items-center gap-3">
         <Link to="/members/$id" params={{ id: author.id }}>
           <Avatar member={author} />
