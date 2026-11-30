@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
-import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
+import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, fmtDateTime, pageHead } from "@/lib/format";
-import { IMG } from "@/data/images";
+import type { Member, Post } from "@/data/types";
 import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,10 +19,28 @@ export const Route = createFileRoute("/admin")({
 });
 
 function Admin() {
-  const { t, isAdmin, role, members, state, update, getMember, me } = useStore();
+  const { t, isAdmin, role, state, refresh, getMember, me } = useStore();
+  const [adminMembers, setAdminMembers] = useState<(Member & { status?: string })[]>([]);
+  const [moderationPosts, setModerationPosts] = useState<Post[]>([]);
   const [ev, setEv] = useState({ title: "", date: "", description: "" });
   const [poll, setPoll] = useState({ question: "", options: "" });
   const [official, setOfficial] = useState({ title: "", body: "" });
+  const loadAdmin = useCallback(async () => {
+    const [memberList, queue] = await Promise.all([
+      api.getPage<Member & { status?: string }>("/admin/members?per_page=100"),
+      api.getPage<Post>("/admin/moderation/posts?per_page=100"),
+    ]);
+    setAdminMembers(memberList.data);
+    setModerationPosts(queue.data);
+  }, []);
+  useEffect(() => {
+    if (isAdmin) void loadAdmin();
+  }, [isAdmin, loadAdmin]);
+  const done = () => {
+    void Promise.all([refresh(), loadAdmin()]);
+    toast.success(t("admin.saved"));
+  };
+
   if (!isAdmin)
     return (
       <div className="py-20 text-center">
@@ -30,7 +48,6 @@ function Admin() {
         <p className="mt-3 text-muted-foreground">{t("admin.denied")}</p>
       </div>
     );
-  const done = () => toast.success(t("admin.simulated"));
 
   return (
     <div>
@@ -48,8 +65,8 @@ function Admin() {
 
         <TabsContent value="members">
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-            {members.map((m) => {
-              const suspended = state.suspended.includes(m.id);
+            {adminMembers.map((m) => {
+              const suspended = m.status === "suspended";
               return (
                 <li
                   key={m.id}
@@ -73,13 +90,12 @@ function Admin() {
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                          update((s) => ({
-                            ...s,
-                            suspended: suspended
-                              ? s.suspended.filter((x) => x !== m.id)
-                              : [...s.suspended, m.id],
-                          }));
-                          done();
+                          void api
+                            .patch(`/admin/members/${m.id}`, {
+                              status: suspended ? "active" : "suspended",
+                            })
+                            .then(done)
+                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
                         }}
                       >
                         {suspended ? t("admin.approve") : t("admin.suspend")}
@@ -89,8 +105,10 @@ function Admin() {
                         variant="ghost"
                         className="text-destructive"
                         onClick={() => {
-                          update((s) => ({ ...s, removed: [...s.removed, m.id] }));
-                          done();
+                          void api
+                            .patch(`/admin/members/${m.id}`, { status: "removed" })
+                            .then(done)
+                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
                         }}
                       >
                         {t("admin.remove")}
@@ -106,7 +124,7 @@ function Admin() {
         <TabsContent value="moderation">
           <h3 className="mb-3 font-semibold">{t("admin.queue")}</h3>
           <ul className="space-y-2">
-            {state.posts.slice(0, 6).map((p) => (
+            {moderationPosts.slice(0, 6).map((p) => (
               <li
                 key={p.id}
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3 sm:flex"
@@ -119,7 +137,15 @@ function Admin() {
                   <p className="line-clamp-2 text-sm">{p.text}</p>
                 </div>
                 <div className="flex gap-1">
-                  <Button size="sm" variant="ghost" onClick={done}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      void api
+                        .post(`/admin/posts/${p.id}/moderate`, { action: "approve" })
+                        .then(done);
+                    }}
+                  >
                     {t("admin.approve")}
                   </Button>
                   <Button
@@ -127,8 +153,9 @@ function Admin() {
                     variant="ghost"
                     className="text-destructive"
                     onClick={() => {
-                      update((s) => ({ ...s, posts: s.posts.filter((x) => x.id !== p.id) }));
-                      done();
+                      void api
+                        .post(`/admin/posts/${p.id}/moderate`, { action: "remove" })
+                        .then(done);
                     }}
                   >
                     {t("admin.remove")}
@@ -145,24 +172,22 @@ function Admin() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!ev.title || !ev.date) return;
-              update((s) => ({
-                ...s,
-                events: [
-                  ...s.events,
-                  {
-                    id: newId("e"),
-                    title: ev.title,
-                    description: ev.description,
-                    date: new Date(ev.date).toISOString(),
-                    durationMin: 60,
-                    kind: "community",
-                    image: IMG.eventLive,
-                    attendees: 0,
-                  },
-                ],
-              }));
-              setEv({ title: "", date: "", description: "" });
-              done();
+              void api
+                .post("/events", {
+                  title: ev.title,
+                  description: ev.description || ev.title,
+                  startsAt: new Date(ev.date).toISOString(),
+                  durationMin: 60,
+                  kind: "community",
+                  mediaId: null,
+                  premiumOnly: false,
+                  status: "scheduled",
+                })
+                .then(() => {
+                  setEv({ title: "", date: "", description: "" });
+                  done();
+                })
+                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
             }}
           >
             <div>
@@ -219,20 +244,18 @@ function Admin() {
                 .map((o) => o.trim())
                 .filter(Boolean);
               if (!poll.question || opts.length < 2) return;
-              update((s) => ({
-                ...s,
-                polls: [
-                  {
-                    id: newId("o"),
-                    question: poll.question,
-                    closesAt: new Date(Date.now() + 7 * 864e5).toISOString(),
-                    options: opts.map((label, i) => ({ id: String(i), label, votes: 0 })),
-                  },
-                  ...s.polls,
-                ],
-              }));
-              setPoll({ question: "", options: "" });
-              done();
+              void api
+                .post("/polls", {
+                  question: poll.question,
+                  closesAt: new Date(Date.now() + 7 * 864e5).toISOString(),
+                  options: opts.map((label) => ({ label })),
+                  closed: false,
+                })
+                .then(() => {
+                  setPoll({ question: "", options: "" });
+                  done();
+                })
+                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
             }}
           >
             <div>
@@ -271,21 +294,20 @@ function Admin() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!official.title || !official.body) return;
-                update((s) => ({
-                  ...s,
-                  announcements: [
-                    {
-                      id: newId("a"),
-                      kind: "announcement",
-                      title: official.title,
-                      body: official.body,
-                      date: new Date().toISOString().slice(0, 10),
-                    },
-                    ...s.announcements,
-                  ],
-                }));
-                setOfficial({ title: "", body: "" });
-                done();
+                void api
+                  .post("/announcements", {
+                    kind: "announcement",
+                    title: official.title,
+                    body: official.body,
+                    mediaId: null,
+                    publishedOn: new Date().toISOString().slice(0, 10),
+                    status: "published",
+                  })
+                  .then(() => {
+                    setOfficial({ title: "", body: "" });
+                    done();
+                  })
+                  .catch((error: unknown) => toast.error(apiErrorText(t, error)));
               }}
             >
               <div>

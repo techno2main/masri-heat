@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
-import { NEWSLETTERS } from "@/data/mock";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import {
   NewsletterArticle,
@@ -20,7 +19,7 @@ export const Route = createFileRoute("/newsletters/")({
 
 function Newsletters() {
   const { t, state } = useStore();
-  const [latest, ...archive] = NEWSLETTERS;
+  const [latest, ...archive] = state.newsletters;
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title={t("news.title")} subtitle={t("news.subtitle")} />
@@ -43,7 +42,7 @@ function Newsletters() {
         <SectionTitle
           action={
             <span className="text-sm text-muted-foreground">
-              {t("news.readers", { n: state.newsletterSubscribed.length })}
+              {t("news.readers", { n: state.newsletterSubscribers })}
             </span>
           }
         >
@@ -59,7 +58,6 @@ function Newsletters() {
           </div>
         )}
       </section>
-      <p className="mt-8 text-xs text-muted-foreground">{t("news.demo")}</p>
     </div>
   );
 }

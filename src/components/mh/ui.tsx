@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { BadgeCheck, Heart, MessageCircle, Send } from "lucide-react";
 import type { Member, Post } from "@/data/types";
-import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
+import { api } from "@/lib/api/client";
 import { fmtDate, genderMark } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -132,34 +132,25 @@ export function BadgeChip({ id }: { id: string }) {
 }
 
 export function PostCard({ post }: { post: Post }) {
-  const { getMember, state, update, t, me } = useStore();
+  const { getMember, state, refresh, t, me } = useStore();
   const author = getMember(post.authorId);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const reacted = state.reacted.includes(post.id);
   if (!author) return null;
 
-  const toggleReact = () =>
-    update((s) => ({
-      ...s,
-      reacted: reacted ? s.reacted.filter((x) => x !== post.id) : [...s.reacted, post.id],
-      posts: s.posts.map((p) =>
-        p.id === post.id ? { ...p, reactions: p.reactions + (reacted ? -1 : 1) } : p,
-      ),
-    }));
+  const toggleReact = () => {
+    const request = reacted
+      ? api.delete(`/posts/${post.id}/reactions`)
+      : api.post(`/posts/${post.id}/reactions`);
+    void request.then(() => refresh());
+  };
   const addComment = () => {
     if (!text.trim() || !me) return;
-    const c = {
-      id: newId("c"),
-      authorId: me.id,
-      text: text.trim(),
-      createdAt: new Date().toISOString(),
-    };
-    update((s) => ({
-      ...s,
-      posts: s.posts.map((p) => (p.id === post.id ? { ...p, comments: [...p.comments, c] } : p)),
-    }));
-    setText("");
+    void api
+      .post(`/posts/${post.id}/comments`, { text: text.trim() })
+      .then(() => refresh())
+      .then(() => setText(""));
   };
 
   return (

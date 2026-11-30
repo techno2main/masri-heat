@@ -18,10 +18,8 @@ import {
   Users,
   Vote,
   UserRound,
-  Repeat,
 } from "lucide-react";
 import { useStore } from "@/lib/store-context";
-import { NOTIFICATIONS, DEMO_ACCOUNTS } from "@/data/mock";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName } from "./ui";
 import { LangToggle } from "./LangToggle";
@@ -82,7 +80,7 @@ function Logo() {
 }
 
 function AccountMenu() {
-  const { me, t, update } = useStore();
+  const { me, t, logout } = useStore();
   const navigate = useNavigate();
   if (!me) return null;
   return (
@@ -106,22 +104,9 @@ function AccountMenu() {
           <UserRound /> {t("nav.profile")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs text-muted-foreground">
-          <Repeat className="mr-1 inline size-3" />
-          {t("account.switch")}
-        </DropdownMenuLabel>
-        {(Object.entries(DEMO_ACCOUNTS) as [keyof typeof DEMO_ACCOUNTS, string][]).map(
-          ([role, id]) => (
-            <DropdownMenuItem key={role} onClick={() => update((s) => ({ ...s, accountId: id }))}>
-              {t(`role.${role}`)}
-            </DropdownMenuItem>
-          ),
-        )}
-        <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => {
-            update((s) => ({ ...s, accountId: null }));
-            navigate({ to: "/login" });
+            void logout().finally(() => navigate({ to: "/login" }));
           }}
         >
           <LogOut /> {t("account.signOut")}
@@ -161,7 +146,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 function useUnread() {
   const { state } = useStore();
-  return NOTIFICATIONS.filter((n) => !state.read.includes(n.id)).length;
+  return state.unreadNotifications;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -195,9 +180,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo />
         </div>
         <NavLinks />
-        <p className="mt-auto px-2 text-[11px] leading-relaxed text-muted-foreground">
-          {t("common.demo")}
-        </p>
       </aside>
       <div className="min-w-0 pb-20 lg:pb-0">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/85 px-4 py-3 backdrop-blur-md sm:px-6">

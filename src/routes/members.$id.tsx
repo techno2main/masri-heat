@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pencil, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
+import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, pageHead } from "@/lib/format";
 import {
   Avatar,
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/members/$id")({
 
 function Profile() {
   const { id } = Route.useParams();
-  const { t, getMember, state, me, update } = useStore();
+  const { t, getMember, state, me, refresh } = useStore();
   const m = getMember(id);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ displayName: "", username: "", bio: "" });
@@ -52,21 +53,20 @@ function Profile() {
     );
   const posts = state.posts.filter((p) => p.authorId === m.id);
   const isMe = me?.id === m.id;
-  const save = () => {
+  const save = async () => {
     if (!form.displayName.trim() || !form.username.trim()) return;
-    update((s) => ({
-      ...s,
-      profiles: {
-        ...s.profiles,
-        [m.id]: {
-          displayName: form.displayName.trim(),
-          username: form.username.trim().replace(/^@/, ""),
-          bio: form.bio.trim(),
-        },
-      },
-    }));
-    setOpen(false);
-    toast.success(t("profile.saved"));
+    try {
+      await api.patch("/members/me", {
+        displayName: form.displayName.trim(),
+        username: form.username.trim().replace(/^@/, ""),
+        bio: form.bio.trim(),
+      });
+      await refresh();
+      setOpen(false);
+      toast.success(t("profile.saved"));
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    }
   };
   return (
     <div className="mx-auto max-w-3xl">

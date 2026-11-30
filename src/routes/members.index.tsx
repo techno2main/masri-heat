@@ -12,12 +12,10 @@ export const Route = createFileRoute("/members/")({
 });
 
 function Members() {
-  const { t, members, state } = useStore();
+  const { t, members } = useStore();
   const [q, setQ] = useState("");
-  const list = members.filter(
-    (m) =>
-      !state.suspended.includes(m.id) &&
-      `${m.displayName} ${m.username} ${m.country}`.toLowerCase().includes(q.toLowerCase()),
+  const list = members.filter((m) =>
+    `${m.displayName} ${m.username} ${m.country}`.toLowerCase().includes(q.toLowerCase()),
   );
   return (
     <div>

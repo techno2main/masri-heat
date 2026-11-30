@@ -3,7 +3,6 @@ import { useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
-import { GALLERY } from "@/data/mock";
 import type { GalleryItem } from "@/data/types";
 import { MemberName, PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -52,10 +51,10 @@ function Gallery() {
   const cat = search.cat ?? "all";
   const navigate = Route.useNavigate();
   const [item, setItem] = useState<GalleryItem | null>(null);
-  const list = GALLERY.filter(
+  const list = state.gallery.filter(
     (g) => (type === "all" || g.type === type) && (cat === "all" || g.category === cat),
   );
-  const collections = [...new Set(GALLERY.map((g) => g.collection))];
+  const collections = [...new Set(state.gallery.map((g) => g.collection))];
   const creator = item ? getMember(item.creatorId) : undefined;
   return (
     <div>
@@ -64,7 +63,7 @@ function Gallery() {
         <SectionTitle>{t("gallery.collections")}</SectionTitle>
         <div className="grid gap-3 sm:grid-cols-3">
           {collections.map((c) => {
-            const items = GALLERY.filter((g) => g.collection === c);
+            const items = state.gallery.filter((g) => g.collection === c);
             return (
               <div key={c} className="relative overflow-hidden rounded-xl gold-frame">
                 <img

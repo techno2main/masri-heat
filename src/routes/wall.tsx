@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
-import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
+import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import type { PostCategory } from "@/data/types";
 import { Avatar, PageHeader, PostCard } from "@/components/mh/ui";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/wall")({
 });
 
 function Wall() {
-  const { t, state, update, me } = useStore();
+  const { t, state, refresh, me } = useStore();
   const cat = Route.useSearch().cat ?? "all";
   const navigate = Route.useNavigate();
   const [text, setText] = useState("");
@@ -53,27 +53,25 @@ function Wall() {
     r.onload = () => setImage(String(r.result));
     r.readAsDataURL(f);
   };
-  const publish = () => {
+  const publish = async () => {
     if (!me || !text.trim()) return;
-    update((s) => ({
-      ...s,
-      posts: [
-        {
-          id: newId("p"),
-          authorId: me.id,
-          text: text.trim(),
-          category,
-          createdAt: new Date().toISOString(),
-          reactions: 0,
-          comments: [],
-          ...(image ? { image } : {}),
-        },
-        ...s.posts,
-      ],
-    }));
-    setText("");
-    setImage(null);
-    toast.success(t("wall.posted"));
+    try {
+      let mediaId: string | null = null;
+      if (image) {
+        const blob = await fetch(image).then((response) => response.blob());
+        const file = new File([blob], "community-image.jpg", { type: blob.type || "image/jpeg" });
+        const form = new FormData();
+        form.append("file", file);
+        mediaId = (await api.form<{ id: string }>("/media", form)).id;
+      }
+      await api.post("/posts", { text: text.trim(), category, mediaId });
+      await refresh();
+      setText("");
+      setImage(null);
+      toast.success(t("wall.posted"));
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    }
   };
 
   return (

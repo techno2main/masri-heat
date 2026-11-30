@@ -4,23 +4,24 @@ import { toast } from "sonner";
 import type { Newsletter } from "@/data/types";
 import { fmtDate } from "@/lib/format";
 import { useStore } from "@/lib/store-context";
+import { api, apiErrorText } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MemberName } from "./ui";
 
 /** Subscription status card: works for every demo account, persisted with the store. */
 export function NewsletterSubscription({ className }: { className?: string }) {
-  const { t, me, state, update } = useStore();
+  const { t, me, state, refresh } = useStore();
   const subscribed = !!me && state.newsletterSubscribed.includes(me.id);
   const toggle = () => {
     if (!me) return;
-    update((s) => ({
-      ...s,
-      newsletterSubscribed: subscribed
-        ? s.newsletterSubscribed.filter((id) => id !== me.id)
-        : [...s.newsletterSubscribed, me.id],
-    }));
-    toast.success(t(subscribed ? "news.unsubscribedToast" : "news.subscribedToast"));
+    const request = subscribed
+      ? api.delete("/newsletters/subscription")
+      : api.put("/newsletters/subscription");
+    void request
+      .then(() => refresh())
+      .then(() => toast.success(t(subscribed ? "news.unsubscribedToast" : "news.subscribedToast")))
+      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
   };
   const Icon = subscribed ? MailCheck : Mail;
   return (

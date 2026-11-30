@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bell, Calendar, Crown, Heart, MessageCircle, Star } from "lucide-react";
 import { useStore } from "@/lib/store-context";
+import { api } from "@/lib/api/client";
 import { fmtDateTime, pageHead } from "@/lib/format";
-import { NOTIFICATIONS } from "@/data/mock";
 import type { NotificationKind } from "@/data/types";
 import { PageHeader } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
@@ -23,10 +23,11 @@ export const Route = createFileRoute("/notifications")({
 });
 
 function Notifications() {
-  const { t, state, update } = useStore();
-  const markRead = (id: string) =>
-    update((s) => (s.read.includes(id) ? s : { ...s, read: [...s.read, id] }));
-  const unread = NOTIFICATIONS.filter((n) => !state.read.includes(n.id)).length;
+  const { t, state, refresh } = useStore();
+  const markRead = (id: string) => {
+    void api.post(`/notifications/${id}/read`).then(() => refresh());
+  };
+  const unread = state.unreadNotifications;
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={t("notif.title")}>
@@ -38,14 +39,14 @@ function Notifications() {
             variant="outline"
             size="sm"
             disabled={unread === 0}
-            onClick={() => update((s) => ({ ...s, read: NOTIFICATIONS.map((n) => n.id) }))}
+            onClick={() => void api.post("/notifications/read-all").then(() => refresh())}
           >
             {t("notif.markAll")}
           </Button>
         </div>
       </PageHeader>
       <ul className="space-y-2">
-        {NOTIFICATIONS.map((n) => {
+        {state.notifications.map((n) => {
           const Icon = ICONS[n.kind];
           const isUnread = !state.read.includes(n.id);
           return (

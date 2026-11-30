@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Check, Clock, Lock, Star, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
+import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDateTime, pageHead } from "@/lib/format";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/events")({
 });
 
 function Events() {
-  const { t, state, update, isPremium } = useStore();
+  const { t, state, refresh, isPremium } = useStore();
   const [day, setDay] = useState<Date | undefined>(undefined);
   const eventDays = state.events.map((e) => new Date(e.date));
   const sameDay = (a: Date, b: Date) =>
@@ -33,19 +34,14 @@ function Events() {
         ),
     );
   const setRsvp = (id: string, v: "going" | "interested") => {
-    update((s) => {
-      const cur = s.rsvp[id];
-      const rsvp = { ...s.rsvp };
-      if (cur === v) delete rsvp[id];
-      else rsvp[id] = v;
-      const delta = v === "going" ? (cur === "going" ? -1 : 1) : cur === "going" ? -1 : 0;
-      return {
-        ...s,
-        rsvp,
-        events: s.events.map((e) => (e.id === id ? { ...e, attendees: e.attendees + delta } : e)),
-      };
-    });
-    toast.success(t("events.rsvpSaved"));
+    const request =
+      state.rsvp[id] === v
+        ? api.delete(`/events/${id}/rsvp`)
+        : api.put(`/events/${id}/rsvp`, { status: v });
+    void request
+      .then(() => refresh())
+      .then(() => toast.success(t("events.rsvpSaved")))
+      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
   };
   return (
     <div>

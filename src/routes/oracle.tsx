@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
+import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, pageHead } from "@/lib/format";
 import type { Poll } from "@/data/types";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
@@ -14,25 +15,17 @@ export const Route = createFileRoute("/oracle")({
 });
 
 function PollCard({ poll }: { poll: Poll }) {
-  const { t, state, update } = useStore();
+  const { t, state, refresh } = useStore();
   const voted = state.votes[poll.id];
   const total = poll.options.reduce((a, o) => a + o.votes, 0);
   const showResults = !!voted || !!poll.closed;
   const vote = (optId: string) => {
     if (voted || poll.closed) return;
-    update((s) => ({
-      ...s,
-      votes: { ...s.votes, [poll.id]: optId },
-      polls: s.polls.map((p) =>
-        p.id === poll.id
-          ? {
-              ...p,
-              options: p.options.map((o) => (o.id === optId ? { ...o, votes: o.votes + 1 } : o)),
-            }
-          : p,
-      ),
-    }));
-    toast.success(t("oracle.voted"));
+    void api
+      .post(`/polls/${poll.id}/votes`, { optionId: optId })
+      .then(() => refresh())
+      .then(() => toast.success(t("oracle.voted")))
+      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
   };
   return (
     <article className="rounded-xl border border-border bg-card p-5">

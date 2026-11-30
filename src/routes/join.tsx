@@ -1,11 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { CheckCircle2, Sparkles } from "lucide-react";
-import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
+import { apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
-import { INVITATION_CODES } from "@/data/mock";
-import { IMG } from "@/data/images";
 import { GateLayout } from "@/components/mh/GateLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,53 +16,63 @@ export const Route = createFileRoute("/join")({
 });
 
 function Join() {
-  const { t, update } = useStore();
+  const { t, verifyInvitation, register } = useStore();
   const navigate = useNavigate();
   const [step, setStep] = useState<"code" | "form" | "done">("code");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", country: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    country: "",
+    password: "",
+    passwordConfirm: "",
+  });
+  const [busy, setBusy] = useState(false);
 
-  const verify = () => {
-    if (INVITATION_CODES.includes(code.trim().toUpperCase())) {
-      setError("");
-      setStep("form");
-    } else setError(t("join.invalid"));
+  const verify = async () => {
+    setBusy(true);
+    try {
+      const result = await verifyInvitation(code.trim().toUpperCase());
+      if (result.valid) {
+        setError("");
+        setStep("form");
+      } else setError(t("join.invalid"));
+    } catch (reason) {
+      setError(apiErrorText(t, reason));
+    } finally {
+      setBusy(false);
+    }
   };
-  const create = () => {
-    if (!form.name.trim() || !form.email.trim() || !form.country.trim()) {
-      setError(t("join.required"));
+  const create = async () => {
+    if (
+      !form.name.trim() ||
+      !form.email.trim() ||
+      !form.country.trim() ||
+      form.password.length < 10 ||
+      form.password !== form.passwordConfirm
+    ) {
+      setError(
+        form.password !== form.passwordConfirm ? t("join.passwordMismatch") : t("join.required"),
+      );
       return;
     }
-    const id = newId("u");
-    const username =
-      form.name
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, ".")
-        .replace(/^\.|\.$/g, "") || id;
-    update((s) => ({
-      ...s,
-      accountId: id,
-      extraMembers: [
-        ...s.extraMembers,
-        {
-          id,
-          displayName: form.name.trim(),
-          username,
-          bio: "",
-          country: form.country.trim(),
-          joinedAt: new Date().toISOString().slice(0, 10),
-          role: "member",
-          badges: [],
-          cover: IMG.pyramidCity,
-          hue: Math.floor(Math.random() * 360),
-          postsCount: 0,
-        },
-      ],
-    }));
-    setError("");
-    setStep("done");
+    setBusy(true);
+    try {
+      await register({
+        code: code.trim().toUpperCase(),
+        name: form.name,
+        email: form.email,
+        country: form.country,
+        password: form.password,
+      });
+      setError("");
+      setStep("done");
+    } catch (reason) {
+      setError(apiErrorText(t, reason));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -77,7 +85,7 @@ function Join() {
             className="mt-6 space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
-              verify();
+              void verify();
             }}
           >
             <Label htmlFor="code">{t("join.code")}</Label>
@@ -93,7 +101,7 @@ function Join() {
                 {error}
               </p>
             )}
-            <Button type="submit" className="w-full bg-gold">
+            <Button type="submit" disabled={busy} className="w-full bg-gold">
               {t("join.verify")}
             </Button>
             <p className="text-xs text-muted-foreground">{t("join.hint")}</p>
@@ -141,12 +149,38 @@ function Join() {
                 onChange={(e) => setForm({ ...form, country: e.target.value })}
               />
             </div>
+            <div>
+              <Label htmlFor="join-password">{t("join.password")}</Label>
+              <Input
+                id="join-password"
+                type="password"
+                minLength={10}
+                maxLength={128}
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="join-password-confirm">{t("join.passwordConfirm")}</Label>
+              <Input
+                id="join-password-confirm"
+                type="password"
+                minLength={10}
+                maxLength={128}
+                autoComplete="new-password"
+                value={form.passwordConfirm}
+                onChange={(e) => setForm({ ...form, passwordConfirm: e.target.value })}
+                required
+              />
+            </div>
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
-            <Button type="submit" className="w-full bg-gold">
+            <Button type="submit" disabled={busy} className="w-full bg-gold">
               {t("join.create")}
             </Button>
           </form>

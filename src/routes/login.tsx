@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Crown, KeyRound, Shield, Star, User } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useStore } from "@/lib/store-context";
+import { apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
-import { DEMO_ACCOUNTS } from "@/data/mock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,17 +15,13 @@ export const Route = createFileRoute("/login")({
   component: Login,
 });
 
-const ICON = { member: User, premium: Crown, admin: Shield, ellene: Star };
-
 function Login() {
-  const { t, update } = useStore();
+  const { t, login } = useStore();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const enter = (id: string) => {
-    update((s) => ({ ...s, accountId: id }));
-    navigate({ to: "/" });
-  };
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <GateLayout>
       <div className="mb-2 font-display text-2xl font-bold tracking-[0.15em] text-gold lg:hidden">
@@ -37,7 +33,13 @@ function Login() {
         className="mt-6 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (email && password) enter(DEMO_ACCOUNTS.member);
+          if (!email || !password || busy) return;
+          setBusy(true);
+          setError("");
+          void login(email, password)
+            .then(() => navigate({ to: "/" }))
+            .catch((reason: unknown) => setError(apiErrorText(t, reason)))
+            .finally(() => setBusy(false));
         }}
       >
         <div>
@@ -60,26 +62,15 @@ function Login() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <Button type="submit" className="w-full bg-gold">
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" disabled={busy} className="w-full bg-gold">
           {t("login.submit")}
         </Button>
       </form>
-      <div className="mt-8 rounded-xl border border-primary/30 bg-card p-4">
-        <div className="text-sm font-semibold text-primary">{t("login.demo")}</div>
-        <p className="mt-1 text-xs text-muted-foreground">{t("login.demoHint")}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {(Object.entries(DEMO_ACCOUNTS) as [keyof typeof DEMO_ACCOUNTS, string][]).map(
-            ([role, id]) => {
-              const Icon = ICON[role];
-              return (
-                <Button key={role} variant="outline" size="sm" onClick={() => enter(id)}>
-                  <Icon /> {t(`role.${role}`)}
-                </Button>
-              );
-            },
-          )}
-        </div>
-      </div>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {t("login.noAccount")}{" "}
         <Link to="/join" className="font-semibold text-primary">

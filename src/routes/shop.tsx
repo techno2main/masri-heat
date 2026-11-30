@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
 import { fmtMoney, pageHead } from "@/lib/format";
-import { PRODUCTS } from "@/data/mock";
+import { api, apiErrorText } from "@/lib/api/client";
 import type { Product } from "@/data/types";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
@@ -28,7 +27,7 @@ export const Route = createFileRoute("/shop")({
 });
 
 function ProductCard({ p }: { p: Product }) {
-  const { t, state, update } = useStore();
+  const { t, state, refresh } = useStore();
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
       <img
@@ -50,8 +49,14 @@ function ProductCard({ p }: { p: Product }) {
           <Button
             size="sm"
             onClick={() => {
-              update((s) => ({ ...s, cart: [...s.cart, p.id] }));
-              toast.success(t("shop.added"));
+              const current = state.cart.filter((id) => id === p.id).length;
+              const request = current
+                ? api.patch(`/cart/items/${p.id}`, { quantity: current + 1 })
+                : api.post("/cart/items", { productId: p.id, quantity: 1 });
+              void request
+                .then(() => refresh())
+                .then(() => toast.success(t("shop.added")))
+                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
             }}
           >
             {t("shop.add")}
@@ -63,25 +68,20 @@ function ProductCard({ p }: { p: Product }) {
 }
 
 function Shop() {
-  const { t, state, update } = useStore();
+  const { t, state, refresh } = useStore();
   const cat = Route.useSearch().cat ?? "all";
   const navigate = Route.useNavigate();
   const cartItems = state.cart
-    .map((id, i) => ({ i, p: PRODUCTS.find((x) => x.id === id) }))
+    .map((id, i) => ({ i, p: state.products.find((x) => x.id === id) }))
     .filter((x): x is { i: number; p: Product } => !!x.p);
   const total = cartItems.reduce((a, x) => a + x.p.price, 0);
-  const list = cat === "all" ? PRODUCTS : PRODUCTS.filter((p) => p.category === cat);
+  const list = cat === "all" ? state.products : state.products.filter((p) => p.category === cat);
   const checkout = () => {
-    const date = new Date().toISOString().slice(0, 10);
-    update((s) => ({
-      ...s,
-      cart: [],
-      purchases: [
-        ...cartItems.map((x) => ({ id: newId("h"), label: x.p.name, amount: x.p.price, date })),
-        ...s.purchases,
-      ],
-    }));
-    toast.success(t("shop.checkoutDone"));
+    void api
+      .post("/checkout", {}, { "Idempotency-Key": crypto.randomUUID() })
+      .then(() => refresh())
+      .then(() => toast.success(t("shop.checkoutDone")))
+      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
   };
   return (
     <div>
@@ -111,9 +111,16 @@ function Shop() {
                       size="icon"
                       variant="ghost"
                       aria-label={t("shop.remove")}
-                      onClick={() =>
-                        update((s) => ({ ...s, cart: s.cart.filter((_, j) => j !== i) }))
-                      }
+                      onClick={() => {
+                        const quantity = state.cart.filter((id) => id === p.id).length;
+                        const request =
+                          quantity > 1
+                            ? api.patch(`/cart/items/${p.id}`, { quantity: quantity - 1 })
+                            : api.delete(`/cart/items/${p.id}`);
+                        void request
+                          .then(() => refresh())
+                          .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                      }}
                     >
                       <Trash2 />
                     </Button>
@@ -136,9 +143,11 @@ function Shop() {
       <section className="mb-10">
         <SectionTitle>{t("shop.featured")}</SectionTitle>
         <div className="grid gap-4 sm:grid-cols-3">
-          {PRODUCTS.filter((p) => p.featured).map((p) => (
-            <ProductCard key={p.id} p={p} />
-          ))}
+          {state.products
+            .filter((p) => p.featured)
+            .map((p) => (
+              <ProductCard key={p.id} p={p} />
+            ))}
         </div>
       </section>
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">

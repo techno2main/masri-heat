@@ -4,7 +4,6 @@ import { Check, Crown, Lock, Play } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
-import { PREMIUM } from "@/data/mock";
 import type { PremiumItem } from "@/data/types";
 import { PageHeader } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
@@ -26,7 +25,7 @@ export const Route = createFileRoute("/sanctuary")({
 });
 
 function Sanctuary() {
-  const { t, isPremium } = useStore();
+  const { t, isPremium, state } = useStore();
   const [item, setItem] = useState<PremiumItem | null>(null);
   return (
     <div>
@@ -58,7 +57,7 @@ function Sanctuary() {
         </section>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {PREMIUM.map((p) => (
+        {state.premium.map((p) => (
           <button
             key={p.id}
             disabled={!isPremium}

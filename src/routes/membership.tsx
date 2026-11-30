@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Crown, Minus } from "lucide-react";
 import { toast } from "sonner";
-import { newId } from "@/lib/id";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtMoney, pageHead } from "@/lib/format";
-import { APP_CONFIG } from "@/config/app";
+import { api, apiErrorText } from "@/lib/api/client";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,26 +18,15 @@ export const Route = createFileRoute("/membership")({
 });
 
 function Membership() {
-  const { t, state, update, me, isPremium } = useStore();
-  const { monthly, annual } = APP_CONFIG.premiumPlans;
+  const { t, state, me, isPremium, refresh } = useStore();
+  const { monthly, annual } = state.premiumPlans;
   const subscribe = (plan: "monthly" | "annual") => {
     if (!me) return;
-    const amount = plan === "monthly" ? monthly : annual;
-    update((s) => ({
-      ...s,
-      roleOverride:
-        me.role === "member" ? { ...s.roleOverride, [me.id]: "premium" } : s.roleOverride,
-      purchases: [
-        {
-          id: newId("h"),
-          label: `${t(plan === "monthly" ? "membership.monthly" : "membership.annual")}`,
-          amount,
-          date: new Date().toISOString().slice(0, 10),
-        },
-        ...s.purchases,
-      ],
-    }));
-    toast.success(t("membership.simulated"));
+    void api
+      .post("/subscriptions", { planCode: plan })
+      .then(() => refresh())
+      .then(() => toast.success(t("membership.simulated")))
+      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
   };
   const plans = [
     {
@@ -135,7 +123,6 @@ function Membership() {
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">{t("membership.simulated")}</p>
       <section className="mt-10">
         <SectionTitle>{t("membership.history")}</SectionTitle>
         {state.purchases.length === 0 ? (

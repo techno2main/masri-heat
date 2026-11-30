@@ -3,7 +3,6 @@ import { ArrowRight, Crown, Lock } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtDateTime, fmtNumber, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
-import { COMMUNITY_STATS, GALLERY, PREMIUM } from "@/data/mock";
 import { PostCard, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 
@@ -18,12 +17,18 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { t, me, state, isPremium } = useStore();
-  const upcoming = state.events.filter((e) => e.date >= "2026-11-28").slice(0, 3);
+  const upcoming = state.events.filter((e) => e.date >= new Date().toISOString()).slice(0, 3);
   const next = upcoming[0];
   const stats = [
-    { label: t("home.stat.members"), value: fmtNumber(COMMUNITY_STATS.members, state.lang) },
-    { label: t("home.stat.posts"), value: fmtNumber(COMMUNITY_STATS.postsThisWeek, state.lang) },
-    { label: t("home.stat.countries"), value: fmtNumber(COMMUNITY_STATS.countries, state.lang) },
+    { label: t("home.stat.members"), value: fmtNumber(state.communityStats.members, state.lang) },
+    {
+      label: t("home.stat.posts"),
+      value: fmtNumber(state.communityStats.postsThisWeek, state.lang),
+    },
+    {
+      label: t("home.stat.countries"),
+      value: fmtNumber(state.communityStats.countries, state.lang),
+    },
     { label: t("home.stat.live"), value: next ? fmtDate(next.date, state.lang) : "—" },
   ];
   return (
@@ -140,7 +145,7 @@ function Home() {
           {t("home.featuredAi")}
         </SectionTitle>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {GALLERY.slice(0, 4).map((g) => (
+          {state.gallery.slice(0, 4).map((g) => (
             <Link
               key={g.id}
               to="/gallery"
@@ -171,7 +176,7 @@ function Home() {
           {t("home.premiumPreview")}
         </SectionTitle>
         <div className="grid gap-3 sm:grid-cols-3">
-          {PREMIUM.slice(0, 3).map((p) => (
+          {state.premium.slice(0, 3).map((p) => (
             <Link
               key={p.id}
               to="/sanctuary"

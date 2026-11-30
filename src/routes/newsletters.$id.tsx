@@ -2,26 +2,20 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
-import { NEWSLETTERS } from "@/data/mock";
 import { PageHeader } from "@/components/mh/ui";
 import { NewsletterArticle, NewsletterSubscription } from "@/components/mh/newsletter";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/newsletters/$id")({
-  head: ({ params }) => {
-    const edition = NEWSLETTERS.find((n) => n.id === params.id);
-    return edition
-      ? pageHead(`Papyrus #${edition.issue} — ${edition.title}`, edition.subtitle)
-      : pageHead("Papyrus", "The MASRI HEAT newsletter archive.");
-  },
+  head: () => pageHead("Papyrus", "The MASRI HEAT newsletter archive."),
   component: NewsletterEdition,
 });
 
 function NewsletterEdition() {
   const { id } = Route.useParams();
-  const { t } = useStore();
-  const index = NEWSLETTERS.findIndex((n) => n.id === id);
-  const newsletter = NEWSLETTERS[index];
+  const { t, state } = useStore();
+  const index = state.newsletters.findIndex((n) => n.id === id);
+  const newsletter = state.newsletters[index];
 
   if (!newsletter) {
     return (
@@ -36,9 +30,9 @@ function NewsletterEdition() {
     );
   }
 
-  // NEWSLETTERS is newest first: index - 1 is a newer edition, index + 1 an older one.
-  const newer = index > 0 ? NEWSLETTERS[index - 1] : undefined;
-  const older = index < NEWSLETTERS.length - 1 ? NEWSLETTERS[index + 1] : undefined;
+  // Editions are newest first: index - 1 is newer and index + 1 is older.
+  const newer = index > 0 ? state.newsletters[index - 1] : undefined;
+  const older = index < state.newsletters.length - 1 ? state.newsletters[index + 1] : undefined;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -78,7 +72,6 @@ function NewsletterEdition() {
           </Link>
         )}
       </nav>
-      <p className="mt-8 text-xs text-muted-foreground">{t("news.demo")}</p>
     </div>
   );
 }
