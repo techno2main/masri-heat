@@ -65,6 +65,17 @@ export type Poll = {
   myVote?: string | null;
 };
 
+export type Invitation = {
+  id: number;
+  code: string;
+  maxUses: number | null;
+  usesCount: number;
+  remainingUses: number | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+};
+
 export type NotificationKind =
   "post" | "comment" | "reaction" | "event" | "announcement" | "premium";
 export type NotificationItem = {
