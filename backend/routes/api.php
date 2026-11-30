@@ -16,6 +16,7 @@ use App\Http\Controllers\ShopController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\StatsController;
+use App\Http\Controllers\AccountController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -41,6 +42,8 @@ return [
     ['POST', '/auth/login', [AuthController::class, 'login']],
     ['POST', '/auth/logout', [AuthController::class, 'logout']],
     ['GET', '/auth/me', [AuthController::class, 'me']],
+    ['GET', '/me/export', [AccountController::class, 'export']],
+    ['DELETE', '/me', [AccountController::class, 'destroy']],
     ['POST', '/auth/invitation/verify', [AuthController::class, 'verifyInvitation']],
     ['POST', '/auth/register', [AuthController::class, 'register']],
     ['PATCH', '/auth/password', [AuthController::class, 'changePassword']],
