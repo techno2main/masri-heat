@@ -49,6 +49,7 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/bin/seed-demo.php') -Des
 Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/storage/seed/mock.json') -Destination $storageSeed
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/001-schema.sql') -Destination $sql
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/002-seed-core.sql') -Destination $sql
+Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/003-moderation-states.sql') -Destination $sql
 
 $apiIndex = @'
 <?php
@@ -67,7 +68,7 @@ $readme = @'
 
 - `www/` se déploie dans `/home/<compte>/www/`.
 - `backend/` se déploie dans `/home/<compte>/masri-heat/backend/`, hors du répertoire public.
-- `sql/001-schema.sql` puis `sql/002-seed-core.sql` sont les scripts de création de base.
+- `sql/001-schema.sql` puis `sql/002-seed-core.sql` créent la base ; `sql/003-moderation-states.sql` met à niveau une base existante pour la modération réversible.
 - `www/api/index.php` utilise le chemin prévu par le PA : `../../../masri-heat/backend/bootstrap.php`.
 - Aucun fichier `.env`, log, média privé ou identifiant de base n'est inclus.
 
