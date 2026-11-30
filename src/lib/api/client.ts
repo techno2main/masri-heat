@@ -92,6 +92,8 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   order_not_paid: "admin.shopOrderUnpaid",
   fulfillment_transition_invalid: "admin.shopInvalidTransition",
   physical_item_required: "admin.shopPhysicalRequired",
+  plan_not_found: "error.notFound",
+  already_subscribed: "membership.alreadySubscribed",
   validation_failed: "error.validation",
   weak_password: "error.passwordWeak",
   invitation_invalid: "error.invitationInvalid",

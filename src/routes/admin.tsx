@@ -4,7 +4,7 @@ import { ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
 import { api, apiErrorText } from "@/lib/api/client";
-import { fmtDate, fmtDateTime, pageHead } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, pageHead } from "@/lib/format";
 import type { EventItem, Invitation, Member, Poll, Post } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
@@ -73,6 +73,7 @@ function Admin() {
           <TabsTrigger value="audit">{t("admin.audit")}</TabsTrigger>
           <TabsTrigger value="stats">{t("admin.stats")}</TabsTrigger>
           <TabsTrigger value="shop">{t("admin.shop")}</TabsTrigger>
+          <TabsTrigger value="plans">{t("admin.premiumPlans")}</TabsTrigger>
           {role === "ellene" && (
             <TabsTrigger value="official">{t("admin.ellenePanel")}</TabsTrigger>
           )}
@@ -512,6 +513,10 @@ function Admin() {
           <AdminShopPanel t={t} lang={state.lang} />
         </TabsContent>
 
+        <TabsContent value="plans">
+          <AdminPlansPanel t={t} lang={state.lang} />
+        </TabsContent>
+
         {role === "ellene" && (
           <TabsContent value="official">
             <form
@@ -558,6 +563,144 @@ function Admin() {
           </TabsContent>
         )}
       </Tabs>
+    </div>
+  );
+}
+
+type AdminPlan = {
+  code: "monthly" | "annual";
+  name: string;
+  amount: string;
+  currency: string;
+  interval: "month" | "year";
+  isActive: boolean;
+};
+
+function AdminPlansPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+  const [plans, setPlans] = useState<AdminPlan[]>([]);
+  const [editing, setEditing] = useState<AdminPlan | null>(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const load = useCallback(async () => {
+    const result = await api.get<AdminPlan[]>("/admin/plans");
+    setPlans(result);
+    setEditing((current) => current ?? result[0] ?? null);
+  }, []);
+  useEffect(() => {
+    void load().catch((reason: unknown) => setError(apiErrorText(t, reason)));
+  }, [load, t]);
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editing || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const updated = await api.patch<AdminPlan>(`/admin/plans/${editing.code}`, {
+        amount: editing.amount,
+        currency: editing.currency,
+        interval: editing.interval,
+        isActive: editing.isActive,
+      });
+      setPlans((current) => current.map((plan) => (plan.code === updated.code ? updated : plan)));
+      setEditing(updated);
+      toast.success(t("admin.premiumPlanSaved"));
+    } catch (reason) {
+      setError(apiErrorText(t, reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold">{t("admin.premiumPlans")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("admin.premiumPlanPolicy")}</p>
+      </div>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      )}
+      <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        {plans.map((plan) => (
+          <li key={plan.code} className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+              <strong>
+                {t(plan.code === "monthly" ? "membership.monthly" : "membership.annual")}
+              </strong>
+              <p className="text-sm text-muted-foreground">
+                {fmtMoney(Number(plan.amount), lang)} /{" "}
+                {t(plan.interval === "month" ? "admin.intervalMonth" : "admin.intervalYear")} ·{" "}
+                {plan.isActive ? t("admin.premiumPlanActive") : t("admin.premiumPlanInactive")}
+              </p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setEditing(plan)}>
+              {t("admin.shopEdit")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {editing && (
+        <form
+          className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
+          onSubmit={(event) => void save(event)}
+        >
+          <h3 className="font-semibold sm:col-span-2">
+            {t(editing.code === "monthly" ? "membership.monthly" : "membership.annual")}
+          </h3>
+          <label className="text-sm">
+            {t("admin.premiumPlanPrice")}
+            <Input
+              required
+              type="number"
+              min="0.01"
+              max="99999999.99"
+              step="0.01"
+              value={editing.amount}
+              onChange={(event) => setEditing({ ...editing, amount: event.target.value })}
+            />
+          </label>
+          <label className="text-sm">
+            {t("admin.premiumPlanCurrency")}
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
+              value={editing.currency}
+              onChange={(event) => setEditing({ ...editing, currency: event.target.value })}
+            >
+              <option value="USD">USD</option>
+            </select>
+          </label>
+          <label className="text-sm">
+            {t("admin.premiumPlanInterval")}
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
+              value={editing.interval}
+              onChange={(event) =>
+                setEditing({ ...editing, interval: event.target.value as AdminPlan["interval"] })
+              }
+            >
+              <option value="month">{t("admin.intervalMonth")}</option>
+              <option value="year">{t("admin.intervalYear")}</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={editing.isActive}
+              onCheckedChange={(checked) => setEditing({ ...editing, isActive: checked === true })}
+            />
+            {t("admin.premiumPlanActive")}
+          </label>
+          <div className="sm:col-span-2">
+            <Button type="submit" disabled={saving}>
+              {saving ? t("admin.loading") : t("admin.shopSave")}
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }
