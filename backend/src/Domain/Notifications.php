@@ -221,7 +221,7 @@ final class Notifications
         $total = (int) $count->fetchColumn();
 
         $statement = $pdo->prepare(
-            'SELECT public_id, kind, message, link, created_at FROM notifications '
+            'SELECT public_id, kind, message, link, created_at, read_at FROM notifications '
             . 'WHERE member_id = :member_id' . $filter
             . ' ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset',
         );
@@ -239,6 +239,7 @@ final class Notifications
                     ->setTimezone(new \DateTimeZone('UTC'))
                     ->format('Y-m-d\TH:i:s\Z'),
                 'link' => (string) $row['link'],
+                'readAt' => $row['read_at'] === null ? null : (new \DateTimeImmutable((string) $row['read_at'], new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
             ], $statement->fetchAll()),
             'total' => $total,
             'unread' => $unread,
