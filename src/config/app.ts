@@ -1,14 +1,12 @@
-// Centralized application configuration. Swap DATA_SOURCE to "api" once the PHP REST API exists.
+// Centralized application configuration for the API-backed app.
 export const APP_CONFIG = {
   name: "MASRI HEAT",
   tagline: "One community. One universe.",
   artist: "Ellene Masri",
   defaultLanguage: "en" as const,
   languages: ["en", "fr"] as const,
-  // Bumped whenever the seeded member list changes: stale demo sessions are invalidated.
-  storageKey: "masri-heat-demo-v2",
-  dataSource: "mock" as "mock" | "api",
-  apiBaseUrl: "/api/v1", // future PHP 8.5 REST API on OVH
+  dataSource: (import.meta.env["VITE_DATA_SOURCE"] ?? "api") as "mock" | "api",
+  apiBaseUrl: import.meta.env["VITE_API_BASE_URL"] ?? "/api/v1",
   currency: "USD",
   premiumPlans: { monthly: 9.99, annual: 89 },
 };
