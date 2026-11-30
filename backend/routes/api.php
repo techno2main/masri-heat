@@ -18,6 +18,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminShopController;
+use App\Http\Controllers\AdminBillingController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -123,6 +124,8 @@ return [
     ['PATCH', '/admin/products/{id}/status', [AdminShopController::class, 'productStatus']],
     ['GET', '/admin/orders', [AdminShopController::class, 'orders']],
     ['PATCH', '/admin/orders/{id}/fulfillment', [AdminShopController::class, 'fulfillment']],
+    ['GET', '/admin/plans', [AdminBillingController::class, 'plans']],
+    ['PATCH', '/admin/plans/{id}', [AdminBillingController::class, 'updatePlan']],
     ['GET', '/stats', [StatsController::class, 'stats']],
     ['GET', '/home', [StatsController::class, 'home']],
     ['GET', '/announcements', [CommunityController::class, 'announcements']],
