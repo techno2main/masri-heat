@@ -2,6 +2,7 @@ node_modules
 dist
 .output
 .vinxi
+_build
 pnpm-lock.yaml
 package-lock.json
 routeTree.gen.ts

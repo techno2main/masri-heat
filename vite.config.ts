@@ -3,7 +3,6 @@ import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
 // Port réservé au projet : le serveur de dev et le preview l'utilisent tel quel.
@@ -11,7 +10,11 @@ import { defineConfig } from "vite";
 // déjà écoutées sur cette machine — ne pas le partager avec un autre projet.
 const DEV_PORT = 5188;
 
-export default defineConfig(({ command }) => ({
+// Pas de plugin Nitro : la production est un SPA statique servi par Apache
+// (`.htaccess` → `/_shell.html`) et les données privées viennent de l'API PHP.
+// Le pré-rendu de la coquille importe la sortie SSR de Vite (`dist/server/server.js`) ;
+// Nitro la déplace dans `.output/server` et casse donc le pré-rendu de TanStack Start.
+export default defineConfig({
   server: {
     host: "127.0.0.1",
     port: DEV_PORT,
@@ -54,9 +57,9 @@ export default defineConfig(({ command }) => ({
     tanstackStart({
       // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
       server: { entry: "server" },
+      // Shared hosting serves the client shell; private data comes from the PHP API.
+      spa: { enabled: true },
     }),
-    // Nitro ne sert qu'au build de production ; `vite dev` sert l'app directement.
-    ...(command === "build" ? [nitro()] : []),
     viteReact(),
   ],
-}));
+});

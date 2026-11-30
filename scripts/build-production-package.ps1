@@ -1,0 +1,82 @@
+$ErrorActionPreference = 'Stop'
+
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+# Sortie Vite/TanStack Start sans Nitro : le client (SPA + coquille prerendue)
+# est écrit dans dist/client, le bundle SSR dans dist/server (pré-rendu uniquement).
+$buildOutput = Join-Path $projectRoot 'dist/client'
+$packageRoot = Join-Path $projectRoot '_build/ovh-package'
+
+if (Test-Path -LiteralPath $packageRoot) {
+    throw "Package output already exists: $packageRoot. Move or remove it before building another package."
+}
+if (Test-Path -LiteralPath (Join-Path $projectRoot 'backend/.env')) {
+    throw 'Refusing to package while backend/.env exists. No environment file may be included in a release artifact.'
+}
+
+Push-Location $projectRoot
+try {
+    & npm run build
+    if ($LASTEXITCODE -ne 0) {
+        throw "Frontend build failed with exit code $LASTEXITCODE."
+    }
+} finally {
+    Pop-Location
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $buildOutput '_shell.html'))) {
+    throw 'The build did not generate dist/client/_shell.html. Do not package; inspect the TanStack SPA prerender result first.'
+}
+
+$www = Join-Path $packageRoot 'www'
+$api = Join-Path $www 'api'
+$backend = Join-Path $packageRoot 'backend'
+$sql = Join-Path $packageRoot 'sql'
+New-Item -ItemType Directory -Path $www, $api, $backend, $sql -Force | Out-Null
+Copy-Item -Path (Join-Path $buildOutput '*') -Destination $www -Recurse -Force
+Copy-Item -Path (Join-Path $projectRoot 'backend/src') -Destination $backend -Recurse
+Copy-Item -Path (Join-Path $projectRoot 'backend/routes') -Destination $backend -Recurse
+Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/bootstrap.php') -Destination $backend
+Copy-Item -Path (Join-Path $projectRoot 'backend/resources') -Destination $backend -Recurse
+Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/public/.htaccess') -Destination (Join-Path $www 'api/.htaccess')
+Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/public/.user.ini') -Destination (Join-Path $www 'api/.user.ini')
+Copy-Item -LiteralPath (Join-Path $projectRoot '.htaccess') -Destination (Join-Path $www '.htaccess')
+
+$backendBin = Join-Path $backend 'bin'
+$storageSeed = Join-Path $backend 'storage/seed'
+New-Item -ItemType Directory -Path $backendBin, $storageSeed, (Join-Path $backend 'storage/media'), (Join-Path $backend 'storage/logs') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/bin/cron-maintenance.php') -Destination $backendBin
+Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/bin/seed-demo.php') -Destination $backendBin
+Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/storage/seed/mock.json') -Destination $storageSeed
+Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/001-schema.sql') -Destination $sql
+Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/002-seed-core.sql') -Destination $sql
+
+$apiIndex = @'
+<?php
+
+declare(strict_types=1);
+
+$backendRoot = require __DIR__ . '/../../../masri-heat/backend/bootstrap.php';
+$routes = require $backendRoot . '/routes/api.php';
+
+(new App\Http\Router($routes))->dispatch(App\Http\Request::fromGlobals());
+'@
+[System.IO.File]::WriteAllText((Join-Path $api 'index.php'), $apiIndex, [System.Text.UTF8Encoding]::new($false))
+
+$readme = @'
+# MASRI HEAT — paquet de recette OVH
+
+- `www/` se déploie dans `/home/<compte>/www/`.
+- `backend/` se déploie dans `/home/<compte>/masri-heat/backend/`, hors du répertoire public.
+- `sql/001-schema.sql` puis `sql/002-seed-core.sql` sont les scripts de création de base.
+- `www/api/index.php` utilise le chemin prévu par le PA : `../../../masri-heat/backend/bootstrap.php`.
+- Aucun fichier `.env`, log, média privé ou identifiant de base n'est inclus.
+
+Créer `backend/.env` sur le serveur depuis un modèle local sécurisé et remplacer chaque valeur locale :
+`APP_ENV=production`, `APP_URL=https://<domaine>`, hôte/base/utilisateur/mot de passe MySQL dédiés, `SESSION_COOKIE=mh_session` et `MEDIA_PATH=backend/storage/media`.
+
+Créer la base dédiée avant l'import SQL. Ne lancer `backend/bin/seed-demo.php` que sur une base de recette vide.
+Les étapes de mise en production et la recette hébergée restent à exécuter après fourniture des paramètres d'hébergement et d'un go dédié.
+'@
+Set-Content -LiteralPath (Join-Path $packageRoot 'README.txt') -Value $readme -Encoding utf8
+
+Write-Output "Production package prepared at $packageRoot"
