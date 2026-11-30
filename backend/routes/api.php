@@ -17,6 +17,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdminShopController;
 
 /**
  * Route table: [HTTP method, path pattern, handler, optional guard].
@@ -116,6 +117,12 @@ return [
     ['DELETE', '/admin/invitations/{id}', [AdminController::class, 'revokeInvitation']],
     ['GET', '/admin/audit', [AdminController::class, 'audit']],
     ['GET', '/admin/stats', [StatsController::class, 'admin']],
+    ['GET', '/admin/products', [AdminShopController::class, 'products']],
+    ['POST', '/admin/products', [AdminShopController::class, 'saveProduct']],
+    ['PATCH', '/admin/products/{id}', [AdminShopController::class, 'saveProduct']],
+    ['PATCH', '/admin/products/{id}/status', [AdminShopController::class, 'productStatus']],
+    ['GET', '/admin/orders', [AdminShopController::class, 'orders']],
+    ['PATCH', '/admin/orders/{id}/fulfillment', [AdminShopController::class, 'fulfillment']],
     ['GET', '/stats', [StatsController::class, 'stats']],
     ['GET', '/home', [StatsController::class, 'home']],
     ['GET', '/announcements', [CommunityController::class, 'announcements']],
