@@ -12,6 +12,7 @@ import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { StoreProvider } from "@/lib/store";
+import { ConfirmationProvider } from "@/components/mh/confirmation";
 import { AppShell } from "@/components/mh/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -139,10 +140,12 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <StoreProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-        <Toaster position="top-center" />
+        <ConfirmationProvider>
+          <AppShell>
+            <Outlet />
+          </AppShell>
+          <Toaster position="top-center" />
+        </ConfirmationProvider>
       </StoreProvider>
     </QueryClientProvider>
   );
