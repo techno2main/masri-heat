@@ -72,6 +72,7 @@ function Admin() {
           <TabsTrigger value="invitations">{t("admin.invitations")}</TabsTrigger>
           <TabsTrigger value="audit">{t("admin.audit")}</TabsTrigger>
           <TabsTrigger value="stats">{t("admin.stats")}</TabsTrigger>
+          <TabsTrigger value="shop">{t("admin.shop")}</TabsTrigger>
           {role === "ellene" && (
             <TabsTrigger value="official">{t("admin.ellenePanel")}</TabsTrigger>
           )}
@@ -507,6 +508,10 @@ function Admin() {
           <AdminStatsPanel t={t} lang={state.lang} />
         </TabsContent>
 
+        <TabsContent value="shop">
+          <AdminShopPanel t={t} lang={state.lang} />
+        </TabsContent>
+
         {role === "ellene" && (
           <TabsContent value="official">
             <form
@@ -553,6 +558,394 @@ function Admin() {
           </TabsContent>
         )}
       </Tabs>
+    </div>
+  );
+}
+
+type AdminProduct = {
+  id: string;
+  slug: string;
+  name: string;
+  category: "apparel" | "jewelry" | "music" | "digital";
+  digital: boolean;
+  price: string;
+  mediaId: string | null;
+  description: string;
+  featured: boolean;
+  stockQuantity: number | null;
+  status: "draft" | "active" | "archived";
+};
+
+type AdminOrder = {
+  id: string;
+  paymentStatus: "pending" | "paid" | "refunded" | "cancelled";
+  fulfillmentStatus: "unfulfilled" | "processing" | "shipped" | "completed";
+  total: string;
+  currency: string;
+  placedAt: string;
+  member: { displayName: string; username: string };
+  hasPhysical: boolean;
+  items: { name: string; unitPrice: string; quantity: number; digital: boolean }[];
+};
+
+const emptyAdminProduct = (): Omit<AdminProduct, "id"> => ({
+  slug: "",
+  name: "",
+  category: "apparel",
+  digital: false,
+  price: "0.00",
+  mediaId: null,
+  description: "",
+  featured: false,
+  stockQuantity: 0,
+  status: "draft",
+});
+
+function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [product, setProduct] = useState<Omit<AdminProduct, "id"> & { id?: string }>(
+    emptyAdminProduct(),
+  );
+  const [category, setCategory] = useState("all");
+  const [productStatus, setProductStatus] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState("all");
+  const [fulfillmentFilter, setFulfillmentFilter] = useState("all");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const load = useCallback(async () => {
+    const [productPage, orderPage] = await Promise.all([
+      api.getPage<AdminProduct>(
+        `/admin/products?per_page=50${category === "all" ? "" : `&category=${category}`}${productStatus === "all" ? "" : `&status=${productStatus}`}`,
+      ),
+      api.getPage<AdminOrder>(
+        `/admin/orders?per_page=50${paymentFilter === "all" ? "" : `&payment_status=${paymentFilter}`}${fulfillmentFilter === "all" ? "" : `&fulfillment_status=${fulfillmentFilter}`}`,
+      ),
+    ]);
+    setProducts(productPage.data);
+    setOrders(orderPage.data);
+  }, [category, fulfillmentFilter, paymentFilter, productStatus]);
+  useEffect(() => {
+    void load().catch((reason: unknown) => setError(apiErrorText(t, reason)));
+  }, [load, t]);
+  const submitProduct = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const file = (
+        event.currentTarget.elements.namedItem("product-image") as HTMLInputElement | null
+      )?.files?.[0];
+      let mediaId = product.mediaId;
+      if (file) {
+        const form = new FormData();
+        form.set("file", file);
+        mediaId = (await api.form<{ id: string }>("/media", form)).id;
+      }
+      const { id, ...fields } = product;
+      const payload = {
+        ...fields,
+        mediaId,
+        stockQuantity: product.digital ? null : product.stockQuantity,
+      };
+      if (id) await api.patch(`/admin/products/${id}`, payload);
+      else await api.post("/admin/products", payload);
+      setProduct(emptyAdminProduct());
+      await load();
+    } catch (reason) {
+      setError(apiErrorText(t, reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const progress = async (order: AdminOrder) => {
+    const next: Partial<Record<AdminOrder["fulfillmentStatus"], AdminOrder["fulfillmentStatus"]>> =
+      {
+        unfulfilled: "processing",
+        processing: order.hasPhysical ? "shipped" : "completed",
+        shipped: "completed",
+      };
+    if (order.fulfillmentStatus === "unfulfilled" && !order.hasPhysical)
+      next.unfulfilled = "completed";
+    const status = next[order.fulfillmentStatus];
+    if (!status) return;
+    try {
+      await api.patch(`/admin/orders/${order.id}/fulfillment`, { status });
+      await load();
+    } catch (reason) {
+      setError(apiErrorText(t, reason));
+    }
+  };
+  const changeStatus = async (item: AdminProduct, status: AdminProduct["status"]) => {
+    try {
+      await api.patch(`/admin/products/${item.id}/status`, { status });
+      await load();
+    } catch (reason) {
+      setError(apiErrorText(t, reason));
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      )}
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold">{t("admin.shopProducts")}</h2>
+        <form
+          className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
+          onSubmit={(event) => void submitProduct(event)}
+        >
+          <label className="text-sm">
+            {t("admin.shopName")}
+            <Input
+              required
+              maxLength={160}
+              value={product.name}
+              onChange={(e) => setProduct({ ...product, name: e.target.value })}
+            />
+          </label>
+          <label className="text-sm">
+            {t("admin.shopSlug")}
+            <Input
+              required
+              maxLength={60}
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              value={product.slug}
+              onChange={(e) => setProduct({ ...product, slug: e.target.value })}
+            />
+          </label>
+          <label className="text-sm">
+            {t("admin.shopCategory")}
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
+              value={product.category}
+              onChange={(e) => {
+                const value = e.target.value as AdminProduct["category"];
+                setProduct({
+                  ...product,
+                  category: value,
+                  digital: value === "digital",
+                  stockQuantity: value === "digital" ? null : 0,
+                });
+              }}
+            >
+              <option value="apparel">{t("admin.shopApparel")}</option>
+              <option value="jewelry">{t("admin.shopJewelry")}</option>
+              <option value="music">{t("admin.shopMusic")}</option>
+              <option value="digital">{t("admin.shopDigital")}</option>
+            </select>
+          </label>
+          <label className="text-sm">
+            {t("admin.shopPrice")}
+            <Input
+              required
+              type="number"
+              min="0"
+              max="99999999.99"
+              step="0.01"
+              value={product.price}
+              onChange={(e) => setProduct({ ...product, price: e.target.value })}
+            />
+            <span className="text-xs text-muted-foreground">USD</span>
+          </label>
+          {!product.digital && (
+            <label className="text-sm">
+              {t("admin.shopStock")}
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                placeholder={t("admin.shopUnlimited")}
+                value={product.stockQuantity ?? ""}
+                onChange={(e) =>
+                  setProduct({
+                    ...product,
+                    stockQuantity: e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+          )}
+          <label className="text-sm">
+            {t("admin.shopState")}
+            <select
+              className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
+              value={product.status}
+              onChange={(e) =>
+                setProduct({ ...product, status: e.target.value as AdminProduct["status"] })
+              }
+            >
+              <option value="draft">{t("admin.shopDraft")}</option>
+              <option value="active">{t("admin.shopActive")}</option>
+              <option value="archived">{t("admin.shopArchived")}</option>
+            </select>
+          </label>
+          <label className="text-sm sm:col-span-2">
+            {t("admin.shopDescription")}
+            <Textarea
+              maxLength={10000}
+              value={product.description}
+              onChange={(e) => setProduct({ ...product, description: e.target.value })}
+            />
+          </label>
+          <label className="text-sm">
+            {t("admin.shopImage")}
+            <Input name="product-image" type="file" accept="image/jpeg,image/webp" />
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={product.featured}
+              onCheckedChange={(checked) => setProduct({ ...product, featured: checked === true })}
+            />
+            {t("admin.shopFeatured")}
+          </label>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" disabled={saving}>
+              {product.id ? t("admin.shopSave") : t("admin.shopCreate")}
+            </Button>
+            {product.id && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setProduct(emptyAdminProduct())}
+              >
+                {t("admin.shopCancelEdit")}
+              </Button>
+            )}
+          </div>
+        </form>
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label={t("admin.shopCategory")}
+            className="h-10 rounded-md border border-input bg-background px-3"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="all">{t("admin.shopAllCategories")}</option>
+            <option value="apparel">{t("admin.shopApparel")}</option>
+            <option value="jewelry">{t("admin.shopJewelry")}</option>
+            <option value="music">{t("admin.shopMusic")}</option>
+            <option value="digital">{t("admin.shopDigital")}</option>
+          </select>
+          <select
+            aria-label={t("admin.shopState")}
+            className="h-10 rounded-md border border-input bg-background px-3"
+            value={productStatus}
+            onChange={(e) => setProductStatus(e.target.value)}
+          >
+            <option value="all">{t("admin.shopAllStates")}</option>
+            <option value="draft">{t("admin.shopDraft")}</option>
+            <option value="active">{t("admin.shopActive")}</option>
+            <option value="archived">{t("admin.shopArchived")}</option>
+          </select>
+        </div>
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          {products.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div>
+                <strong>{item.name}</strong>
+                <p className="text-sm text-muted-foreground">
+                  {item.slug} · {item.category} · {item.price} USD ·{" "}
+                  {t(
+                    `admin.shop${item.status.replace(/^./, (letter) => letter.toUpperCase())}` as TranslationKey,
+                  )}{" "}
+                  ·{" "}
+                  {item.stockQuantity === null
+                    ? t("admin.shopUnlimited")
+                    : `${item.stockQuantity} ${t("admin.shopStockUnits")}`}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setProduct({ ...item })}>
+                  {t("admin.shopEdit")}
+                </Button>
+                {item.status !== "archived" ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void changeStatus(item, "archived")}
+                  >
+                    {t("admin.shopArchive")}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void changeStatus(item, "draft")}
+                  >
+                    {t("admin.shopRestore")}
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold">{t("admin.shopOrders")}</h2>
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label={t("admin.shopPayment")}
+            className="h-10 rounded-md border border-input bg-background px-3"
+            value={paymentFilter}
+            onChange={(event) => setPaymentFilter(event.target.value)}
+          >
+            <option value="all">{t("admin.shopAllPayments")}</option>
+            <option value="pending">{t("admin.shopPayment_pending")}</option>
+            <option value="paid">{t("admin.shopPayment_paid")}</option>
+            <option value="refunded">{t("admin.shopPayment_refunded")}</option>
+            <option value="cancelled">{t("admin.shopPayment_cancelled")}</option>
+          </select>
+          <select
+            aria-label={t("admin.shopFulfillment")}
+            className="h-10 rounded-md border border-input bg-background px-3"
+            value={fulfillmentFilter}
+            onChange={(event) => setFulfillmentFilter(event.target.value)}
+          >
+            <option value="all">{t("admin.shopAllFulfillment")}</option>
+            <option value="unfulfilled">{t("admin.shopFulfillment_unfulfilled")}</option>
+            <option value="processing">{t("admin.shopFulfillment_processing")}</option>
+            <option value="shipped">{t("admin.shopFulfillment_shipped")}</option>
+            <option value="completed">{t("admin.shopFulfillment_completed")}</option>
+          </select>
+        </div>
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          {orders.map((order) => (
+            <li key={order.id} className="space-y-2 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong>{order.member.displayName}</strong>{" "}
+                  <span className="text-sm text-muted-foreground">
+                    @{order.member.username} · {fmtDateTime(order.placedAt, lang)} · {order.total}{" "}
+                    {order.currency}
+                  </span>
+                  <p className="text-sm">
+                    {t("admin.shopPayment")}:{" "}
+                    {t(`admin.shopPayment_${order.paymentStatus}` as TranslationKey)} ·{" "}
+                    {t("admin.shopFulfillment")}:{" "}
+                    {t(`admin.shopFulfillment_${order.fulfillmentStatus}` as TranslationKey)}
+                  </p>
+                </div>
+                {order.paymentStatus === "paid" && order.fulfillmentStatus !== "completed" && (
+                  <Button size="sm" onClick={() => void progress(order)}>
+                    {t("admin.shopNextStep")}
+                  </Button>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {order.items.map((line) => `${line.name} × ${line.quantity}`).join(" · ")}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
