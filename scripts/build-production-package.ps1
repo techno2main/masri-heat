@@ -50,6 +50,7 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/storage/seed/mock.json')
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/001-schema.sql') -Destination $sql
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/002-seed-core.sql') -Destination $sql
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/003-moderation-states.sql') -Destination $sql
+Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/004-order-fulfillment.sql') -Destination $sql
 
 $apiIndex = @'
 <?php
