@@ -7,7 +7,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 4.1 |
+| Version du PA | 4.2 |
 | Date | 30/11/2026 |
 | Branche de travail | `codex/bo-gestion` (branche dédiée à la gestion BO) |
 | Périmètre de ce lot | Backend API v1, raccordement du front, BO de gestion et préparation de déploiement |
@@ -18,7 +18,7 @@ unique jusqu'à la bascule du front sur l'API réelle.
 
 ## Suivi du PA et reprise de session
 
-**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étape 17 terminée : migration 003 appliquée, modération globale et historique API/BO validés, droits Admin/Artiste recettés, données QA restaurées et 14 entrées d'audit conservées. Étapes 0 à 12 et 14 à 17 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 18 à 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels (lint, TypeScript, tests, PHP lint et `git diff --check`) passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées pendant les recettes locales BO restantes. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
+**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étape 17 terminée : migration 003 appliquée, modération globale et historique API/BO validés, droits Admin/Artiste recettés, données QA restaurées et 14 entrées d'audit conservées. Étape 18 terminée : édition et annulation auditée des événements, gestion des sondages dans le BO, fermeture et retrait sécurisés ; RSVP préservé lors d'une annulation, compteurs de votes vérifiés et options protégées après vote. La recette API/BO, lint, TypeScript, tests, PHP lint et build avec pré-rendu passent. Étapes 0 à 12 et 14 à 18 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 19 et 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées pendant les recettes locales BO restantes. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
@@ -46,14 +46,14 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 15 — Invitations | **FAIT (1/1)** | Création par formulaire réel, code et expiration testés, révocation, pagination et permissions validés ; deux invitations QA révoquées et auditées, seeds préservés. |
 | 16 — Audit et statistiques BO | **FAIT (2/2)** | Audit filtrable/paginé sans payload ni IP ; statistiques et reprise après erreur réseau/changement de langue validées, contrôles statiques réussis. |
 | 17 — Modération des posts et commentaires | **FAIT (4/4)** | Migration 003 appliquée sans perte ; droits Admin/Artiste, promotion Artiste→Admin, CSRF, filtres, pagination, masquage/restauration, motifs, audit et refus Premium/membre recettés ; contenus et rôles QA restaurés, audit conservé. |
-| 18 — Gestion des événements et sondages | **À FAIRE** | Modification et retrait possibles depuis le BO ; API et compteurs recettés. |
+| 18 — Gestion des événements et sondages | **FAIT (3/3)** | Édition/annulation des événements ; édition/fermeture/retrait des sondages ; permissions, CSRF, RSVP, votes, persistance, affichage BO et audit recettés. |
 | 19 — Boutique : catalogue et commandes | **À FAIRE** | Gestion du catalogue, stock et suivi des commandes sans opérations de paiement non intégrées. |
 | 20 — Tarifs Premium BO | **À FAIRE** | Modification sécurisée des tarifs, affichage synchronisé et règles d'effet sur les abonnements vérifiées. |
 | 21 — Stabilisation du démarrage local (ajout après le plan initial) | **REPORTÉE** | Lanceur API idempotent ajouté ; recette locale différée car MySQL et l'API fonctionnent actuellement. Ne démarre pas MySQL et ne touche pas à Vite. |
 
 ### Prochaine action
 
-**Étape 18 — action 1/3 :** compléter le BO événements (édition via `PATCH`, annulation/archivage sécurisée et route de retrait). L'étape 17 est terminée : migration 003 appliquée, recette API/BO passée, contenus et rôles QA restaurés, audit conservé ; build (pré-rendu compris), lint, TypeScript, tests et PHP lint réussis. L'étape locale 21 reste reportée et pourra être recettée avant OVH. La branche `codex/bo-gestion` est créée et poussée ; le paquet statique local de recette est prêt sous `_build/ovh-package/`. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 18 à 20, puis nécessiteront les paramètres d'hébergement et un go dédié.
+**Étape 19 — action 1/4 :** définir le périmètre de gestion boutique (catalogue, prix, stock, produits physiques/numériques, commandes et transitions) et les actions réservées à `admin` avant toute modification. L'étape 18 est terminée : API et BO d'événements/sondages livrés ; permissions, CSRF, compteurs, persistance et affichage recettés. L'événement QA a été annulé et son RSVP conservé ; le sondage QA a été retiré ; sessions de recette révoquées. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. L'étape locale 21 reste reportée et pourra être recettée avant OVH. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 19 et 20, puis nécessiteront les paramètres d'hébergement et un go dédié.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -181,7 +181,8 @@ l'incident MySQL/API du 30/11/2026 : démarrer MySQL dans XAMPP, puis `npm run a
 et l'API et ne démarre celle-ci que si elle manque. Cette tâche annexe est reportée car les services
 fonctionnent ; elle ne bloque pas le BO et pourra être recettée ultérieurement. Elle ne prévient pas
 une nouvelle corruption MariaDB ; effectuer un arrêt propre de MySQL et conserver des sauvegardes.
-Reprendre à l'étape 14, action 1/4, après validation par l'utilisateur de la matrice proposée.
+Reprendre à l'étape 19, action 1/4 : définir le périmètre de gestion boutique. L'étape 18 est terminée ; ne pas
+commencer une autre étape et ne pas reprendre OVH sans le go explicite de l'utilisateur.
 ```
 
 ### Journal de progression
@@ -992,10 +993,9 @@ Légende : ✅ autorisé · ⛔ `403` · 🔒 `403 premium_required` · — non 
 | Méthode | Chemin | Corps / query | Réponse |
 | --- | --- | --- | --- |
 | `GET` | `/events` | `?from=&to=&kind=&page=` | `200` liste de `Event` triée par `startsAt`, avec `rsvp` du membre. |
-| `GET` | `/events/{id}` | — | `200 Event`. |
-| `POST` | `/events` | `{title, description, startsAt, durationMin, kind, mediaId?, premiumOnly?}` | `201 Event` (garde `admin`). |
-| `PATCH` | `/events/{id}` | champs partiels | `200 Event` (garde `admin`). |
-| `DELETE` | `/events/{id}` | — | `204` (garde `admin`, statut `cancelled`). |
+| `POST` | `/events` | `{title, description, startsAt, durationMin, kind, mediaId?, premiumOnly?, status?}` | `201 Event` (garde `admin`/`ellene`, CSRF). |
+| `PATCH` | `/events/{id}` | champs partiels | `200 Event` (garde `admin`/`ellene`, CSRF). |
+| `DELETE` | `/events/{id}` | — | `204`, annulation auditée avec RSVP préservés (garde `admin`/`ellene`, CSRF). |
 | `PUT` | `/events/{id}/rsvp` | `{status: "going"\|"interested"}` | `200 {data:{rsvp, attendees}}` ; `403 premium_required` si `premiumOnly`. |
 | `DELETE` | `/events/{id}/rsvp` | — | `200 {data:{rsvp:null, attendees}}`. |
 
@@ -1003,9 +1003,10 @@ Légende : ✅ autorisé · ⛔ `403` · 🔒 `403 premium_required` · — non 
 
 | Méthode | Chemin | Corps / query | Réponse |
 | --- | --- | --- | --- |
-| `GET` | `/polls` | `?status=open\|closed\|all` | `200` liste de `Poll` (options, `votes`, `myVote`, `closed`). |
-| `POST` | `/polls` | `{question, options:[string,…], closesAt}` | `201 Poll` (garde `admin`, 2 à 8 options). |
-| `PATCH` | `/polls/{id}` | `{status:"closed"}` | `200 Poll` (garde `admin`). |
+| `GET` | `/polls` | — | `200` liste de `Poll` (options, `votes`, `myVote`, `closed`). |
+| `POST` | `/polls` | `{question, options:[{label},…], closesAt, closed?}` | `201 Poll` (garde `admin`/`ellene`, CSRF, 2 à 8 options). |
+| `PATCH` | `/polls/{id}` | `{question?, closesAt?, options?, closed?}` | `200 Poll` (garde `admin`/`ellene`, CSRF) ; options inchangées si le sondage a déjà reçu un vote (`409 poll_has_votes`). |
+| `DELETE` | `/polls/{id}` | — | `204`, suppression auditée et votes/options en cascade (garde `admin`/`ellene`, CSRF). |
 | `POST` | `/polls/{id}/votes` | `{optionId}` | `200 Poll` avec résultats ; `409 already_voted`, `410 poll_closed`. |
 
 #### 6.3.8 Galerie
@@ -2161,12 +2162,27 @@ Conserver les fixtures QA locales pendant leur recette.
 
 ### Étape 18 — Gestion des événements et sondages (3 actions)
 
-1. **À FAIRE — action 1/3.** Compléter le BO événements : modifier les événements via `PATCH`, ajouter côté API et
-   interface une annulation/archivage sécurisée (la route de retrait n'existe pas encore).
-2. **À FAIRE — action 2/3.** Ajouter au BO l'édition, la fermeture et le retrait des sondages en réutilisant les
-   routes `PATCH`/`DELETE` déjà disponibles.
-3. **À FAIRE — action 3/3.** Recetter permissions, CSRF, compteurs RSVP/votes, persistance et affichage côté front ;
-   vérifier qu'un rôle non autorisé ne peut pas appeler directement les routes.
+1. **FAIT — action 1/3.** BO événements : édition partielle via `PATCH`, annulation via `DELETE` et confirmation
+   utilisateur. La route exige `admin`/`ellene` et CSRF ; l'annulation met `status=cancelled`, masque l'événement du
+   flux public, préserve les RSVP et écrit `event.cancel` dans l'audit. Le parseur de date accepte la précision ISO
+   milliseconde émise par `Date.toISOString()` et normalise au format seconde de la base.
+2. **FAIT — action 2/3.** BO sondages : édition question/date/options, fermeture, retrait confirmé et affichage des
+   totaux de votes. Les options sont verrouillées dans le formulaire après le premier vote ; le serveur conserve son
+   refus `409 poll_has_votes`. Le retrait `DELETE` est protégé par rôle/CSRF, audité et supprime le sondage avec ses
+   votes/options en cascade.
+3. **FAIT — action 3/3.** Recette API et preview : admin autorisé ; membre refusé (`403`) ; mutations sans CSRF
+   refusées (`403`). Événement QA créé, modifié et annulé (`201/200/204`), RSVP going et compteur `1` confirmés avant
+   et après modification ; événement absent du flux public après annulation. Contrôle SQL : statut `cancelled`,
+   `attendees_count=1`, une ligne RSVP `going` préservée ; audits `event.create`, `event.update`, `event.cancel`
+   présents. Sondage QA créé, options modifiées avant vote, vote compté (`1`), remplacement des options après vote
+   rejeté (`409 poll_has_votes`), fermeture visible au GET puis retrait `204` ; audit `poll.create/update/close/delete`
+   présent et sondage QA absent après retrait. Session recette admin et membre déconnectées ; les deux sessions de la
+   tentative de recette précédente (rejetée avant insertion à cause des millisecondes) révoquées précisément. La preview
+   authentifiée confirme les contrôles d'édition/annulation, compteurs et options verrouillées ; aucune mutation par
+   navigateur. Les contenus seedés n'ont pas changé. Vite `5188` PID `16808`, API `8189` PID `29844`, MariaDB `3306`
+   PID `10344` inchangés. `npm run lint`, `npx tsc --noEmit`, `npm run test` (2 tests), PHP lint ciblé,
+   `git diff --check` et `npm run build` avec pré-rendu `/` réussis ; le build a requis l'accès loopback pour son port
+   temporaire après un refus `EACCES` du bac à sable.
 
 ### Étape 19 — Boutique : catalogue et commandes (4 actions)
 
@@ -2484,6 +2500,7 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 3.9 | 30/11/2026 | Étape 16 terminée : re-recette Statistiques confirme la reprise après clic sur Réessayer et changement de langue sans rechargement ; API, droits, filtres et contrôles statiques validés. Prochaine action : étape 17, action 1/4. |
 | 4.0 | 30/11/2026 | Étape 17 : politique fixée ; API/BO globales des posts et commentaires Wall livrées, migration additive 003 créée et ajoutée au paquet ; matrice des statuts et actions par rôle intégrée au BO. À la demande de l'utilisateur, Ellene peut promouvoir un compte non-staff en Admin ; la recette de base et BO reste à faire. Prochaine action : étape 17, action 4/4. |
 | 4.1 | 30/11/2026 | Étape 17 terminée : migration 003 appliquée à `ellene_masri_heat` (3 versions, ENUM élargis, 7 posts / 8 commentaires préservés) ; recette API/BO des droits Admin/Artiste, promotion QA→Admin, CSRF, filtres/pagination, masquage/restauration, motifs, audit et refus Premium/membre réussie. Rôles, statuts et contenus QA restaurés, 14 entrées d'audit conservées, sessions de recette révoquées. Build (pré-rendu `/` compris), lint (3 630 classes), TypeScript, 2 tests et PHP lint (53 fichiers) réussis ; Vite 5188 et API 8189 laissés intacts. Prochaine action : étape 18, action 1/3. |
+| 4.2 | 30/11/2026 | Étape 18 terminée : BO et API événements/sondages livrés ; dates ISO à millisecondes acceptées ; permissions/CSRF, RSVP, votes, fermeture, retrait, affichage et audits recettés. Événement QA annulé avec RSVP conservé ; sondage QA supprimé ; sessions de recette révoquées. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis ; services locaux inchangés. Prochaine action : étape 19, action 1/4. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
