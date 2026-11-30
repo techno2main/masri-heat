@@ -53,6 +53,15 @@ final class CommunityController
         if($event===[]){Response::error('event_not_found','The event was not found.',404,[],$r->requestId);}
         Response::json(['data'=>$event],$id===null?201:200,$r->requestId);
     }
+    public static function cancelEvent(Request $r,array $p=[]): never
+    {
+        $c=Guard::requireRole($r,['admin','ellene']);
+        Csrf::assertValid($r,$c['session']);
+        if(!Events::cancel(self::id($p,$r),(int)$c['member']['id'])){
+            Response::error('event_not_found','The event was not found.',404,[],$r->requestId);
+        }
+        Response::noContent($r->requestId);
+    }
     public static function polls(Request $r,array $p=[]): never
     {$c=Guard::requireActiveMember($r);Response::json(['data'=>Polls::all((int)$c['member']['id'])],200,$r->requestId);}
     public static function vote(Request $r,array $p=[]): never

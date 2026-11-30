@@ -143,6 +143,31 @@ final class Events
         }
     }
 
+    public static function cancel(string $publicId, int $actorId): bool
+    {
+        $pdo = Connection::pdo();
+        $pdo->beginTransaction();
+        try {
+            $query = $pdo->prepare('SELECT id, status FROM events WHERE public_id = :id FOR UPDATE');
+            $query->execute(['id' => $publicId]);
+            $event = $query->fetch();
+            if (!is_array($event)) {
+                $pdo->rollBack();
+                return false;
+            }
+            if ($event['status'] !== 'cancelled') {
+                $update = $pdo->prepare('UPDATE events SET status = \'cancelled\' WHERE id = :id');
+                $update->execute(['id' => (int) $event['id']]);
+                self::audit($pdo, $actorId, 'event.cancel', 'event', (int) $event['id']);
+            }
+            $pdo->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            throw $exception;
+        }
+    }
+
     public static function findByInternalId(int $id): array
     {
         $q = Connection::pdo()->prepare('SELECT public_id,title,description,starts_at,duration_min,kind,premium_only,attendees_count,status '

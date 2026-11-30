@@ -71,6 +71,7 @@ return [
     ['DELETE', '/events/{id}/rsvp', [CommunityController::class, 'rsvp']],
     ['POST', '/events', [CommunityController::class, 'saveEvent']],
     ['PATCH', '/events/{id}', [CommunityController::class, 'saveEvent']],
+    ['DELETE', '/events/{id}', [CommunityController::class, 'cancelEvent']],
     ['GET', '/polls', [CommunityController::class, 'polls']],
     ['POST', '/polls/{id}/votes', [CommunityController::class, 'vote']],
     ['POST', '/polls', [CommunityController::class, 'savePoll']],
