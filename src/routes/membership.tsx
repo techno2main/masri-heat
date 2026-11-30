@@ -36,21 +36,29 @@ function Membership() {
       suffix: "",
       features: [true, true, true, false, false, false],
     },
-    {
-      id: "monthly" as const,
-      name: t("membership.monthly"),
-      price: fmtMoney(monthly, state.lang),
-      suffix: t("membership.perMonth"),
-      features: [true, true, true, true, true, true],
-    },
-    {
-      id: "annual" as const,
-      name: t("membership.annual"),
-      price: fmtMoney(annual, state.lang),
-      suffix: t("membership.perYear"),
-      features: [true, true, true, true, true, true],
-      badge: t("membership.save"),
-    },
+    ...(state.premiumPlans.monthlyActive
+      ? [
+          {
+            id: "monthly" as const,
+            name: t("membership.monthly"),
+            price: fmtMoney(monthly, state.lang),
+            suffix: t("membership.perMonth"),
+            features: [true, true, true, true, true, true],
+          },
+        ]
+      : []),
+    ...(state.premiumPlans.annualActive
+      ? [
+          {
+            id: "annual" as const,
+            name: t("membership.annual"),
+            price: fmtMoney(annual, state.lang),
+            suffix: t("membership.perYear"),
+            features: [true, true, true, true, true, true],
+            badge: t("membership.save"),
+          },
+        ]
+      : []),
   ];
   const fKeys = [
     "membership.f1",
@@ -63,6 +71,7 @@ function Membership() {
   return (
     <div>
       <PageHeader title={t("membership.title")} subtitle={t("membership.subtitle")} />
+      <p className="mb-6 text-sm text-muted-foreground">{t("membership.pricePolicy")}</p>
       {me && (
         <div className="mb-8 flex items-center gap-3 rounded-xl border border-primary/40 bg-card p-4">
           <Crown className="size-5 text-primary" />

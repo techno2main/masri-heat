@@ -39,7 +39,7 @@ export type State = {
   communityStats: { members: number; postsThisWeek: number; countries: number };
   unreadNotifications: number;
   newsletterSubscribers: number;
-  premiumPlans: { monthly: number; annual: number };
+  premiumPlans: { monthly: number; annual: number; monthlyActive: boolean; annualActive: boolean };
 };
 
 export type StoreContextValue = {

@@ -51,7 +51,7 @@ const initial = (): State => ({
   communityStats: { members: 0, postsThisWeek: 0, countries: 0 },
   unreadNotifications: 0,
   newsletterSubscribers: 0,
-  premiumPlans: APP_CONFIG.premiumPlans,
+  premiumPlans: { ...APP_CONFIG.premiumPlans, monthlyActive: false, annualActive: false },
 });
 
 const dict = { en, fr };
@@ -163,6 +163,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           annual: Number(
             plans.find((plan) => plan.code === "annual")?.amount ?? APP_CONFIG.premiumPlans.annual,
           ),
+          monthlyActive: plans.some((plan) => plan.code === "monthly"),
+          annualActive: plans.some((plan) => plan.code === "annual"),
         },
         reacted: posts.data.filter((post) => post.reacted).map((post) => post.id),
         notifications: notifications.data,

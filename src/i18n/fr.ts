@@ -227,6 +227,9 @@ export const fr: Record<TranslationKey, string> = {
   "notif.kind.premium": "Premium",
   "membership.title": "Abonnement",
   "membership.subtitle": "Gratuit sur invitation. Premium pour le cercle intime.",
+  "membership.pricePolicy":
+    "Les tarifs affichés s'appliquent aux nouvelles souscriptions. Les abonnements actifs gardent leur tarif initial jusqu'à leur échéance ; le renouvellement automatique n'est pas disponible.",
+  "membership.alreadySubscribed": "Vous avez déjà un abonnement Premium actif.",
   "membership.current": "Votre statut",
   "membership.free": "Membre",
   "membership.freePrice": "Gratuit",

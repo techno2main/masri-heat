@@ -224,6 +224,9 @@ export const en = {
   "notif.kind.premium": "Premium",
   "membership.title": "Membership",
   "membership.subtitle": "Free to join by invitation. Premium for the inner circle.",
+  "membership.pricePolicy":
+    "Prices shown apply to new subscriptions. Active subscriptions keep their starting price through the current period; automatic renewal is not available.",
+  "membership.alreadySubscribed": "You already have an active Premium subscription.",
   "membership.current": "Your status",
   "membership.free": "Member",
   "membership.freePrice": "Free",
