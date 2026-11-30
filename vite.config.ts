@@ -18,6 +18,10 @@ export default defineConfig(({ command }) => ({
     strictPort: true,
     // Autorise le tunnel ngrok utilisé pour les previews partagées (dev uniquement).
     allowedHosts: [".ngrok-free.dev", ".ngrok-free.app"],
+    proxy: {
+      // PHP API stays on its own port; the browser uses the Vite origin for cookies.
+      "/api": { target: "http://127.0.0.1:8189", changeOrigin: false },
+    },
   },
   preview: {
     host: "127.0.0.1",
