@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { APP_CONFIG, type Role } from "@/config/app";
 import { en, type TranslationKey } from "@/i18n/en";
 import { fr } from "@/i18n/fr";
@@ -59,6 +60,8 @@ const dict = { en, fr };
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
   const [hydrated, setHydrated] = useState(false);
+  const { pathname } = useLocation();
+  const isPublicRoute = pathname === "/login" || pathname === "/join";
 
   const refresh = useCallback(async () => {
     try {
@@ -191,8 +194,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (savedLanguage === "en" || savedLanguage === "fr") {
       setState((current) => ({ ...current, lang: savedLanguage }));
     }
+    if (isPublicRoute) {
+      setHydrated(true);
+      return;
+    }
     void refresh().catch(() => undefined);
-  }, [refresh]);
+  }, [isPublicRoute, refresh]);
 
   useEffect(() => {
     if (hydrated) {
