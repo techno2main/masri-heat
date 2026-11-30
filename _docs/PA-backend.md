@@ -7,22 +7,22 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 3.9 |
+| Version du PA | 4.1 |
 | Date | 30/11/2026 |
 | Branche de travail | `codex/bo-gestion` (branche dédiée à la gestion BO) |
 | Périmètre de ce lot | Backend API v1, raccordement du front, BO de gestion et préparation de déploiement |
-| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql` |
+| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql`, `_docs/sql/003-moderation-states.sql` |
 | Règle de travail | Aucun serveur de dev lancé depuis un terminal d'agent (cf. `AGENTS.md`) |
 
 ---
 
 ## Suivi du PA et reprise de session
 
-**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étapes 0 à 12 et 14 à 16 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 17 à 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels (lint, TypeScript, tests, PHP lint et `git diff --check`) passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées dans la base locale jusqu'à la fin de sa recette. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
+**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étape 17 terminée : migration 003 appliquée, modération globale et historique API/BO validés, droits Admin/Artiste recettés, données QA restaurées et 14 entrées d'audit conservées. Étapes 0 à 12 et 14 à 17 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 18 à 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels (lint, TypeScript, tests, PHP lint et `git diff --check`) passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées pendant les recettes locales BO restantes. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
 importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
-10 inscriptions Papyrus, migrations `001` et `002`). Les neuf visuels requis sont copiés dans
+10 inscriptions Papyrus, migrations `001`, `002` et `003`). Les neuf visuels requis sont copiés dans
 `public/demo/`. Le squelette du backend est en place et sa recette HTTP locale est validée sur le
 port libre `8189` ; le port `8099` appartient à une plage réservée par Windows.
 
@@ -41,11 +41,11 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 10 — Boutique et abonnements | **FAIT** | Catalogue, panier, checkout idempotent, commandes, abonnements, rôle Premium et historique ; recette §9.12 validée. |
 | 11 — Administration | **FAIT** | Membres protégés, modération, invitations, statistiques, agrégat `/home` et audit ; recette §9.13 validée. |
 | 12 — Bascule du front | **FAIT** | Écrans raccordés à l'API ; recette navigateur locale et persistance multi-session validées. Fixtures de recette conservées pour le BO. |
-| 13 — Durcissement et production | **EN ATTENTE** | Actions locales 1 à 5 terminées. Actions OVH 6 à 10 reportées jusqu'à la fin des étapes 14 à 20 et à un go dédié. |
+| 13 — Durcissement et production | **EN ATTENTE** | Actions locales 1 à 5 terminées. Actions OVH 6 à 10 reportées jusqu'à la fin des étapes 18 à 20 et à un go dédié. |
 | 14 — Membres, rôles et badges | **FAIT (4/4)** | Droits serveur et contrôles BO par niveau validés ; 29 contrôles API, UI et statiques conformes, données métier inchangées. |
 | 15 — Invitations | **FAIT (1/1)** | Création par formulaire réel, code et expiration testés, révocation, pagination et permissions validés ; deux invitations QA révoquées et auditées, seeds préservés. |
 | 16 — Audit et statistiques BO | **FAIT (2/2)** | Audit filtrable/paginé sans payload ni IP ; statistiques et reprise après erreur réseau/changement de langue validées, contrôles statiques réussis. |
-| 17 — Modération des posts et commentaires | **À FAIRE** | Modération globale, masquage/restauration et historique d'actions pour Admin et Artiste. |
+| 17 — Modération des posts et commentaires | **FAIT (4/4)** | Migration 003 appliquée sans perte ; droits Admin/Artiste, promotion Artiste→Admin, CSRF, filtres, pagination, masquage/restauration, motifs, audit et refus Premium/membre recettés ; contenus et rôles QA restaurés, audit conservé. |
 | 18 — Gestion des événements et sondages | **À FAIRE** | Modification et retrait possibles depuis le BO ; API et compteurs recettés. |
 | 19 — Boutique : catalogue et commandes | **À FAIRE** | Gestion du catalogue, stock et suivi des commandes sans opérations de paiement non intégrées. |
 | 20 — Tarifs Premium BO | **À FAIRE** | Modification sécurisée des tarifs, affichage synchronisé et règles d'effet sur les abonnements vérifiées. |
@@ -53,7 +53,7 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 
 ### Prochaine action
 
-**Étape 17 — action 1/4 :** définir la politique de modération avant de concevoir les écrans et opérations : états visible/masqué/restauré/retiré, motif, historique, pouvoirs Admin/Artiste et comportement des commentaires dans leurs modules. Favoriser les actions réversibles ; ne pas prévoir de suppression définitive dans le parcours BO courant. L'étape locale 21 reste reportée et pourra être recettée avant OVH. La branche `codex/bo-gestion` est créée et poussée ; le paquet statique local de recette est prêt sous `_build/ovh-package/`. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 17 à 20, puis nécessiteront les paramètres d'hébergement et un go dédié.
+**Étape 18 — action 1/3 :** compléter le BO événements (édition via `PATCH`, annulation/archivage sécurisée et route de retrait). L'étape 17 est terminée : migration 003 appliquée, recette API/BO passée, contenus et rôles QA restaurés, audit conservé ; build (pré-rendu compris), lint, TypeScript, tests et PHP lint réussis. L'étape locale 21 reste reportée et pourra être recettée avant OVH. La branche `codex/bo-gestion` est créée et poussée ; le paquet statique local de recette est prêt sous `_build/ovh-package/`. Les actions OVH 6 à 10 de l'étape 13 restent reportées jusqu'à l'achèvement des étapes 18 à 20, puis nécessiteront les paramètres d'hébergement et un go dédié.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -680,9 +680,9 @@ backend/
 | Table | Rôle | Colonnes / contraintes clés |
 | --- | --- | --- |
 | `media_assets` | Fichiers uploadés (images, vidéos). | `public_id`, `owner_id`, `storage_path` (relatif, hors webroot), `mime_type`, `byte_size`, `width`, `height`, `checksum` SHA‑256. |
-| `posts` | Posts du Wall. | `category` (`discussion\|fanart\|live\|ai`) ; `body` NOT NULL ; `media_id` optionnel ; `status` (`pending\|published\|removed`) ; compteurs `reactions_count`, `comments_count` ; `removed_at`, `removed_by`. Index `(status, created_at)`, `(author_id, created_at)`, `(category, status, created_at)`. |
+| `posts` | Posts du Wall. | `category` (`discussion\|fanart\|live\|ai`) ; `body` NOT NULL ; `media_id` optionnel ; après migration 003, `status` (`pending\|published\|hidden\|removed`) ; compteurs `reactions_count`, `comments_count` ; `removed_at`, `removed_by`. Index `(status, created_at)`, `(author_id, created_at)`, `(category, status, created_at)`. |
 | `post_reactions` | Une réaction par membre et post. | PK `(post_id, member_id)` ; source du compteur `posts.reactions_count`. |
-| `comments` | Commentaires (thread plat). | `post_id`, `author_id`, `body` ≤ 1000, `status`, `removed_at` ; index `(post_id, created_at)`. |
+| `comments` | Commentaires du Wall (seule famille de commentaires du schéma actuel). | `post_id`, `author_id`, `body` ≤ 1000, après migration 003 `status` (`pending\|published\|hidden\|removed`), `removed_at` ; index `(post_id, created_at)`. Papyrus ne possède pas de commentaires. |
 | `announcements` | Annonces officielles d'Ellene (`news`, `announcement`, `photo`, `video`). | `title`, `body`, `media_id`, `published_on` (DATE), `status` (`draft\|published\|archived`) ; index `(status, published_on)`. |
 | `events` | LIVEs et événements. | `starts_at` UTC, `duration_min`, `kind` (`tiktok_live\|community\|premiere`), `premium_only`, `attendees_count`, `status` (`scheduled\|live\|completed\|cancelled`), `created_by` ; index `(status, starts_at)`. |
 | `event_rsvps` | Réponses `going` / `interested`. | PK `(event_id, member_id)` ; `attendees_count` = nombre de `going`. |
@@ -1087,8 +1087,11 @@ Format d'un bloc dans le payload :
 | --- | --- | --- | --- |
 | `GET` | `/admin/members` | `?status=&q=&page=` | `200` liste de `Member` (tous statuts). |
 | `PATCH` | `/admin/members/{id}` | `{status?, role?, badges?:[code]}` | `200 Member` ; `409 cannot_modify_self`, `409 cannot_modify_ellene`. |
-| `GET` | `/admin/moderation/posts` | `?status=pending` | `200` liste de posts à modérer. |
-| `POST` | `/admin/posts/{id}/moderate` | `{action:"approve"\|"remove", reason?}` | `200 Post` ; journalisé dans `audit_log`. |
+| `GET` | `/admin/moderation/posts` | `?status=&category=&q=&from=&to=&page=&per_page=` | `200` liste paginée filtrable de posts, avec aperçu de l'auteur. États `pending`, `published`, `hidden`, `removed` (migration 003). |
+| `POST` | `/admin/posts/{id}/moderate` | `{action:"hide"\|"restore"\|"remove", reason}` | `200 Post` ; motif obligatoire, décision journalisée dans `audit_log`. |
+| `GET` | `/admin/moderation/comments` | `?status=&module=wall&author=&post=&q=&from=&to=&page=&per_page=` | `200` liste paginée des commentaires Wall avec auteur et post parent. |
+| `POST` | `/admin/comments/{id}/moderate` | `{action:"hide"\|"restore"\|"remove", reason}` | `200` statut du commentaire ; motif obligatoire, compteur du post recalculé et audit écrit dans la même transaction. |
+| `GET` | `/admin/moderation/history` | `?type=post\|comment&id=&page=&per_page=` | `200` historique ciblé : décision, acteur, motif, états et date ; le payload d'audit brut et l'adresse IP ne sont jamais exposés. |
 | `GET` | `/admin/stats` | — | `200` compteurs (membres par rôle, posts 7 j, inscriptions Papyrus, revenus simulés). |
 | `POST` | `/admin/invitations` | `{code?, maxUses?, expiresAt?}` | `201` invitation (code généré si absent ; date ISO-8601, fractions de seconde acceptées). |
 | `GET` | `/admin/invitations` | `?page=&per_page=` | `200` invitations avec `meta.page`, `perPage`, `total` et `totalPages`. |
@@ -2088,18 +2091,17 @@ Conserver les fixtures QA locales pendant leur recette.
 
 ### Étape 14 — Membres, rôles, badges et droits (4 actions)
 
-1. **FAIT — action 1/4.** Matrice des droits figée :
+1. **FAIT — action 1/4.** Matrice des droits actualisée à la demande de l'utilisateur :
    `admin` (Tys8n) a l'administration complète ; `ellene` (Ellene) gère le contenu éditorial et la modération des
    posts/commentaires, les invitations, événements/sondages, la boutique, la consultation des statistiques/audits métier et les accès de base
-   (statut/badges des membres non-staff). Seul `admin` peut
-   attribuer ou retirer le rôle `admin` et gérer les comptes staff. Aucun ne peut modifier son propre rôle/statut ;
+   (statut/badges des membres non-staff). Admin peut attribuer/révoquer le rôle `admin` d'un autre compte ; Ellene peut promouvoir un compte non-staff en `admin`, sans modifier ni rétrograder un compte staff. Aucun ne peut modifier son propre rôle/statut ;
    le compte Ellene est protégé. `premium` et `member` n'ont aucun accès BO. Le rôle `premium` découle d'un
    abonnement actif, sans attribution manuelle dans l'écran des membres ; Premium n'accorde aucun pouvoir de gestion.
-2. **FAIT — action 2/4.** Matrice appliquée côté API : seuls les admins modifient les rôles et comptes staff ;
+2. **FAIT — action 2/4.** Matrice appliquée côté API : seuls les admins modifient/démote les rôles staff ; l'Artiste peut uniquement promouvoir un compte non-staff en Admin ;
    les comptes Ellene et le compte de l'acteur sont protégés ; le rôle Premium est refusé en attribution manuelle
    et une souscription active bloque sa rétrogradation. Les changements de rôle/statut/badges restent audités.
    La route `GET /admin/badges` fournit le catalogue issu de la base.
-3. **FAIT — action 3/4.** Le BO propose l'édition du rôle (Admin seulement), des badges et du statut ; Ellene
+3. **FAIT — action 3/4.** Le BO propose l'édition du rôle (Admin ; promotion vers Admin par Ellene), des badges et du statut ; Ellene
    ne voit que ses pouvoirs autorisés, les comptes staff et le compte courant n'ont pas de contrôles éditables.
    Les statuts suspendu/retiré sont distingués et réactivables ; erreurs traduites EN/FR.
 4. **FAIT — action 4/4.** Recette complète API/UI : 29 contrôles API réussis pour anonyme, `admin`, `ellene`,
@@ -2129,18 +2131,33 @@ Conserver les fixtures QA locales pendant leur recette.
 
 ### Étape 17 — Modération des posts et commentaires (4 actions)
 
-1. **À FAIRE — action 1/4.** Définir la politique de modération : contenu visible/masqué/restauré/retiré, motif,
-   historique et pouvoirs distincts selon la matrice de l'étape 14. Favoriser masquage/restauration réversibles ;
-   ne pas purger définitivement le contenu dans le parcours BO normal.
-2. **À FAIRE — action 2/4.** Compléter l'API et le BO de modération des posts du mur : liste globale filtrable,
-   aperçu du post et de son auteur, masquer/restaurer/retirer, motif et entrée d'audit. L'API existante couvre déjà
-   une liste et des actions `approve`/`remove`, mais pas encore nécessairement ces états réversibles.
-3. **À FAIRE — action 3/4.** Créer une vue globale paginée de tous les commentaires existants sur le site, filtrable
-   par auteur, module/contenu, période et état ; agréger les familles de commentaires utilisées par le mur, Papyrus
-   et les autres modules actifs, sans omission silencieuse. Ajouter masquer/restaurer/retirer avec motif, traçabilité
-   et lien vers le contexte du contenu.
-4. **À FAIRE — action 4/4.** Recetter les droits `admin`/`ellene`, CSRF, filtres, pagination, restauration, audit,
-   affichage front et refus des appels directs par `premium`/`member` ; confirmer l'absence de suppression irréversible.
+1. **FAIT — action 1/4.** Politique : statuts `pending`, `published` (visible/restauré), `hidden` (masqué) et
+   `removed` (retiré logiquement) ; chaque décision BO exige un motif et crée une entrée d'audit avec acteur,
+   état précédent, nouvel état et motif. Masquage/restauration sont réversibles ; aucune suppression physique
+   n'est exposée dans le BO. Les données actuelles n'ont qu'une famille de commentaires : `comments` du Wall ;
+   Papyrus ne contient pas de commentaires. La migration additive `_docs/sql/003-moderation-states.sql` élargit
+   les ENUM de posts/commentaires sans modifier les lignes existantes. La règle d'accès aux rôles est celle
+   précisée à l'étape 14 : Admin gère les rôles staff ; Ellene peut promouvoir les comptes non-staff en Admin.
+2. **FAIT — action 2/4.** API/BO des posts : liste paginée filtrable par état/catégorie/texte-auteur/période,
+   aperçu du post/auteur, actions masquer/restaurer/retirer avec motif obligatoire et historique consultable ;
+   builder de paquet aligné pour inclure la migration 003.
+3. **FAIT — action 3/4.** Vue globale paginée des commentaires Wall, filtrable par auteur, post ou
+   catégorie, période et état ; montrer le post parent, fournir son lien de contexte et permettre de consulter
+   l'historique des décisions. Les commentaires d'autres modules n'existent pas dans le schéma actuel ; toute
+   nouvelle famille devra être ajoutée à ce registre global.
+4. **FAIT — action 4/4.** Migration `003` appliquée sur `ellene_masri_heat` le 30/11/2026 : `schema_migrations`
+   passe à 3 lignes, les ENUM `posts.status` et `comments.status` acceptent `hidden`, et les 7 posts / 8 commentaires
+   existants restent inchangés. Recette via l'origine Vite (proxy API) : droits Admin et Artiste (lecture des files,
+   modération), promotion d'un compte QA `member` vers `admin` par Ellene puis protection du compte staff, rétablissement
+   par Admin ; refus `403` des appels directs pour `premium`/`member` ; CSRF absent/invalide, motif absent/vide/trop long
+   et action inconnue rejetés (`403`/`422`) ; filtres état/catégorie/auteur/post/période, pagination et plages invalides
+   vérifiés ; masquage/retrait/restauration d'un post et de deux commentaires, compteurs et affichage front recalculés,
+   historique et audit filtrable sans payload/IP ; aucune route de suppression définitive. Rôles, statuts et contenus QA
+   restaurés à l'identique, entrées d'audit conservées (24 lignes, dont 14 créées par la recette). Écart : la tentative de
+   rétrogradation du compte promu par Ellene répond `staff_member_protected` (et non `role_change_forbidden`), comportement
+   attendu puisque le compte est devenu staff. Le mot de passe du compte QA n'étant pas connu, l'accès effectif du compte
+   promu a été vérifié via une session de recette dédiée, révoquée ensuite, sans modification du mot de passe. Les textes
+   des fixtures QA créées à l'étape 12 contiennent un mojibake UTF-8 préexistant, laissé inchangé. Contrôle visuel complémentaire dans la preview locale authentifiée : matrice des droits/statuts dans Membres et panneau Modération > Commentaires avec les 8 lignes chargées, motifs, historiques, contexte et liens ; aucune action n'a été exécutée durant ce contrôle.
 
 ### Étape 18 — Gestion des événements et sondages (3 actions)
 
@@ -2465,6 +2482,8 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 3.7 | 30/11/2026 | Étape 15 terminée après recette UI/API ; étape 16 implémentée : audit filtrable/paginé sans exposition du payload/IP et tableau de statistiques, recette des rôles encore à faire. |
 | 3.8 | 30/11/2026 | Après recette étape 16, correction de la reprise du panneau Statistiques après erreur réseau ; bouton Réessayer ajouté, re-recette ciblée et build attendus. |
 | 3.9 | 30/11/2026 | Étape 16 terminée : re-recette Statistiques confirme la reprise après clic sur Réessayer et changement de langue sans rechargement ; API, droits, filtres et contrôles statiques validés. Prochaine action : étape 17, action 1/4. |
+| 4.0 | 30/11/2026 | Étape 17 : politique fixée ; API/BO globales des posts et commentaires Wall livrées, migration additive 003 créée et ajoutée au paquet ; matrice des statuts et actions par rôle intégrée au BO. À la demande de l'utilisateur, Ellene peut promouvoir un compte non-staff en Admin ; la recette de base et BO reste à faire. Prochaine action : étape 17, action 4/4. |
+| 4.1 | 30/11/2026 | Étape 17 terminée : migration 003 appliquée à `ellene_masri_heat` (3 versions, ENUM élargis, 7 posts / 8 commentaires préservés) ; recette API/BO des droits Admin/Artiste, promotion QA→Admin, CSRF, filtres/pagination, masquage/restauration, motifs, audit et refus Premium/membre réussie. Rôles, statuts et contenus QA restaurés, 14 entrées d'audit conservées, sessions de recette révoquées. Build (pré-rendu `/` compris), lint (3 630 classes), TypeScript, 2 tests et PHP lint (53 fichiers) réussis ; Vite 5188 et API 8189 laissés intacts. Prochaine action : étape 18, action 1/3. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
