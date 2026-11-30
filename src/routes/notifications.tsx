@@ -7,6 +7,7 @@ import type { NotificationKind } from "@/data/types";
 import { PageHeader } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 const ICONS: Record<NotificationKind, typeof Bell> = {
   post: Bell,
@@ -24,7 +25,9 @@ export const Route = createFileRoute("/notifications")({
 
 function Notifications() {
   const { t, state, refresh } = useStore();
-  const markRead = (id: string) => {
+  const confirm = useConfirmAction();
+  const markRead = async (id: string) => {
+    if (!(await confirm())) return;
     void api.post(`/notifications/${id}/read`).then(() => refresh());
   };
   const unread = state.unreadNotifications;
@@ -39,7 +42,10 @@ function Notifications() {
             variant="outline"
             size="sm"
             disabled={unread === 0}
-            onClick={() => void api.post("/notifications/read-all").then(() => refresh())}
+            onClick={async () => {
+              if (!(await confirm())) return;
+              void api.post("/notifications/read-all").then(() => refresh());
+            }}
           >
             {t("notif.markAll")}
           </Button>

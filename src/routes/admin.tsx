@@ -8,6 +8,7 @@ import { fmtDate, fmtDateTime, fmtMoney, pageHead } from "@/lib/format";
 import type { EventItem, Invitation, Member, Poll, Post } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/admin")({
 
 function Admin() {
   const { t, isAdmin, role, state, refresh, getMember, me } = useStore();
+  const confirm = useConfirmAction();
   const [adminMembers, setAdminMembers] = useState<(Member & { status?: string })[]>([]);
   const [badgeCatalog, setBadgeCatalog] = useState<string[]>([]);
   const [ev, setEv] = useState({ title: "", date: "", description: "" });
@@ -105,7 +107,7 @@ function Admin() {
                     </div>
                   </div>
                   {m.role !== "ellene" && m.id !== me?.id && !staffProtected && (
-                    <div className="flex gap-1">
+                    <div className="grid w-52 grid-cols-3 items-center gap-1">
                       <MemberAccessEditor
                         key={`${m.id}-${m.role}-${m.badges.join(",")}`}
                         member={m}
@@ -114,16 +116,21 @@ function Admin() {
                         canPromoteOnly={role === "ellene"}
                         t={t}
                         onSave={(changes) => {
-                          void api
-                            .patch(`/admin/members/${m.id}`, changes)
-                            .then(done)
-                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                          void (async () => {
+                            if (!(await confirm())) return;
+                            await api
+                              .patch(`/admin/members/${m.id}`, changes)
+                              .then(done)
+                              .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                          })();
                         }}
                       />
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => {
+                        className="w-full justify-center px-1"
+                        onClick={async () => {
+                          if (!(await confirm())) return;
                           void api
                             .patch(`/admin/members/${m.id}`, {
                               status: inactive ? "active" : "suspended",
@@ -138,8 +145,9 @@ function Admin() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="text-destructive"
-                          onClick={() => {
+                          className="w-full justify-center px-1 text-destructive"
+                          onClick={async () => {
+                            if (!(await confirm({ destructive: true }))) return;
                             void api
                               .patch(`/admin/members/${m.id}`, { status: "removed" })
                               .then(done)
@@ -164,9 +172,10 @@ function Admin() {
         <TabsContent value="events">
           <form
             className="mb-6 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (!ev.title || !ev.date) return;
+              if (!(await confirm())) return;
               void api
                 .post("/events", {
                   title: ev.title,
@@ -220,9 +229,10 @@ function Admin() {
                 {editingEvent?.id === e.id ? (
                   <form
                     className="grid gap-3 sm:grid-cols-2"
-                    onSubmit={(event) => {
+                    onSubmit={async (event) => {
                       event.preventDefault();
                       if (!editingEvent.title.trim() || !editingEvent.date) return;
+                      if (!(await confirm())) return;
                       void api
                         .patch(`/events/${e.id}`, {
                           title: editingEvent.title,
@@ -293,8 +303,14 @@ function Admin() {
                         size="sm"
                         variant="ghost"
                         className="text-destructive"
-                        onClick={() => {
-                          if (!window.confirm(t("admin.confirmCancelEvent"))) return;
+                        onClick={async () => {
+                          if (
+                            !(await confirm({
+                              description: t("admin.confirmCancelEvent"),
+                              destructive: true,
+                            }))
+                          )
+                            return;
                           void api
                             .delete(`/events/${e.id}`)
                             .then(done)
@@ -314,13 +330,14 @@ function Admin() {
         <TabsContent value="polls">
           <form
             className="mb-6 space-y-3 rounded-xl border border-border bg-card p-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               const opts = poll.options
                 .split("\n")
                 .map((o) => o.trim())
                 .filter(Boolean);
               if (!poll.question || opts.length < 2) return;
+              if (!(await confirm())) return;
               void api
                 .post("/polls", {
                   question: poll.question,
@@ -363,7 +380,7 @@ function Admin() {
                   {editingPoll?.id === p.id ? (
                     <form
                       className="grid gap-3"
-                      onSubmit={(event) => {
+                      onSubmit={async (event) => {
                         event.preventDefault();
                         if (!editingPoll.question.trim() || !editingPoll.closesAt) return;
                         if (
@@ -373,6 +390,7 @@ function Admin() {
                           toast.error(t("error.validation"));
                           return;
                         }
+                        if (!(await confirm())) return;
                         const body: {
                           question: string;
                           closesAt: string;
@@ -464,7 +482,8 @@ function Admin() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => {
+                            onClick={async () => {
+                              if (!(await confirm())) return;
                               void api
                                 .patch(`/polls/${p.id}`, { closed: true })
                                 .then(done)
@@ -478,8 +497,14 @@ function Admin() {
                           size="sm"
                           variant="ghost"
                           className="text-destructive"
-                          onClick={() => {
-                            if (!window.confirm(t("admin.confirmDeletePoll"))) return;
+                          onClick={async () => {
+                            if (
+                              !(await confirm({
+                                description: t("admin.confirmDeletePoll"),
+                                destructive: true,
+                              }))
+                            )
+                              return;
                             void api
                               .delete(`/polls/${p.id}`)
                               .then(done)
@@ -521,9 +546,10 @@ function Admin() {
           <TabsContent value="official">
             <form
               className="space-y-3 rounded-xl border border-primary/40 bg-card p-4"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!official.title || !official.body) return;
+                if (!(await confirm())) return;
                 void api
                   .post("/announcements", {
                     kind: "announcement",
@@ -577,6 +603,7 @@ type AdminPlan = {
 };
 
 function AdminPlansPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+  const confirm = useConfirmAction();
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [editing, setEditing] = useState<AdminPlan | null>(null);
   const [error, setError] = useState("");
@@ -592,6 +619,7 @@ function AdminPlansPanel({ t, lang }: { t: (key: TranslationKey) => string; lang
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing || saving) return;
+    if (!(await confirm())) return;
     setSaving(true);
     setError("");
     try {
@@ -745,6 +773,7 @@ const emptyAdminProduct = (): Omit<AdminProduct, "id"> => ({
 });
 
 function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+  const confirm = useConfirmAction();
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [product, setProduct] = useState<Omit<AdminProduct, "id"> & { id?: string }>(
@@ -774,6 +803,7 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
   const submitProduct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
+    if (!(await confirm())) return;
     setSaving(true);
     setError("");
     try {
@@ -813,6 +843,7 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
       next.unfulfilled = "completed";
     const status = next[order.fulfillmentStatus];
     if (!status) return;
+    if (!(await confirm())) return;
     try {
       await api.patch(`/admin/orders/${order.id}/fulfillment`, { status });
       await load();
@@ -821,6 +852,7 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
     }
   };
   const changeStatus = async (item: AdminProduct, status: AdminProduct["status"]) => {
+    if (!(await confirm({ destructive: status === "archived" }))) return;
     try {
       await api.patch(`/admin/products/${item.id}/status`, { status });
       await load();
@@ -1094,6 +1126,7 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
 }
 
 function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+  const confirm = useConfirmAction();
   const perPage = 10;
   const [page, setPage] = useState(1);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -1129,6 +1162,7 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
 
   const createInvitation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!(await confirm())) return;
     setCreating(true);
     try {
       const created = await api.post<Invitation>("/admin/invitations", {
@@ -1150,7 +1184,13 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
   };
 
   const revokeInvitation = async (invitation: Invitation) => {
-    if (!window.confirm(t("admin.confirmRevokeInvitation"))) return;
+    if (
+      !(await confirm({
+        description: t("admin.confirmRevokeInvitation"),
+        destructive: true,
+      }))
+    )
+      return;
     setRevokingId(invitation.id);
     try {
       await api.delete(`/admin/invitations/${invitation.id}`);
@@ -1631,6 +1671,7 @@ function ModerationPanel({
   lang: string;
   onChanged: () => void;
 }) {
+  const confirm = useConfirmAction();
   const [kind, setKind] = useState<"posts" | "comments">("posts");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -1758,6 +1799,7 @@ function ModerationPanel({
   ) => {
     const reason = reasons[id]?.trim() ?? "";
     if (!reason) return;
+    if (!(await confirm({ destructive: action === "remove" }))) return;
     try {
       await api.post(`/admin/${entity}/${id}/moderate`, { action, reason });
       toast.success(t("admin.saved"));
@@ -2121,7 +2163,7 @@ function MemberAccessEditor({
   const roleChanged = member.role === "premium" ? role === "admin" : role !== member.role;
   return (
     <details className="relative">
-      <summary className="cursor-pointer list-none rounded-md px-2 py-1 text-xs text-primary hover:bg-muted">
+      <summary className="block w-full cursor-pointer list-none rounded-md px-1 py-1 text-center text-xs text-primary hover:bg-muted">
         {t("admin.access")}
       </summary>
       <div className="absolute right-0 z-20 mt-2 w-64 space-y-3 rounded-lg border border-border bg-popover p-3 shadow-lg">

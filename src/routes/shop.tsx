@@ -16,6 +16,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 const CATS = ["apparel", "jewelry", "music", "digital"] as const;
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/shop")({
 
 function ProductCard({ p }: { p: Product }) {
   const { t, state, refresh } = useStore();
+  const confirm = useConfirmAction();
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
       <img
@@ -48,7 +50,8 @@ function ProductCard({ p }: { p: Product }) {
           </span>
           <Button
             size="sm"
-            onClick={() => {
+            onClick={async () => {
+              if (!(await confirm())) return;
               const current = state.cart.filter((id) => id === p.id).length;
               const request = current
                 ? api.patch(`/cart/items/${p.id}`, { quantity: current + 1 })
@@ -69,6 +72,7 @@ function ProductCard({ p }: { p: Product }) {
 
 function Shop() {
   const { t, state, refresh } = useStore();
+  const confirm = useConfirmAction();
   const cat = Route.useSearch().cat ?? "all";
   const navigate = Route.useNavigate();
   const cartItems = state.cart
@@ -76,7 +80,8 @@ function Shop() {
     .filter((x): x is { i: number; p: Product } => !!x.p);
   const total = cartItems.reduce((a, x) => a + x.p.price, 0);
   const list = cat === "all" ? state.products : state.products.filter((p) => p.category === cat);
-  const checkout = () => {
+  const checkout = async () => {
+    if (!(await confirm({ destructive: true }))) return;
     void api
       .post("/checkout", {}, { "Idempotency-Key": crypto.randomUUID() })
       .then(() => refresh())
@@ -111,7 +116,8 @@ function Shop() {
                       size="icon"
                       variant="ghost"
                       aria-label={t("shop.remove")}
-                      onClick={() => {
+                      onClick={async () => {
+                        if (!(await confirm({ destructive: true }))) return;
                         const quantity = state.cart.filter((id) => id === p.id).length;
                         const request =
                           quantity > 1

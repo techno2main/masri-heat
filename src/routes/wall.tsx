@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 const CATS: PostCategory[] = ["discussion", "fanart", "live", "ai"];
 
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/wall")({
 
 function Wall() {
   const { t, state, refresh, me } = useStore();
+  const confirm = useConfirmAction();
   const cat = Route.useSearch().cat ?? "all";
   const navigate = Route.useNavigate();
   const [text, setText] = useState("");
@@ -55,6 +57,7 @@ function Wall() {
   };
   const publish = async () => {
     if (!me || !text.trim()) return;
+    if (!(await confirm())) return;
     try {
       let mediaId: string | null = null;
       if (image) {

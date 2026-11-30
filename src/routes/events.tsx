@@ -9,6 +9,7 @@ import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 export const Route = createFileRoute("/events")({
   head: () => pageHead("Events", "TikTok LIVEs, premieres and community events of MASRI HEAT."),
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/events")({
 
 function Events() {
   const { t, state, refresh, isPremium } = useStore();
+  const confirm = useConfirmAction();
   const [day, setDay] = useState<Date | undefined>(undefined);
   const eventDays = state.events.map((e) => new Date(e.date));
   const sameDay = (a: Date, b: Date) =>
@@ -33,7 +35,8 @@ function Events() {
           new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
         ),
     );
-  const setRsvp = (id: string, v: "going" | "interested") => {
+  const setRsvp = async (id: string, v: "going" | "interested") => {
+    if (!(await confirm())) return;
     const request =
       state.rsvp[id] === v
         ? api.delete(`/events/${id}/rsvp`)

@@ -7,6 +7,7 @@ import { fmtDate, pageHead } from "@/lib/format";
 import type { Poll } from "@/data/types";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { cn } from "@/lib/utils";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 export const Route = createFileRoute("/oracle")({
   head: () =>
@@ -16,11 +17,13 @@ export const Route = createFileRoute("/oracle")({
 
 function PollCard({ poll }: { poll: Poll }) {
   const { t, state, refresh } = useStore();
+  const confirm = useConfirmAction();
   const voted = state.votes[poll.id];
   const total = poll.options.reduce((a, o) => a + o.votes, 0);
   const showResults = !!voted || !!poll.closed;
-  const vote = (optId: string) => {
+  const vote = async (optId: string) => {
     if (voted || poll.closed) return;
+    if (!(await confirm())) return;
     void api
       .post(`/polls/${poll.id}/votes`, { optionId: optId })
       .then(() => refresh())

@@ -8,13 +8,16 @@ import { api, apiErrorText } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MemberName } from "./ui";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 /** Subscription status card: works for every demo account, persisted with the store. */
 export function NewsletterSubscription({ className }: { className?: string }) {
   const { t, me, state, refresh } = useStore();
+  const confirm = useConfirmAction();
   const subscribed = !!me && state.newsletterSubscribed.includes(me.id);
-  const toggle = () => {
+  const toggle = async () => {
     if (!me) return;
+    if (!(await confirm())) return;
     const request = subscribed
       ? api.delete("/newsletters/subscription")
       : api.put("/newsletters/subscription");

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { TranslationKey } from "@/i18n/en";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 /** Member name as displayed across the app: gender marker + uppercase name. */
 export function MemberName({ member }: { member: Pick<Member, "displayName" | "gender"> }) {
@@ -133,20 +134,23 @@ export function BadgeChip({ id }: { id: string }) {
 
 export function PostCard({ post }: { post: Post }) {
   const { getMember, state, refresh, t, me } = useStore();
+  const confirm = useConfirmAction();
   const author = getMember(post.authorId);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const reacted = state.reacted.includes(post.id);
   if (!author) return null;
 
-  const toggleReact = () => {
+  const toggleReact = async () => {
+    if (!(await confirm())) return;
     const request = reacted
       ? api.delete(`/posts/${post.id}/reactions`)
       : api.post(`/posts/${post.id}/reactions`);
     void request.then(() => refresh());
   };
-  const addComment = () => {
+  const addComment = async () => {
     if (!text.trim() || !me) return;
+    if (!(await confirm())) return;
     void api
       .post(`/posts/${post.id}/comments`, { text: text.trim() })
       .then(() => refresh())

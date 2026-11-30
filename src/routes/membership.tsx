@@ -7,6 +7,7 @@ import { api, apiErrorText } from "@/lib/api/client";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 export const Route = createFileRoute("/membership")({
   head: () =>
@@ -19,9 +20,11 @@ export const Route = createFileRoute("/membership")({
 
 function Membership() {
   const { t, state, me, isPremium, refresh } = useStore();
+  const confirm = useConfirmAction();
   const { monthly, annual } = state.premiumPlans;
-  const subscribe = (plan: "monthly" | "annual") => {
+  const subscribe = async (plan: "monthly" | "annual") => {
     if (!me) return;
+    if (!(await confirm())) return;
     void api
       .post("/subscriptions", { planCode: plan })
       .then(() => refresh())

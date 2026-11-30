@@ -8,6 +8,7 @@ import { GateLayout } from "@/components/mh/GateLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 export const Route = createFileRoute("/join")({
   head: () =>
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/join")({
 
 function Join() {
   const { t, verifyInvitation, register } = useStore();
+  const confirm = useConfirmAction();
   const navigate = useNavigate();
   const [step, setStep] = useState<"code" | "form" | "done">("code");
   const [code, setCode] = useState("");
@@ -57,6 +59,7 @@ function Join() {
       );
       return;
     }
+    if (!(await confirm())) return;
     setBusy(true);
     try {
       await register({

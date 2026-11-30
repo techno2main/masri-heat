@@ -14,6 +14,7 @@ import {
   SectionTitle,
 } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
+import { useConfirmAction } from "@/components/mh/confirmation-context";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/members/$id")({
 function Profile() {
   const { id } = Route.useParams();
   const { t, getMember, state, me, refresh } = useStore();
+  const confirm = useConfirmAction();
   const m = getMember(id);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ displayName: "", username: "", bio: "" });
@@ -55,6 +57,7 @@ function Profile() {
   const isMe = me?.id === m.id;
   const save = async () => {
     if (!form.displayName.trim() || !form.username.trim()) return;
+    if (!(await confirm())) return;
     try {
       await api.patch("/members/me", {
         displayName: form.displayName.trim(),
