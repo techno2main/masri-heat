@@ -79,7 +79,7 @@ final class AdminShopController
     }
     private static function pagination(Request $request):array
     {
-        $page=self::integer($request->query['page']??null,1,1000000,1,$request);$per=self::integer($request->query['per_page']??null,1,50,20,$request);return[$page,$per];
+        $page=self::integer($request->query['page']??null,1,1000000,1,$request);$per=self::integer($request->query['per_page']??null,1,100,20,$request);return[$page,$per];
     }
     private static function integer(mixed $v,int $min,int $max,int $default,Request $r):int
     {
