@@ -7,7 +7,7 @@ import { NewsletterArticle, NewsletterSubscription } from "@/components/mh/newsl
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/newsletters/$id")({
-  head: () => pageHead("Papyrus", "The MASRI HEAT newsletter archive."),
+  head: () => pageHead("The Papyrus", "The MASRI HEAT newsletter archive."),
   component: NewsletterEdition,
 });
 
