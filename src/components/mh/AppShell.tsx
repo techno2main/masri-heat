@@ -1,3 +1,4 @@
+import { needsEventResponse } from "@/lib/events";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -148,13 +149,14 @@ function NavLinks({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { hydrated, me, t, state } = useStore();
+  const { hydrated, me, t, state, isPremium } = useStore();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const unread = state.unreadNotifications;
   const counts: Record<string, number> = {
     ...state.sectionCounts,
+    "/events": state.events.filter((event) => needsEventResponse(event, isPremium)).length,
     "/notifications": unread,
     "/shop": (state.sectionCounts["/shop"] ?? 0) + state.cart.length,
     "/oracle":

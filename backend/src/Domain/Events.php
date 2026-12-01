@@ -24,7 +24,7 @@ final class Events
     /** @return array{events: list<array<string, mixed>>, total: int} */
     public static function search(int $viewerId, ?string $from, ?string $to, ?string $kind, int $page, int $perPage): array
     {
-        $where = ["e.status <> 'cancelled'"];
+        $where = ['1 = 1'];
         $params = ['viewer_id' => $viewerId];
         if ($from !== null) { $where[] = 'e.starts_at >= :from_date'; $params['from_date'] = $from . ' 00:00:00'; }
         if ($to !== null) { $where[] = 'e.starts_at < DATE_ADD(:to_date, INTERVAL 1 DAY)'; $params['to_date'] = $to . ' 00:00:00'; }
@@ -33,10 +33,12 @@ final class Events
         $count = Connection::pdo()->prepare('SELECT COUNT(*) FROM events e WHERE ' . $filter);
         $count->execute(array_diff_key($params, ['viewer_id' => true]));
         $statement = Connection::pdo()->prepare(
-            'SELECT e.public_id, e.title, e.description, e.starts_at, e.duration_min, e.kind, '
+            'SELECT e.public_id, e.title, e.description, e.starts_at, e.duration_min, e.kind, creator.public_id AS creator_public_id, '
             . 'media.public_id AS media_public_id, e.premium_only, e.attendees_count, e.status, '
+            . '(SELECT COUNT(*) FROM event_rsvps r WHERE r.event_id = e.id AND r.status = \'going\') AS going_count, '
+            . '(SELECT COUNT(*) FROM event_rsvps r WHERE r.event_id = e.id AND r.status = \'interested\') AS interested_count, '
             . '(SELECT r.status FROM event_rsvps r WHERE r.event_id = e.id AND r.member_id = :viewer_id) AS rsvp '
-            . 'FROM events e LEFT JOIN media_assets media ON media.id = e.media_id WHERE ' . $filter
+            . 'FROM events e LEFT JOIN media_assets media ON media.id = e.media_id LEFT JOIN members creator ON creator.id = e.created_by WHERE ' . $filter
             . ' ORDER BY e.starts_at ASC, e.id ASC LIMIT :limit OFFSET :offset',
         );
         foreach ($params as $key => $value) { $statement->bindValue(':' . $key, $value); }
@@ -45,10 +47,11 @@ final class Events
         $statement->execute();
         $events = array_map(static fn (array $row): array => [
             'id' => (string) $row['public_id'], 'title' => (string) $row['title'],
+            'createdBy' => (string) $row['creator_public_id'],
             'description' => (string) $row['description'], 'date' => str_replace(' ', 'T', (string) $row['starts_at']) . 'Z',
             'durationMin' => (int) $row['duration_min'], 'kind' => (string) $row['kind'],
             'image' => is_string($row['media_public_id']) ? '/api/v1/media/' . $row['media_public_id'] : '/demo/event-live.jpg',
-            'attendees' => (int) $row['attendees_count'], 'premiumOnly' => (bool) $row['premium_only'],
+            'attendees' => (int) $row['going_count'], 'interested' => (int) $row['interested_count'], 'premiumOnly' => (bool) $row['premium_only'],
             'status' => (string) $row['status'], 'rsvp' => $row['rsvp'] === null ? null : (string) $row['rsvp'],
         ], $statement->fetchAll());
         return ['events' => $events, 'total' => (int) $count->fetchColumn()];
@@ -85,7 +88,7 @@ final class Events
             }
             $delta = ($status === 'going' ? 1 : 0) - ($previous === 'going' ? 1 : 0);
             if ($delta !== 0) {
-                $update = $pdo->prepare('UPDATE events SET attendees_count = GREATEST(0, attendees_count + :delta) WHERE id = :id');
+                $update = $pdo->prepare('UPDATE events SET attendees_count = GREATEST(0, CAST(attendees_count AS SIGNED) + :delta) WHERE id = :id');
                 $update->execute(['delta' => $delta, 'id' => $eventId]);
             }
             $pdo->commit();

@@ -17,7 +17,12 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { t, me, state, isPremium } = useStore();
-  const upcoming = state.events.filter((e) => e.date >= new Date().toISOString()).slice(0, 3);
+  const upcoming = state.events
+    .filter(
+      (e) =>
+        e.status !== "completed" && e.status !== "cancelled" && Date.parse(e.date) >= Date.now(),
+    )
+    .slice(0, 3);
   const next = upcoming[0];
   const stats = [
     { label: t("home.stat.members"), value: fmtNumber(state.communityStats.members, state.lang) },

@@ -1,5 +1,8 @@
+import { needsEventResponse } from "@/lib/events";
+import type { EventItem } from "@/data/types";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { Check, Clock, Lock, Star, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
@@ -10,22 +13,42 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { EventEditDialog } from "@/components/mh/event-edit-dialog";
 
 export const Route = createFileRoute("/events")({
+  validateSearch: (search: Record<string, unknown>) =>
+    typeof search["missing"] === "string" ? { missing: search["missing"] } : {},
   head: () => pageHead("Events", "TikTok LIVEs, premieres and community events of MASRI HEAT."),
   component: Events,
 });
 
 function Events() {
-  const { t, state, refresh, isPremium } = useStore();
+  const { t, state, applyRsvp, isPremium, role, update, refresh } = useStore();
+  const search = Route.useSearch();
+  const { hash } = useLocation();
   const confirm = useConfirmAction();
+  const now = Date.now();
   const [day, setDay] = useState<Date | undefined>(undefined);
-  const eventDays = state.events.map((e) => new Date(e.date));
+  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const eventDays = state.events.map((e) => {
+    const date = new Date(e.date);
+    return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  });
   const sameDay = (a: Date, b: Date) =>
     a.getUTCFullYear() === b.getUTCFullYear() &&
     a.getUTCMonth() === b.getUTCMonth() &&
     a.getUTCDate() === b.getUTCDate();
-  const list = [...state.events]
+  const upcoming = [...state.events]
+    .filter(
+      (event) =>
+        event.status !== "completed" &&
+        event.status !== "cancelled" &&
+        Date.parse(event.date) >= now,
+    )
     .sort((a, b) => a.date.localeCompare(b.date))
     .filter(
       (e) =>
@@ -35,20 +58,113 @@ function Events() {
           new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
         ),
     );
-  const setRsvp = async (id: string, v: "going" | "interested") => {
-    if (!(await confirm())) return;
-    const request =
-      state.rsvp[id] === v
-        ? api.delete(`/events/${id}/rsvp`)
-        : api.put(`/events/${id}/rsvp`, { status: v });
-    void request
-      .then(() => refresh())
-      .then(() => toast.success(t("events.rsvpSaved")))
-      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+  const history = [...state.events]
+    .filter(
+      (event) =>
+        event.status === "completed" ||
+        event.status === "cancelled" ||
+        Date.parse(event.date) < now,
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const visibleHistory = day
+    ? history.filter((event) =>
+        sameDay(
+          new Date(event.date),
+          new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
+        ),
+      )
+    : history;
+  const visibleEvents = day
+    ? upcoming.filter((event) =>
+        sameDay(
+          new Date(event.date),
+          new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
+        ),
+      )
+    : upcoming;
+  useEffect(() => {
+    if (!hash || state.events.length === 0) return;
+    const target = document.getElementById(hash);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (target) {
+      target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
+      const timer = window.setTimeout(
+        () =>
+          target.classList.remove(
+            "ring-2",
+            "ring-primary",
+            "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
+          ),
+        3500,
+      );
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [hash, state.events]);
+  useEffect(() => {
+    if (role !== "admin" && role !== "ellene") return;
+    const timer = window.setInterval(() => {
+      void api
+        .getPage<EventItem>("/events?per_page=50")
+        .then((response) => {
+          update((current) => ({
+            ...current,
+            events: current.events.map((event) => {
+              const latest = response.data.find((item) => item.id === event.id);
+              return latest
+                ? {
+                    ...event,
+                    attendees: latest.attendees,
+                    interested: latest.interested ?? 0,
+                    rsvp: latest.rsvp ?? null,
+                  }
+                : event;
+            }),
+          }));
+        })
+        .catch(() => undefined);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [role, update]);
+  const inFlight = useRef(new Set<string>());
+  const [pending, setPending] = useState<Record<string, "going" | "interested" | null>>({});
+  const setRsvp = async (event: EventItem, choice: "going" | "interested") => {
+    const { id } = event;
+    if (inFlight.current.has(id) || !state.accountId) return;
+    inFlight.current.add(id);
+    try {
+      if (!(await confirm())) return;
+      const next = event.rsvp === choice ? null : choice;
+      setPending((current) => ({ ...current, [id]: next }));
+      type Reply = { status: "going" | "interested" | null; attendees: number };
+      const path = `/events/${id}/rsvp`;
+      const saved = next
+        ? await api.put<Reply>(path, { status: next })
+        : await api.delete<Reply>(path);
+      applyRsvp(state.accountId, id, { rsvp: saved.status, attendees: saved.attendees });
+      toast.success(t("events.rsvpSaved"));
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    } finally {
+      inFlight.current.delete(id);
+      setPending((current) => {
+        const result = { ...current };
+        delete result[id];
+        return result;
+      });
+    }
   };
   return (
     <div>
       <PageHeader title={t("events.title")} subtitle={t("events.subtitle")} />
+      {search.missing === "1" && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-primary/40 bg-primary/10 p-4 text-sm"
+        >
+          {t("events.eventUnavailable")}
+        </p>
+      )}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
         <section>
           <SectionTitle
@@ -63,13 +179,18 @@ function Events() {
             {t("events.upcoming")}
           </SectionTitle>
           <div className="space-y-4">
-            {list.length === 0 && <p className="text-muted-foreground">{t("common.empty")}</p>}
-            {list.map((e) => {
+            {visibleEvents.length === 0 && (
+              <p className="text-muted-foreground">{t("common.empty")}</p>
+            )}
+            {visibleEvents.map((e) => {
               const locked = e.premiumOnly && !isPremium;
-              const r = state.rsvp[e.id];
+              const isCreator = e.createdBy === state.accountId;
+              const saving = e.id in pending;
+              const r = saving ? pending[e.id] : e.rsvp;
               return (
                 <article
                   key={e.id}
+                  id={`event-${e.id}`}
                   className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-[14rem_minmax(0,1fr)]"
                 >
                   <img
@@ -83,6 +204,9 @@ function Events() {
                       <span className="rounded-full bg-accent/15 px-2 py-0.5 font-semibold text-accent">
                         {t(`events.kind.${e.kind}`)}
                       </span>
+                      {!isCreator && needsEventResponse(e, isPremium) && (
+                        <span>{t("events.awaitingResponse")}</span>
+                      )}
                       {e.premiumOnly && (
                         <span className="rounded-full border border-primary/50 px-2 py-0.5 text-primary">
                           {t("events.premiumOnly")}
@@ -102,42 +226,102 @@ function Events() {
                         {t("events.attendees", { n: e.attendees })}
                       </span>
                     </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {locked ? (
-                        <Button asChild variant="outline" size="sm">
-                          <Link to="/membership">
-                            <Lock /> {t("common.locked")}
-                          </Link>
-                        </Button>
-                      ) : (
-                        <>
-                          <Button
-                            size="sm"
-                            onClick={() => setRsvp(e.id, "going")}
-                            className={cn(r === "going" ? "bg-gold" : "")}
-                            variant={r === "going" ? "default" : "outline"}
-                            aria-pressed={r === "going"}
-                          >
-                            <Check /> {r === "going" ? t("events.going") : t("events.join")}
+                    {isCreator && (role === "admin" || role === "ellene") ? (
+                      <div
+                        className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground"
+                        aria-live="polite"
+                      >
+                        <span>{t("events.goingCount", { n: e.attendees })}</span>
+                        <span>{t("events.interestedCount", { n: e.interested ?? 0 })}</span>
+                      </div>
+                    ) : (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {locked ? (
+                          <Button asChild variant="outline" size="sm">
+                            <Link to="/membership">
+                              <Lock /> {t("common.locked")}
+                            </Link>
                           </Button>
-                          <Button
-                            size="sm"
-                            variant={r === "interested" ? "secondary" : "ghost"}
-                            onClick={() => setRsvp(e.id, "interested")}
-                            aria-pressed={r === "interested"}
-                          >
-                            <Star
-                              className={cn(r === "interested" && "fill-current text-primary")}
-                            />{" "}
-                            {t("events.maybe")}
-                          </Button>
-                        </>
-                      )}
-                    </div>
+                        ) : (
+                          <>
+                            <Button
+                              size="sm"
+                              disabled={saving}
+                              onClick={() => setRsvp(e, "going")}
+                              className={cn(r === "going" ? "bg-gold" : "")}
+                              variant={r === "going" ? "default" : "outline"}
+                              aria-pressed={r === "going"}
+                            >
+                              <Check /> {r === "going" ? t("events.going") : t("events.join")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={r === "interested" ? "secondary" : "ghost"}
+                              disabled={saving}
+                              onClick={() => setRsvp(e, "interested")}
+                              aria-pressed={r === "interested"}
+                            >
+                              <Star
+                                className={cn(r === "interested" && "fill-current text-primary")}
+                              />{" "}
+                              {t("events.maybe")}
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {(role === "admin" || role === "ellene") && (
+                      <Button
+                        className="mt-3"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditingEvent(e)}
+                      >
+                        {t("admin.edit")}
+                      </Button>
+                    )}
                   </div>
                 </article>
               );
             })}
+          </div>
+          <SectionTitle>{t("events.history")}</SectionTitle>
+          <div className="space-y-4">
+            {visibleHistory.length === 0 && (
+              <p className="text-muted-foreground">{t("events.noHistory")}</p>
+            )}
+            {visibleHistory.map((event) => (
+              <article
+                key={event.id}
+                id={`event-${event.id}`}
+                className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-[14rem_minmax(0,1fr)]"
+              >
+                <img
+                  src={event.image}
+                  alt=""
+                  loading="lazy"
+                  className="h-40 w-full object-cover sm:h-full"
+                />
+                <div className="p-4 sm:p-5">
+                  <h3 className="font-semibold">{event.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{event.description}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {fmtDateTime(event.date, state.lang)}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                    <span>{t("events.goingCount", { n: event.attendees })}</span>
+                    <span>{t("events.interestedCount", { n: event.interested ?? 0 })}</span>
+                    {role !== "ellene" && (
+                      <span>
+                        {t("events.yourResponse", {
+                          response: event.rsvp ? t(`events.${event.rsvp}`) : t("events.noResponse"),
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
         <aside>
@@ -145,9 +329,15 @@ function Events() {
           <div className="rounded-xl border border-border bg-card p-2">
             <Calendar
               mode="single"
+              month={calendarMonth}
+              onMonthChange={setCalendarMonth}
               selected={day}
-              onSelect={setDay}
-              defaultMonth={new Date(2026, 11, 1)}
+              onSelect={(selectedDay) => {
+                setDay(selectedDay);
+                if (selectedDay) {
+                  setCalendarMonth(new Date(selectedDay.getFullYear(), selectedDay.getMonth(), 1));
+                }
+              }}
               modifiers={{ event: eventDays }}
               modifiersClassNames={{
                 event: "font-bold text-primary underline decoration-primary underline-offset-4",
@@ -156,6 +346,11 @@ function Events() {
           </div>
         </aside>
       </div>
+      <EventEditDialog
+        event={editingEvent}
+        onClose={() => setEditingEvent(null)}
+        onSaved={() => void refresh()}
+      />
     </div>
   );
 }

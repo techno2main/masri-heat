@@ -40,7 +40,7 @@ final class CommunityController
     {
         $c=Guard::requireRole($r,['admin','ellene']);Csrf::assertValid($r,$c['session']);$id=$p['id']??null;
         $body=self::body($r,['title','description','startsAt','durationMin','kind','mediaId','premiumOnly','status']);
-        if(is_string($id)){$existing=Events::editable($id);if($existing===null){Response::error('event_not_found','The event was not found.',404,[],$r->requestId);}$body=array_replace($existing,$body);}
+        if(is_string($id)){$existing=Events::editable($id);if($existing===null){Response::error('event_not_found','The event was not found.',404,[],$r->requestId);}if(strtotime((string)$existing['startsAt'])<=time()||in_array($existing['status'],['completed','cancelled'],true)){Response::error('event_not_editable','Past or closed events are read-only.',409,[],$r->requestId);}$body=array_replace($existing,$body);}
         $title=self::text($body['title']??null,'title',1,160,$r);$description=self::text($body['description']??null,'description',1,10000,$r);
         $starts=self::dateTime($body['startsAt']??null,'startsAt',$r);$duration=$body['durationMin']??60;
         if(!is_int($duration)||$duration<1||$duration>1440){Response::error('validation_failed','durationMin must be between 1 and 1440.',422,[],$r->requestId);}
@@ -57,6 +57,11 @@ final class CommunityController
     {
         $c=Guard::requireRole($r,['admin','ellene']);
         Csrf::assertValid($r,$c['session']);
+        $event=Events::editable(self::id($p,$r));
+        if($event===null){Response::error('event_not_found','The event was not found.',404,[],$r->requestId);}
+        if(strtotime((string)$event['startsAt'])<=time()||in_array($event['status'],['completed','cancelled'],true)){
+            Response::error('event_not_editable','Past or closed events are read-only.',409,[],$r->requestId);
+        }
         if(!Events::cancel(self::id($p,$r),(int)$c['member']['id'])){
             Response::error('event_not_found','The event was not found.',404,[],$r->requestId);
         }
