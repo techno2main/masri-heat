@@ -20,7 +20,6 @@ export type State = {
   accountId: string | null;
   posts: Post[];
   reacted: string[];
-  rsvp: Record<string, "going" | "interested">;
   votes: Record<string, string>;
   polls: Poll[];
   events: EventItem[];
@@ -46,6 +45,7 @@ export type State = {
 export type StoreContextValue = {
   state: State;
   hydrated: boolean;
+  applyRsvp: (accountId: string, id: string, result: Pick<EventItem, "rsvp" | "attendees">) => void;
   update: (fn: (s: State) => State) => void;
   refresh: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
@@ -57,9 +57,10 @@ export type StoreContextValue = {
     country: string;
     password: string;
   }) => Promise<void>;
-  verifyInvitation: (code: string) => Promise<{ valid: boolean; remainingUses: number | null }>;
+  verifyInvitation: (
+    code: string,
+  ) => Promise<{ valid: boolean; remainingUses: number | null; recipientEmail: string | null }>;
   t: (k: TranslationKey, vars?: Record<string, string | number>) => string;
-  tx: (en: string, fr: string) => string;
   members: Member[];
   getMember: (id: string) => Member | undefined;
   me: Member | null;
