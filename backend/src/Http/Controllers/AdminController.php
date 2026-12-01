@@ -96,6 +96,7 @@ final class AdminController
         $filters = [
             'status' => in_array($status, ['', 'all'], true) ? '' : $status,
             'category' => $category,
+            'id' => self::queryText($request->query['id'] ?? null, 32, 'id', $request),
             'q' => self::queryText($request->query['q'] ?? null, 100, 'q', $request),
             'from' => self::auditDate($request->query['from'] ?? null, 'from', $request),
             'to' => self::auditDate($request->query['to'] ?? null, 'to', $request),
@@ -116,6 +117,7 @@ final class AdminController
         $filters = [
             'status' => in_array($status, ['', 'all'], true) ? '' : $status,
             'module' => $module,
+            'id' => self::queryText($request->query['id'] ?? null, 32, 'id', $request),
             'author' => self::queryText($request->query['author'] ?? null, 100, 'author', $request),
             'post' => self::queryText($request->query['post'] ?? null, 32, 'post', $request),
             'q' => self::queryText($request->query['q'] ?? null, 100, 'q', $request),

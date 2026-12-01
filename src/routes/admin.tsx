@@ -1,3 +1,4 @@
+import { languages } from "@/i18n/languages";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ShieldAlert } from "lucide-react";
@@ -10,6 +11,8 @@ import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
 import { MemberEditDialog, type AdminMember } from "@/components/mh/member-edit-dialog";
+import { EventEditDialog } from "@/components/mh/event-edit-dialog";
+import { EventDateTimeField } from "@/components/mh/event-date-time-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,11 +30,21 @@ import {
 
 export const Route = createFileRoute("/admin")({
   head: () => pageHead("Administration", "Manage MASRI HEAT members, content, events and polls."),
+  validateSearch: (search: Record<string, unknown>) => ({
+    tab: typeof search["tab"] === "string" ? search["tab"] : "",
+    order: typeof search["order"] === "string" ? search["order"] : "",
+    member: typeof search["member"] === "string" ? search["member"] : "",
+    status: typeof search["status"] === "string" ? search["status"] : "",
+    focus: typeof search["focus"] === "string" ? search["focus"] : "",
+    kind: typeof search["kind"] === "string" ? search["kind"] : "",
+    q: typeof search["q"] === "string" ? search["q"] : "",
+  }),
   component: Admin,
 });
 
 function Admin() {
   const { t, isAdmin, role, state, refresh, getMember, me } = useStore();
+  const search = Route.useSearch();
   const confirm = useConfirmAction();
   const [adminMembers, setAdminMembers] = useState<AdminMember[]>([]);
   const [badgeCatalog, setBadgeCatalog] = useState<string[]>([]);
@@ -41,6 +54,30 @@ function Admin() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [editingPoll, setEditingPoll] = useState<Poll | null>(null);
   const [official, setOfficial] = useState({ title: "", body: "" });
+  const [activeTab, setActiveTab] = useState(role === "ellene" ? "official" : "members");
+  useEffect(() => {
+    if (
+      [
+        "members",
+        "moderation",
+        "events",
+        "polls",
+        "invitations",
+        "audit",
+        "stats",
+        "shop",
+        "plans",
+        "official",
+      ].includes(search.tab)
+    ) {
+      setActiveTab(search.tab);
+    }
+  }, [search.tab]);
+  useEffect(() => {
+    if (!search.member || adminMembers.length === 0) return;
+    const target = document.getElementById(`admin-member-${search.member}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [adminMembers, search.member]);
   const loadAdmin = useCallback(async () => {
     const [memberList, badges] = await Promise.all([
       api.getPage<AdminMember>("/admin/members?per_page=100"),
@@ -68,7 +105,7 @@ function Admin() {
   return (
     <div>
       <PageHeader title={t("admin.title")} subtitle={t("admin.subtitle")} />
-      <Tabs defaultValue={role === "ellene" ? "official" : "members"}>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-4 flex h-auto flex-wrap">
           <TabsTrigger value="members">{t("admin.members")}</TabsTrigger>
           <TabsTrigger value="moderation">
@@ -90,6 +127,12 @@ function Admin() {
 
         <TabsContent value="members">
           <AccessRules role={role} t={t} />
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card p-4">
+            <p className="text-sm text-muted-foreground">{t("admin.inviteMemberHelp")}</p>
+            <Button type="button" onClick={() => setActiveTab("invitations")}>
+              {t("admin.inviteMember")}
+            </Button>
+          </div>
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {adminMembers.map((m) => {
               const inactive = m.status !== "active";
@@ -97,7 +140,8 @@ function Admin() {
               return (
                 <li
                   key={m.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:flex"
+                  id={`admin-member-${m.id}`}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors sm:flex ${search.member === m.id ? "rounded-lg ring-2 ring-primary bg-primary/10" : ""}`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Avatar member={m} size="sm" />
@@ -164,7 +208,14 @@ function Admin() {
         </TabsContent>
 
         <TabsContent value="moderation">
-          <ModerationPanel t={t} lang={state.lang} onChanged={done} />
+          <ModerationPanel
+            t={t}
+            lang={state.lang}
+            onChanged={done}
+            focusId={search.focus}
+            focusKind={search.kind}
+            pendingOnly={search.status === "pending"}
+          />
         </TabsContent>
 
         <TabsContent value="events">
@@ -200,15 +251,11 @@ function Admin() {
                 onChange={(e) => setEv({ ...ev, title: e.target.value })}
               />
             </div>
-            <div>
-              <Label htmlFor="evd">Date</Label>
-              <Input
-                id="evd"
-                type="datetime-local"
-                value={ev.date}
-                onChange={(e) => setEv({ ...ev, date: e.target.value })}
-              />
-            </div>
+            <EventDateTimeField
+              label={t("admin.eventDate")}
+              value={ev.date}
+              onChange={(date) => setEv({ ...ev, date })}
+            />
             <div className="sm:col-span-2">
               <Label htmlFor="evdesc">Description</Label>
               <Textarea
@@ -222,67 +269,10 @@ function Admin() {
             </Button>
           </form>
           <ul className="space-y-2">
-            {state.events.map((e) => (
-              <li key={e.id} className="rounded-lg border border-border px-4 py-3 text-sm">
-                {editingEvent?.id === e.id ? (
-                  <form
-                    className="grid gap-3 sm:grid-cols-2"
-                    onSubmit={async (event) => {
-                      event.preventDefault();
-                      if (!editingEvent.title.trim() || !editingEvent.date) return;
-                      if (!(await confirm())) return;
-                      void api
-                        .patch(`/events/${e.id}`, {
-                          title: editingEvent.title,
-                          description: editingEvent.description,
-                          startsAt: new Date(editingEvent.date).toISOString(),
-                        })
-                        .then(() => {
-                          setEditingEvent(null);
-                          done();
-                        })
-                        .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                    }}
-                  >
-                    <Label className="sm:col-span-2">{t("admin.eventTitle")}</Label>
-                    <Input
-                      aria-label={t("admin.eventTitle")}
-                      value={editingEvent.title}
-                      onChange={(event) =>
-                        setEditingEvent({ ...editingEvent, title: event.target.value })
-                      }
-                    />
-                    <Input
-                      aria-label={t("admin.eventDate")}
-                      type="datetime-local"
-                      value={toLocalDateTimeInput(editingEvent.date)}
-                      onChange={(event) =>
-                        setEditingEvent({ ...editingEvent, date: event.target.value })
-                      }
-                    />
-                    <Textarea
-                      aria-label={t("admin.eventDescription")}
-                      value={editingEvent.description}
-                      onChange={(event) =>
-                        setEditingEvent({ ...editingEvent, description: event.target.value })
-                      }
-                      className="sm:col-span-2"
-                    />
-                    <div className="flex gap-2 sm:col-span-2">
-                      <Button type="submit" size="sm">
-                        {t("admin.saveChanges")}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditingEvent(null)}
-                      >
-                        {t("admin.cancelEdit")}
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
+            {[...state.events]
+              .sort((a, b) => b.date.localeCompare(a.date))
+              .map((e) => (
+                <li key={e.id} className="rounded-lg border border-border px-4 py-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                       <span className="font-medium">{e.title}</span>
@@ -295,33 +285,40 @@ function Admin() {
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => setEditingEvent(e)}>
-                        {t("admin.edit")}
+                        {Date.parse(e.date) > Date.now() &&
+                        e.status !== "completed" &&
+                        e.status !== "cancelled"
+                          ? t("admin.edit")
+                          : t("events.eventDetails")}
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive"
-                        onClick={async () => {
-                          if (
-                            !(await confirm({
-                              description: t("admin.confirmCancelEvent"),
-                              destructive: true,
-                            }))
-                          )
-                            return;
-                          void api
-                            .delete(`/events/${e.id}`)
-                            .then(done)
-                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                        }}
-                      >
-                        {t("admin.cancelEvent")}
-                      </Button>
+                      {Date.parse(e.date) > Date.now() &&
+                        e.status !== "completed" &&
+                        e.status !== "cancelled" && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            onClick={async () => {
+                              if (
+                                !(await confirm({
+                                  description: t("admin.confirmCancelEvent"),
+                                  destructive: true,
+                                }))
+                              )
+                                return;
+                              void api
+                                .delete(`/events/${e.id}`)
+                                .then(done)
+                                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                            }}
+                          >
+                            {t("admin.cancelEvent")}
+                          </Button>
+                        )}
                     </div>
                   </div>
-                )}
-              </li>
-            ))}
+                </li>
+              ))}
           </ul>
         </TabsContent>
 
@@ -533,7 +530,7 @@ function Admin() {
         </TabsContent>
 
         <TabsContent value="shop">
-          <AdminShopPanel t={t} lang={state.lang} />
+          <AdminShopPanel t={t} lang={state.lang} focusOrderId={search.order} />
         </TabsContent>
 
         <TabsContent value="plans">
@@ -587,6 +584,17 @@ function Admin() {
           </TabsContent>
         )}
       </Tabs>
+      <EventEditDialog
+        event={editingEvent}
+        readOnly={
+          !!editingEvent &&
+          (Date.parse(editingEvent.date) <= Date.now() ||
+            editingEvent.status === "completed" ||
+            editingEvent.status === "cancelled")
+        }
+        onClose={() => setEditingEvent(null)}
+        onSaved={done}
+      />
       {editingMember && (role === "admin" || role === "ellene") && (
         <MemberEditDialog
           key={`admin-${editingMember.id}`}
@@ -790,7 +798,15 @@ const emptyAdminProduct = (): Omit<AdminProduct, "id"> => ({
   status: "draft",
 });
 
-function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+function AdminShopPanel({
+  t,
+  lang,
+  focusOrderId,
+}: {
+  t: (key: TranslationKey) => string;
+  lang: "en" | "fr";
+  focusOrderId: string;
+}) {
   const { refresh } = useStore();
   const confirm = useConfirmAction();
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -800,25 +816,35 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
   );
   const [category, setCategory] = useState("all");
   const [productStatus, setProductStatus] = useState("all");
-  const [paymentFilter, setPaymentFilter] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState(focusOrderId ? "paid" : "all");
   const [fulfillmentFilter, setFulfillmentFilter] = useState("all");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const load = useCallback(async () => {
+    const orderRequest = focusOrderId
+      ? api
+          .get<AdminOrder>(`/admin/orders/${encodeURIComponent(focusOrderId)}`)
+          .then((order) => ({ data: [order] }))
+      : api.getPage<AdminOrder>(
+          `/admin/orders?per_page=100${paymentFilter === "all" ? "" : `&payment_status=${paymentFilter}`}${fulfillmentFilter === "all" ? "" : `&fulfillment_status=${fulfillmentFilter}`}`,
+        );
     const [productPage, orderPage] = await Promise.all([
       api.getPage<AdminProduct>(
         `/admin/products?per_page=50${category === "all" ? "" : `&category=${category}`}${productStatus === "all" ? "" : `&status=${productStatus}`}`,
       ),
-      api.getPage<AdminOrder>(
-        `/admin/orders?per_page=50${paymentFilter === "all" ? "" : `&payment_status=${paymentFilter}`}${fulfillmentFilter === "all" ? "" : `&fulfillment_status=${fulfillmentFilter}`}`,
-      ),
+      orderRequest,
     ]);
     setProducts(productPage.data);
     setOrders(orderPage.data);
-  }, [category, fulfillmentFilter, paymentFilter, productStatus]);
+  }, [category, focusOrderId, fulfillmentFilter, paymentFilter, productStatus]);
   useEffect(() => {
     void load().catch((reason: unknown) => setError(apiErrorText(t, reason)));
   }, [load, t]);
+  useEffect(() => {
+    if (!focusOrderId || orders.length === 0) return;
+    const target = document.getElementById(`admin-order-${focusOrderId}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusOrderId, orders]);
   const submitProduct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
@@ -1112,7 +1138,11 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
         </div>
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">
           {orders.map((order) => (
-            <li key={order.id} className="space-y-2 p-4">
+            <li
+              id={`admin-order-${order.id}`}
+              key={order.id}
+              className={`space-y-2 p-4 transition-colors ${focusOrderId === order.id ? "rounded-lg bg-primary/10 ring-2 ring-primary" : ""}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <strong>{order.member.displayName}</strong>{" "}
@@ -1144,7 +1174,13 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
   );
 }
 
-function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+function InvitationsPanel({
+  t,
+  lang,
+}: {
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  lang: "en" | "fr";
+}) {
   const confirm = useConfirmAction();
   const perPage = 10;
   const [page, setPage] = useState(1);
@@ -1155,6 +1191,7 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
   const [creating, setCreating] = useState(false);
   const [revokingId, setRevokingId] = useState<number | null>(null);
   const [code, setCode] = useState("");
+  const [recipientEmail, setRecipientEmail] = useState("");
   const [maxUses, setMaxUses] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
 
@@ -1186,10 +1223,12 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
     try {
       const created = await api.post<Invitation>("/admin/invitations", {
         code: code.trim() || undefined,
-        maxUses: maxUses ? Number(maxUses) : null,
+        recipientEmail: recipientEmail.trim() || null,
+        maxUses: recipientEmail.trim() ? 1 : maxUses ? Number(maxUses) : null,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
       });
       setCode("");
+      setRecipientEmail("");
       setMaxUses("");
       setExpiresAt("");
       if (page !== 1) setPage(1);
@@ -1223,12 +1262,51 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
     }
   };
 
+  const markInvitationSent = async (invitation: Invitation) => {
+    if (!(await confirm({ description: t("admin.invitationConfirmSent") }))) return;
+    setRevokingId(invitation.id);
+    try {
+      await api.post(`/admin/invitations/${invitation.id}/sent`);
+      await loadInvitations();
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
+  const prepareInvitationReminder = async (invitation: Invitation, link: string) => {
+    try {
+      await navigator.clipboard.writeText(t("admin.invitationReminderText", { link }));
+      if (!(await confirm({ description: t("admin.invitationConfirmReminded") }))) return;
+      setRevokingId(invitation.id);
+      await api.post(`/admin/invitations/${invitation.id}/remind`);
+      await loadInvitations();
+      toast.success(t("admin.invitationReminderCopied"));
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <form
         className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
         onSubmit={(event) => void createInvitation(event)}
       >
+        <div>
+          <Label htmlFor="invitation-recipient-email">{t("admin.invitationRecipient")}</Label>
+          <Input
+            id="invitation-recipient-email"
+            type="email"
+            maxLength={190}
+            value={recipientEmail}
+            placeholder={t("admin.invitationRecipientPlaceholder")}
+            onChange={(event) => setRecipientEmail(event.target.value)}
+          />
+        </div>
         <div>
           <Label htmlFor="invitation-code">{t("admin.invitationCode")}</Label>
           <Input
@@ -1249,7 +1327,8 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
             max={65535}
             step={1}
             value={maxUses}
-            placeholder={t("admin.invitationUnlimited")}
+            disabled={Boolean(recipientEmail.trim())}
+            placeholder={recipientEmail.trim() ? "1" : t("admin.invitationUnlimited")}
             onChange={(event) => setMaxUses(event.target.value)}
           />
         </div>
@@ -1265,6 +1344,9 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
         <Button type="submit" className="bg-gold sm:col-span-2 sm:w-fit" disabled={creating}>
           {creating ? t("admin.invitationCreating") : t("admin.invitationCreate")}
         </Button>
+        <p className="text-xs text-muted-foreground sm:col-span-2">
+          {t("admin.invitationManualEmail")}
+        </p>
       </form>
 
       {loading ? (
@@ -1283,13 +1365,19 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
             const expired =
               invitation.expiresAt !== null && Date.parse(invitation.expiresAt) <= Date.now();
             const exhausted = invitation.remainingUses === 0;
-            const status = invitation.revokedAt
-              ? "revoked"
-              : expired
-                ? "expired"
-                : exhausted
-                  ? "exhausted"
-                  : "active";
+            const status =
+              invitation.activatedMembers.length > 0
+                ? "activated"
+                : invitation.revokedAt
+                  ? "revoked"
+                  : expired
+                    ? "expired"
+                    : exhausted
+                      ? "exhausted"
+                      : invitation.sentAt
+                        ? "sent"
+                        : "pending";
+            const inviteLink = `${window.location.origin}/join?code=${encodeURIComponent(invitation.code)}`;
             return (
               <li
                 key={invitation.id}
@@ -1303,6 +1391,30 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
                     {" · "}
                     {t("admin.invitationRemaining")}: {invitation.remainingUses ?? "∞"}
                   </p>
+                  {invitation.recipientEmail && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("admin.invitationRecipient")}: {invitation.recipientEmail}
+                    </p>
+                  )}
+                  {invitation.activatedMembers.map((member) => (
+                    <p key={member.id} className="text-xs text-muted-foreground">
+                      {t("admin.invitationActivated")}: {member.displayName} ·{" "}
+                      {fmtDateTime(member.activatedAt, lang)}
+                    </p>
+                  ))}
+                  {invitation.sentAt && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("admin.invitationSentAt")}: {fmtDateTime(invitation.sentAt, lang)}
+                    </p>
+                  )}
+                  {invitation.reminderCount > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("admin.invitationReminders", { n: invitation.reminderCount })}
+                      {invitation.lastRemindedAt
+                        ? ` · ${fmtDateTime(invitation.lastRemindedAt, lang)}`
+                        : ""}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     {t("admin.invitationExpiresAt")}:{" "}
                     {invitation.expiresAt
@@ -1314,6 +1426,46 @@ function InvitationsPanel({ t, lang }: { t: (key: TranslationKey) => string; lan
                   <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
                     {t(`admin.invitationStatus.${status}` as TranslationKey)}
                   </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void navigator.clipboard
+                        .writeText(inviteLink)
+                        .then(() => toast.success(t("admin.invitationLinkCopied")))
+                        .catch(() => toast.error(t("error.server")))
+                    }
+                  >
+                    {t("admin.invitationCopyLink")}
+                  </Button>
+                  {!invitation.sentAt &&
+                    invitation.recipientEmail &&
+                    !invitation.revokedAt &&
+                    !expired &&
+                    !exhausted && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={revokingId === invitation.id}
+                        onClick={() => void markInvitationSent(invitation)}
+                      >
+                        {t("admin.invitationMarkSent")}
+                      </Button>
+                    )}
+                  {invitation.sentAt &&
+                    invitation.activatedMembers.length === 0 &&
+                    !invitation.revokedAt &&
+                    !expired &&
+                    !exhausted && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={revokingId === invitation.id}
+                        onClick={() => void prepareInvitationReminder(invitation, inviteLink)}
+                      >
+                        {t("admin.invitationRemind")}
+                      </Button>
+                    )}
                   {!invitation.revokedAt && (
                     <Button
                       size="sm"
@@ -1588,7 +1740,7 @@ function AdminStatsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang
       </div>
     );
 
-  const revenue = new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", {
+  const revenue = new Intl.NumberFormat(languages[lang].locale, {
     style: "currency",
     currency: stats.currency,
   }).format(Number(stats.simulatedRevenueThisMonth));
@@ -1685,13 +1837,21 @@ function ModerationPanel({
   t,
   lang,
   onChanged,
+  focusId,
+  focusKind,
+  pendingOnly,
 }: {
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   lang: string;
   onChanged: () => void;
+  focusId: string;
+  focusKind: string;
+  pendingOnly: boolean;
 }) {
   const confirm = useConfirmAction();
-  const [kind, setKind] = useState<"posts" | "comments">("posts");
+  const [kind, setKind] = useState<"posts" | "comments">(
+    focusKind === "comment" ? "comments" : "posts",
+  );
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [posts, setPosts] = useState<ModerationPost[]>([]);
@@ -1702,7 +1862,7 @@ function ModerationPanel({
   const [historyLoading, setHistoryLoading] = useState<Record<string, boolean>>({});
   const [reload, setReload] = useState(0);
   const initialFilters = {
-    status: "all",
+    status: pendingOnly ? "pending" : "all",
     category: "",
     q: "",
     author: "",
@@ -1719,6 +1879,7 @@ function ModerationPanel({
       per_page: "10",
       status: filters.status,
     });
+    if (focusId) query.set("id", focusId);
     if (filters.q.trim()) query.set("q", filters.q.trim());
     if (filters.from) query.set("from", filters.from);
     if (filters.to) query.set("to", filters.to);
@@ -1739,11 +1900,16 @@ function ModerationPanel({
     } catch (error) {
       toast.error(apiErrorText(t, error));
     }
-  }, [filters, kind, page, t]);
+  }, [filters, focusId, kind, page, t]);
 
   useEffect(() => {
     void load();
   }, [load, reload]);
+  useEffect(() => {
+    if (!focusId) return;
+    const target = document.getElementById(`admin-moderation-${focusId}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [comments, focusId, kind, posts]);
 
   const toggleHistory = async (entity: "posts" | "comments", id: string) => {
     const key = `${entity}:${id}`;
@@ -2018,7 +2184,11 @@ function ModerationPanel({
       {kind === "posts" ? (
         <ul className="space-y-3">
           {posts.map((post) => (
-            <li key={post.id} className="space-y-3 rounded-xl border border-border bg-card p-4">
+            <li
+              id={`admin-moderation-${post.id}`}
+              key={post.id}
+              className={`space-y-3 rounded-xl border border-border bg-card p-4 ${focusId === post.id ? "ring-2 ring-primary" : ""}`}
+            >
               <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
                 <span>
                   {post.authorName} (@{post.authorUsername}) ·{" "}
@@ -2050,7 +2220,11 @@ function ModerationPanel({
       ) : (
         <ul className="space-y-3">
           {comments.map((comment) => (
-            <li key={comment.id} className="space-y-3 rounded-xl border border-border bg-card p-4">
+            <li
+              id={`admin-moderation-${comment.id}`}
+              key={comment.id}
+              className={`space-y-3 rounded-xl border border-border bg-card p-4 ${focusId === comment.id ? "ring-2 ring-primary" : ""}`}
+            >
               <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
                 <span>
                   {comment.authorName} (@{comment.authorUsername}) · {t("admin.moderationWall")}

@@ -229,6 +229,10 @@ final class Admin
     {
         $where = [];
         $params = [];
+        if (($filters['id'] ?? '') !== '') {
+            $where[] = 'p.public_id = :public_id';
+            $params['public_id'] = $filters['id'];
+        }
         if (($filters['status'] ?? '') !== '') {
             $where[] = 'p.status = :status';
             $params['status'] = $filters['status'];
@@ -279,6 +283,10 @@ final class Admin
     {
         $where = [];
         $params = [];
+        if (($filters['id'] ?? '') !== '') {
+            $where[] = 'c.public_id = :public_id';
+            $params['public_id'] = $filters['id'];
+        }
         if (($filters['status'] ?? '') !== '') {
             $where[] = 'c.status = :status';
             $params['status'] = $filters['status'];

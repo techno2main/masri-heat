@@ -128,6 +128,7 @@ return [
     ['PATCH', '/admin/products/{id}', [AdminShopController::class, 'saveProduct']],
     ['PATCH', '/admin/products/{id}/status', [AdminShopController::class, 'productStatus']],
     ['GET', '/admin/orders', [AdminShopController::class, 'orders']],
+    ['GET', '/admin/orders/{id}', [AdminShopController::class, 'order']],
     ['PATCH', '/admin/orders/{id}/fulfillment', [AdminShopController::class, 'fulfillment']],
     ['GET', '/admin/plans', [AdminBillingController::class, 'plans']],
     ['PATCH', '/admin/plans/{id}', [AdminBillingController::class, 'updatePlan']],

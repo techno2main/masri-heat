@@ -106,6 +106,11 @@ final class AdminShop
         return ['items'=>$items,'total'=>(int)$count->fetchColumn()];
     }
 
+    public static function order(string $publicId): ?array
+    {
+        return self::ordersForUpdate($publicId);
+    }
+
     public static function setFulfillment(int $actorId, string $publicId, string $next): array
     {
         $allowed = ['unfulfilled','processing','shipped','completed'];

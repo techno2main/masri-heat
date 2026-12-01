@@ -55,6 +55,14 @@ final class AdminShopController
         Response::json(['data'=>$result['items'],'meta'=>['page'=>$page,'perPage'=>$perPage,'total'=>$result['total']],],200,$request->requestId);
     }
 
+    public static function order(Request $request,array $parameters=[]):never
+    {
+        Guard::requireRole($request,self::ROLES);
+        $order=AdminShop::order(self::id($parameters['id']??'',$request));
+        if($order===null) self::fail($request,'order_not_found',404);
+        Response::json(['data'=>$order],200,$request->requestId);
+    }
+
     public static function fulfillment(Request $request,array $parameters=[]):never
     {
         $context=Guard::requireRole($request,self::ROLES);Csrf::assertValid($request,$context['session']);$body=self::body($request);
