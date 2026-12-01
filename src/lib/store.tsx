@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { serviceFailure } from "@/lib/service-failure";
+import { ErrorScreen } from "@/components/mh/error-screen";
+import type { PageError } from "@/lib/error-page";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { APP_CONFIG, type Role } from "@/config/app";
-import { en, type TranslationKey } from "@/i18n/en";
-import { fr } from "@/i18n/fr";
+import type { TranslationKey } from "@/i18n/en";
+import { languages, preferredLanguage, languageStorageKey } from "@/i18n/languages";
 import type {
   Announcement,
   EventItem,
@@ -34,7 +37,6 @@ const initial = (): State => ({
   accountId: null,
   posts: [],
   reacted: [],
-  rsvp: {},
   votes: {},
   polls: [],
   events: [],
@@ -56,15 +58,32 @@ const initial = (): State => ({
   premiumPlans: { ...APP_CONFIG.premiumPlans, monthlyActive: false, annualActive: false },
 });
 
-const dict = { en, fr };
-
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
+  const [failure, setFailure] = useState<PageError | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const { pathname } = useLocation();
   const isPublicRoute = pathname === "/login" || pathname === "/join";
 
+  const eventVersions = useRef(new Map<string, number>());
+  const applyRsvp = useCallback(
+    (accountId: string, id: string, result: Pick<EventItem, "rsvp" | "attendees">) => {
+      eventVersions.current.set(id, (eventVersions.current.get(id) ?? 0) + 1);
+      setState((current) =>
+        current.accountId !== accountId
+          ? current
+          : {
+              ...current,
+              events: current.events.map((event) =>
+                event.id === id ? { ...event, ...result } : event,
+              ),
+            },
+      );
+    },
+    [],
+  );
   const refresh = useCallback(async () => {
+    const versions = new Map(eventVersions.current);
     try {
       const auth = await api.get<AuthPayload>("/auth/me");
       setCsrfToken(auth.csrfToken);
@@ -103,10 +122,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         api.get<Announcement[]>("/announcements"),
         api.get<{ code: string; amount: string }[]>("/plans"),
       ]);
-      const eventRows = [
-        ...home.events,
-        ...events.data.filter((event) => !home.events.some((item) => item.id === event.id)),
-      ];
+      const eventRows = [...events.data];
+      for (let page = 2; page <= Number(events.meta?.["totalPages"] ?? 1); page++) {
+        const next = await api.getPage<EventItem>(`/events?per_page=50&page=${page}`);
+        eventRows.push(...next.data);
+      }
       const pollRows = polls;
       const productsWithNumbers = products.map((product) => ({
         ...product,
@@ -131,6 +151,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           api.get<Newsletter>(`/newsletters/${encodeURIComponent(newsletter.id)}`),
         ),
       );
+      const latestVersions = new Map(eventVersions.current);
+      setFailure(null);
       setState((current) => ({
         ...current,
         accountId: auth.member.id,
@@ -139,11 +161,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...posts.data.filter((post) => !home.posts.some((item) => item.id === post.id)),
         ],
         announcements,
-        events: eventRows,
+        events: eventRows.map((event) => {
+          if (
+            current.accountId === auth.member.id &&
+            versions.get(event.id) !== latestVersions.get(event.id)
+          ) {
+            const saved = current.events.find((item) => item.id === event.id);
+            if (saved) return { ...event, rsvp: saved.rsvp ?? null, attendees: saved.attendees };
+          }
+          return event;
+        }),
         polls: pollRows,
-        rsvp: Object.fromEntries(
-          eventRows.flatMap((event) => (event.rsvp ? [[event.id, event.rsvp]] : [])),
-        ),
         votes: Object.fromEntries(
           pollRows.flatMap((poll) => (poll.myVote ? [[poll.id, poll.myVote]] : [])),
         ),
@@ -180,10 +208,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
+        setFailure(null);
         setCsrfToken(null);
         setState((current) => ({ ...initial(), lang: current.lang }));
       } else {
-        console.error("Unable to refresh MASRI HEAT data", error);
+        setFailure(serviceFailure(error) ?? 500);
         throw error;
       }
     } finally {
@@ -192,10 +221,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const savedLanguage = localStorage.getItem("masri-heat-language");
-    if (savedLanguage === "en" || savedLanguage === "fr") {
-      setState((current) => ({ ...current, lang: savedLanguage }));
-    }
+    const savedLanguage = preferredLanguage();
+    setState((current) => ({ ...current, lang: savedLanguage }));
     if (isPublicRoute) {
       setHydrated(true);
       return;
@@ -205,7 +232,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (hydrated) {
-      localStorage.setItem("masri-heat-language", state.lang);
+      try {
+        localStorage.setItem(languageStorageKey, state.lang);
+      } catch {
+        /* Storage is optional. */
+      }
       document.documentElement.lang = state.lang;
     }
   }, [state.lang, hydrated]);
@@ -235,9 +266,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const verifyInvitation = useCallback(
     (code: string) =>
-      api.post<{ valid: boolean; remainingUses: number | null }>("/auth/invitation/verify", {
-        code,
-      }),
+      api.post<{
+        valid: boolean;
+        remainingUses: number | null;
+        recipientEmail: string | null;
+      }>("/auth/invitation/verify", { code }),
     [],
   );
   const logout = useCallback(async () => {
@@ -252,7 +285,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const me = state.accountId ? (getMember(state.accountId) ?? null) : null;
     const role: Role = me?.role ?? "visitor";
     const t = (key: TranslationKey, vars?: Record<string, string | number>) => {
-      let text = dict[state.lang][key] ?? key;
+      let text = languages[state.lang].words[key] ?? key;
       if (vars)
         for (const [name, replacement] of Object.entries(vars))
           text = text.replace(`{${name}}`, String(replacement));
@@ -261,6 +294,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       state,
       hydrated,
+      applyRsvp,
       update,
       refresh,
       login,
@@ -272,11 +306,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       getMember,
       me,
       role,
-      tx: (english: string, french: string) => (state.lang === "fr" ? french : english),
       isPremium: role === "premium" || role === "admin" || role === "ellene",
       isAdmin: role === "admin" || role === "ellene",
     };
-  }, [state, hydrated, update, refresh, login, logout, register, verifyInvitation]);
+  }, [state, hydrated, applyRsvp, update, refresh, login, logout, register, verifyInvitation]);
 
+  if (failure && !isPublicRoute) return <ErrorScreen code={failure} language={state.lang} />;
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

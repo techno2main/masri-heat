@@ -8,6 +8,7 @@
     "dev:bg": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-background.ps1",
     "api:dev:bg": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/api-background.ps1",
     "build": "vite build",
+    "postbuild": "node --experimental-strip-types scripts/build-error-pages.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint . && node scripts/check-tailwind-canonical.mjs",

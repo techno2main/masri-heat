@@ -33,6 +33,9 @@ async function request<T>(path: string, init: RequestInit = {}, includeMeta = fa
     method,
     headers,
     credentials: "include",
+  }).catch((error: unknown) => {
+    if (error instanceof TypeError) throw new ApiError("Network unavailable", 0, "network_error");
+    throw error;
   });
   if (response.status === 204) return undefined as T;
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | ApiErrorBody | null;
@@ -87,6 +90,7 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   member_not_found: "error.notFound",
   post_not_found: "error.notFound",
   event_not_found: "error.notFound",
+  event_not_editable: "events.eventReadOnly",
   poll_not_found: "error.notFound",
   product_not_found: "error.notFound",
   order_not_found: "error.notFound",
@@ -102,6 +106,8 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   invitation_invalid: "error.invitationInvalid",
   invitation_expired: "error.invitationInvalid",
   invitation_code_taken: "error.invitationCodeTaken",
+  invitation_not_actionable: "error.invitationNotActionable",
+  invitation_recipient_mismatch: "error.invitationRecipientMismatch",
   invitation_not_found: "error.notFound",
   too_many_attempts: "error.tooManyAttempts",
   upload_too_large: "error.uploadTooLarge",
