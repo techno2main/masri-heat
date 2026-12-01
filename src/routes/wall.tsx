@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
-import type { PostCategory } from "@/data/types";
+import type { Post, PostCategory } from "@/data/types";
 import { Avatar, PageHeader, PostCard } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,8 +23,11 @@ import { useConfirmAction } from "@/components/mh/confirmation-context";
 const CATS: PostCategory[] = ["discussion", "fanart", "live", "ai"];
 
 export const Route = createFileRoute("/wall")({
-  validateSearch: (s: Record<string, unknown>): { cat?: string } =>
-    typeof s["cat"] === "string" ? { cat: s["cat"] } : {},
+  validateSearch: (s: Record<string, unknown>) => ({
+    ...(typeof s["cat"] === "string" ? { cat: s["cat"] } : {}),
+    ...(typeof s["unavailable"] === "string" ? { unavailable: s["unavailable"] } : {}),
+    ...(typeof s["post"] === "string" ? { post: s["post"] } : {}),
+  }),
   head: () =>
     pageHead(
       "Community Wall",
@@ -35,20 +39,66 @@ export const Route = createFileRoute("/wall")({
 function Wall() {
   const { t, state, refresh, me } = useStore();
   const confirm = useConfirmAction();
-  const cat = Route.useSearch().cat ?? "all";
+  const search = Route.useSearch();
+  const { hash } = useLocation();
+  const cat = search.cat ?? "all";
   const navigate = Route.useNavigate();
   const [text, setText] = useState("");
   const [category, setCategory] = useState<PostCategory>("discussion");
   const [image, setImage] = useState<string | null>(null);
+  const [focusedPost, setFocusedPost] = useState<Post | null>(null);
+  const [targetUnavailable, setTargetUnavailable] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const posts = cat === "all" ? state.posts : state.posts.filter((p) => p.category === cat);
+  useEffect(() => {
+    if (!search.post || state.posts.some((post) => post.id === search.post)) {
+      setFocusedPost(null);
+      setTargetUnavailable(false);
+      return;
+    }
+    let active = true;
+    void api
+      .get<Post>(`/posts/${encodeURIComponent(search.post)}`)
+      .then((post) => {
+        if (active) {
+          setFocusedPost(post);
+          setTargetUnavailable(false);
+        }
+      })
+      .catch(() => {
+        if (active) setTargetUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [search.post, state.posts]);
+  useEffect(() => {
+    if (!hash || state.posts.length === 0) return;
+    const target = document.getElementById(hash);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!target) return;
+    target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
+    const timer = window.setTimeout(
+      () =>
+        target.classList.remove(
+          "ring-2",
+          "ring-primary",
+          "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
+        ),
+      3500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [hash, state.posts]);
+
+  const visiblePosts =
+    focusedPost && !posts.some((post) => post.id === focusedPost.id)
+      ? [...posts, focusedPost].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      : posts;
 
   const onFile = (f: File | undefined) => {
     if (!f) return;
     if (f.size > 1_500_000) {
-      toast.error(
-        state.lang === "fr" ? "Image trop lourde (1,5 Mo max)." : "Image too large (1.5 MB max).",
-      );
+      toast.error(t("wall.imageTooLarge"));
       return;
     }
     const r = new FileReader();
@@ -80,6 +130,14 @@ function Wall() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={t("wall.title")} subtitle={t("wall.subtitle")} />
+      {(search.unavailable === "1" || targetUnavailable) && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-primary/40 bg-primary/10 p-4 text-sm"
+        >
+          {t("wall.unavailable")}
+        </p>
+      )}
       {me && (
         <div className="mb-6 rounded-xl border border-primary/30 bg-card p-4">
           <div className="flex gap-3">
@@ -153,10 +211,10 @@ function Wall() {
         ))}
       </div>
       <div className="space-y-4">
-        {posts.length === 0 ? (
+        {visiblePosts.length === 0 ? (
           <p className="py-10 text-center text-muted-foreground">{t("wall.empty")}</p>
         ) : (
-          posts.map((p) => <PostCard key={p.id} post={p} />)
+          visiblePosts.map((p) => <PostCard key={p.id} post={p} />)
         )}
       </div>
     </div>

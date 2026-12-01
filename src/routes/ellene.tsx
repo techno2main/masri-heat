@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Info, Play } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
@@ -6,6 +7,8 @@ import { IMG } from "@/data/images";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
 
 export const Route = createFileRoute("/ellene")({
+  validateSearch: (search: Record<string, unknown>) =>
+    typeof search["unavailable"] === "string" ? { unavailable: search["unavailable"] } : {},
   head: () =>
     pageHead("Ellene's Space", "The official artistic space of Ellene Masri inside MASRI HEAT."),
   component: Ellene,
@@ -13,6 +16,25 @@ export const Route = createFileRoute("/ellene")({
 
 function Ellene() {
   const { t, state } = useStore();
+  const search = Route.useSearch();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash || state.announcements.length === 0) return undefined;
+    const target = document.getElementById(hash);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!target) return undefined;
+    target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
+    const timer = window.setTimeout(
+      () =>
+        target.classList.remove(
+          "ring-2",
+          "ring-primary",
+          "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
+        ),
+      3500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [hash, state.announcements]);
   const media = state.announcements.filter(
     (a) => a.image && (a.kind === "photo" || a.kind === "video"),
   );
@@ -28,6 +50,14 @@ function Ellene() {
         subtitle={t("ellene.subtitle")}
         image={IMG.elleneStage}
       />
+      {search.unavailable === "1" && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-primary/40 bg-primary/10 p-4 text-sm"
+        >
+          {t("notifications.itemUnavailable")}
+        </p>
+      )}
       <p className="mb-8 flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-sm text-accent">
         <Info className="size-4 shrink-0" />
         {t("ellene.disclaimer")}
@@ -48,7 +78,11 @@ function Ellene() {
           <SectionTitle>{t("ellene.announcements")}</SectionTitle>
           <div className="space-y-4">
             {state.announcements.map((a) => (
-              <article key={a.id} className="rounded-xl border border-primary/25 bg-card p-5">
+              <article
+                id={`announcement-${a.id}`}
+                key={a.id}
+                className="rounded-xl border border-primary/25 bg-card p-5 transition-shadow"
+              >
                 <div className="text-xs uppercase tracking-wider text-primary">
                   {fmtDate(a.date, state.lang)}
                 </div>

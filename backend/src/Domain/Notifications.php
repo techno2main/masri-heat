@@ -11,7 +11,7 @@ use Throwable;
 
 final class Notifications
 {
-    private const KINDS = ['post', 'comment', 'reaction', 'event', 'announcement', 'premium'];
+    private const KINDS = ['post', 'comment', 'reaction', 'event', 'announcement', 'premium', 'member_joined'];
 
     /**
      * Inserts one notification for each distinct active recipient except the actor.
@@ -205,6 +205,26 @@ final class Notifications
         );
     }
 
+    /** Notifies only active staff when an invited account is created. */
+    public static function memberRegistered(int $memberId, string $displayName): array
+    {
+        $pdo = Connection::pdo();
+        $staff = $pdo->query("SELECT id FROM members WHERE status = 'active' AND role IN ('admin', 'ellene') ORDER BY id");
+        $member = $pdo->prepare('SELECT public_id FROM members WHERE id = :id LIMIT 1');
+        $member->execute(['id' => $memberId]);
+        $publicId = $member->fetchColumn();
+        if (!is_string($publicId) || $publicId === '') return [];
+        return self::pushMany(
+            array_map('intval', $staff->fetchAll(PDO::FETCH_COLUMN)),
+            $memberId,
+            'member_joined',
+            $displayName . ' joined MASRI HEAT using an invitation.',
+            '/admin?tab=members&member=' . rawurlencode($publicId),
+            'member',
+            $memberId,
+        );
+    }
+
     /** Counts are independent of inbox pagination. Staff queues are visible only to staff. */
     public static function sectionCounts(int $memberId, string $role): array
     {
@@ -219,11 +239,9 @@ final class Notifications
         }
         $events = $pdo->prepare("SELECT COUNT(*) FROM events e WHERE e.status='scheduled' AND e.starts_at > UTC_TIMESTAMP()
             AND (e.premium_only=0 OR ? <> 'member')
-            AND NOT EXISTS (SELECT 1 FROM event_rsvps r WHERE r.member_id=? AND r.event_id=e.id)
-            AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.member_id=? AND n.read_at IS NULL
-                AND n.subject_type='event' AND n.subject_id=e.id AND n.link='/events')");
-        $events->execute([$role, $memberId, $memberId]);
-        $counts['/events'] = ($counts['/events'] ?? 0) + (int) $events->fetchColumn();
+            AND NOT EXISTS (SELECT 1 FROM event_rsvps r WHERE r.member_id=? AND r.event_id=e.id)");
+        $events->execute([$role, $memberId]);
+        $counts['/events'] = (int) $events->fetchColumn();
         $billing = $pdo->prepare("SELECT COUNT(*) FROM subscriptions WHERE member_id=? AND status='past_due' AND current_period_end > UTC_TIMESTAMP()");
         $billing->execute([$memberId]);
         $counts['/membership'] = ($counts['/membership'] ?? 0) + (int) $billing->fetchColumn();
@@ -252,9 +270,17 @@ final class Notifications
         $total = (int) $count->fetchColumn();
 
         $statement = $pdo->prepare(
-            'SELECT public_id, kind, message, link, created_at, read_at FROM notifications '
-            . 'WHERE member_id = :member_id' . $filter
-            . ' ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset',
+            'SELECT n.public_id, n.kind, n.message, n.link, n.subject_type, n.subject_id, e.public_id AS event_public_id, '
+            . 'p.public_id AS post_public_id, c.public_id AS comment_public_id, cp.public_id AS comment_post_public_id, a.public_id AS announcement_public_id, pi.public_id AS premium_public_id, '
+            . 'n.created_at, n.read_at FROM notifications n '
+            . 'LEFT JOIN events e ON n.subject_type = \'event\' AND n.subject_id = e.id '
+            . 'LEFT JOIN posts p ON n.subject_type = \'post\' AND n.subject_id = p.id AND p.status = \'published\' '
+            . 'LEFT JOIN comments c ON n.subject_type = \'comment\' AND n.subject_id = c.id AND c.status = \'published\' '
+            . 'LEFT JOIN posts cp ON cp.id = c.post_id AND cp.status = \'published\' '
+            . 'LEFT JOIN announcements a ON n.subject_type = \'announcement\' AND n.subject_id = a.id AND a.status = \'published\' '
+            . 'LEFT JOIN premium_items pi ON n.subject_type = \'premium_item\' AND n.subject_id = pi.id AND pi.status = \'published\' '
+            . 'WHERE n.member_id = :member_id' . str_replace('read_at', 'n.read_at', $filter)
+            . ' ORDER BY n.created_at DESC, n.id DESC LIMIT :limit OFFSET :offset',
         );
         $statement->bindValue(':member_id', $memberId, PDO::PARAM_INT);
         $statement->bindValue(':limit', $perPage, PDO::PARAM_INT);
@@ -269,7 +295,21 @@ final class Notifications
                 'createdAt' => (new \DateTimeImmutable((string) $row['created_at'], new \DateTimeZone('UTC')))
                     ->setTimezone(new \DateTimeZone('UTC'))
                     ->format('Y-m-d\TH:i:s\Z'),
-                'link' => (string) $row['link'],
+                'link' => match ($row['subject_type']) {
+                    'event' => is_string($row['event_public_id']) ? '/events#event-' . $row['event_public_id'] : '/events?missing=1',
+                    'post' => is_string($row['post_public_id'])
+                        ? '/wall?post=' . rawurlencode($row['post_public_id']) . '#post-' . $row['post_public_id']
+                        : '/wall?unavailable=1',
+                    'comment' => is_string($row['comment_public_id']) && is_string($row['comment_post_public_id'])
+                        ? '/wall?post=' . rawurlencode($row['comment_post_public_id']) . '#comment-' . $row['comment_public_id']
+                        : '/wall?unavailable=1',
+                    'announcement' => is_string($row['announcement_public_id']) ? '/ellene#announcement-' . $row['announcement_public_id'] : '/ellene?unavailable=1',
+                    'premium_item' => is_string($row['premium_public_id']) ? '/sanctuary#premium-' . $row['premium_public_id'] : '/sanctuary?unavailable=1',
+                    default => (string) $row['link'],
+                },
+                'subjectType' => $row['subject_type'] === null ? null : (string) $row['subject_type'],
+                'subjectId' => $row['subject_type'] === 'event' && is_string($row['event_public_id'])
+                    ? (string) $row['event_public_id'] : ($row['subject_id'] === null ? null : (string) $row['subject_id']),
                 'readAt' => $row['read_at'] === null ? null : (new \DateTimeImmutable((string) $row['read_at'], new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
             ], $statement->fetchAll()),
             'total' => $total,

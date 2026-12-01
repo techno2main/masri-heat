@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { BadgeCheck, Heart, MessageCircle, Send } from "lucide-react";
 import type { Member, Post } from "@/data/types";
 import { useStore } from "@/lib/store-context";
@@ -139,10 +139,31 @@ export function BadgeChip({ id }: { id: string }) {
 export function PostCard({ post }: { post: Post }) {
   const { getMember, state, refresh, t, me } = useStore();
   const confirm = useConfirmAction();
+  const { hash } = useLocation();
   const author = getMember(post.authorId);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const reacted = state.reacted.includes(post.id);
+  useEffect(() => {
+    if (
+      hash.startsWith("comment-") &&
+      post.comments.some((comment) => `comment-${comment.id}` === hash)
+    ) {
+      setOpen(true);
+    }
+  }, [hash, post.comments]);
+  useEffect(() => {
+    if (!hash.startsWith("comment-") || !open) return;
+    const target = document.getElementById(hash);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!target) return;
+    target.classList.add("ring-2", "ring-primary", "rounded-lg");
+    const timer = window.setTimeout(
+      () => target.classList.remove("ring-2", "ring-primary", "rounded-lg"),
+      3500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [hash, open]);
   if (!author) return null;
 
   const toggleReact = async () => {
@@ -212,7 +233,7 @@ export function PostCard({ post }: { post: Post }) {
           {post.comments.map((c) => {
             const a = getMember(c.authorId);
             return a ? (
-              <div key={c.id} className="flex gap-2">
+              <div id={`comment-${c.id}`} key={c.id} className="flex gap-2">
                 <Avatar member={a} size="sm" />
                 <div className="min-w-0 rounded-lg bg-muted px-3 py-2 text-sm">
                   <span className="font-semibold">

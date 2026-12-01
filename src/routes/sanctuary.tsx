@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Check, Crown, Lock, Play } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/sanctuary")({
+  validateSearch: (search: Record<string, unknown>) =>
+    typeof search["unavailable"] === "string" ? { unavailable: search["unavailable"] } : {},
   head: () =>
     pageHead(
       "The Sanctuary",
@@ -26,7 +28,26 @@ export const Route = createFileRoute("/sanctuary")({
 
 function Sanctuary() {
   const { t, isPremium, state } = useStore();
+  const search = Route.useSearch();
+  const { hash } = useLocation();
   const [item, setItem] = useState<PremiumItem | null>(null);
+  useEffect(() => {
+    if (!hash || state.premium.length === 0) return undefined;
+    const target = document.getElementById(hash);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!target) return undefined;
+    target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
+    const timer = window.setTimeout(
+      () =>
+        target.classList.remove(
+          "ring-2",
+          "ring-primary",
+          "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
+        ),
+      3500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [hash, state.premium]);
   return (
     <div>
       <PageHeader
@@ -34,6 +55,14 @@ function Sanctuary() {
         subtitle={t("sanctuary.subtitle")}
         image={IMG.sanctuary}
       />
+      {search.unavailable === "1" && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-primary/40 bg-primary/10 p-4 text-sm"
+        >
+          {t("notifications.itemUnavailable")}
+        </p>
+      )}
       {!isPremium && (
         <section className="mb-8 rounded-xl border border-primary/40 bg-card p-6 text-center shadow-gold">
           <Lock className="mx-auto size-8 text-primary" />
@@ -59,6 +88,7 @@ function Sanctuary() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {state.premium.map((p) => (
           <button
+            id={`premium-${p.id}`}
             key={p.id}
             disabled={!isPremium}
             onClick={() => setItem(p)}
