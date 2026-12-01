@@ -1,7 +1,25 @@
 import { EmojiPicker } from "@/components/mh/emoji-picker";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, Heart, MessageCircle, Send } from "lucide-react";
+import {
+  BadgeCheck,
+  Bell,
+  Calendar,
+  Clapperboard,
+  ClipboardList,
+  Crown,
+  Gem,
+  Heart,
+  Images,
+  Landmark,
+  MessageCircle,
+  MessagesSquare,
+  ScrollText,
+  Shield,
+  ShoppingCart,
+  Send,
+  Users,
+} from "lucide-react";
 import type { Member, Post } from "@/data/types";
 import { useStore } from "@/lib/store-context";
 import { api } from "@/lib/api/client";
@@ -74,13 +92,47 @@ export function PageHeader({
   image?: string;
   children?: ReactNode;
 }) {
+  const { pathname } = useLocation();
+  const HeaderIcon =
+    pathname === "/"
+      ? Landmark
+      : pathname === "/wall"
+        ? MessagesSquare
+        : pathname.startsWith("/newsletters")
+          ? ScrollText
+          : pathname === "/membership"
+            ? Gem
+            : pathname.startsWith("/members")
+              ? Users
+              : pathname === "/events"
+                ? Calendar
+                : pathname === "/gallery"
+                  ? Images
+                  : pathname === "/shop"
+                    ? ShoppingCart
+                    : pathname === "/oracle"
+                      ? ClipboardList
+                      : pathname === "/notifications"
+                        ? Bell
+                        : pathname === "/ellene"
+                          ? Crown
+                          : pathname === "/sanctuary"
+                            ? Clapperboard
+                            : pathname.startsWith("/admin")
+                              ? Shield
+                              : null;
   if (image) {
     return (
       <section className="relative mb-8 overflow-hidden rounded-xl gold-frame">
         <img src={image} alt="" className="h-48 w-full object-cover sm:h-60" fetchPriority="high" />
         <div className="absolute inset-0 bg-veil" />
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-          <h1 className="text-3xl font-bold text-gold sm:text-4xl">{title}</h1>
+          <h1 className="flex items-center gap-3 text-3xl font-bold text-gold sm:text-4xl">
+            {HeaderIcon && (
+              <HeaderIcon aria-hidden="true" className="size-7 shrink-0 text-primary sm:size-8" />
+            )}
+            {title}
+          </h1>
           {subtitle && (
             <p className="mt-1 max-w-2xl text-sm text-foreground/80 sm:text-base">{subtitle}</p>
           )}
@@ -91,7 +143,10 @@ export function PageHeader({
   }
   return (
     <div className="mb-6">
-      <h1 className="text-3xl font-bold text-gold">{title}</h1>
+      <h1 className="flex items-center gap-3 text-3xl font-bold text-gold">
+        {HeaderIcon && <HeaderIcon aria-hidden="true" className="size-7 shrink-0 text-primary" />}
+        {title}
+      </h1>
       {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
       {children}
     </div>

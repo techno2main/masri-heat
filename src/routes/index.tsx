@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Crown, Lock } from "lucide-react";
+import { ArrowRight, Crown, Landmark, Lock } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtDateTime, fmtNumber, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
@@ -50,7 +50,10 @@ function Home() {
           <p className="text-sm uppercase tracking-[0.3em] text-primary">
             {t("home.welcome", { name: me?.displayName.split(" ")[0] ?? "" })}
           </p>
-          <h1 className="mt-2 text-4xl font-bold text-gold sm:text-6xl">{t("home.heroTitle")}</h1>
+          <h1 className="mt-2 flex items-center gap-3 text-4xl font-bold text-gold sm:text-6xl">
+            <Landmark aria-hidden="true" className="size-8 shrink-0 text-primary sm:size-10" />
+            {t("home.heroTitle")}
+          </h1>
           <p className="mt-3 max-w-xl text-foreground/85">{t("home.heroText")}</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button asChild className="bg-gold shadow-gold">
