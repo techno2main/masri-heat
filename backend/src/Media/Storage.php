@@ -13,10 +13,10 @@ use Throwable;
 final class Storage
 {
     /**
-     * Stores an uploaded image and returns its public metadata.
+     * Stores a validated image or video upload and returns its public metadata.
      *
      * @param array<string, mixed> $upload PHP upload entry, normally $_FILES['file']
-     * @return array{id: string, storagePath: string, mime: string, size: int, width: int, height: int, checksum: string}
+     * @return array{id: string, storagePath: string, mime: string, size: int, width: ?int, height: ?int, checksum: string}
      */
     public static function store(array $upload, ?int $ownerId = null): array
     {
@@ -32,7 +32,7 @@ final class Storage
 
         $size = filesize($temporaryPath);
         $maxBytes = filter_var(
-            Env::get('MAX_UPLOAD_BYTES', '1572864'),
+            Env::get('MAX_UPLOAD_BYTES', '52428800'),
             FILTER_VALIDATE_INT,
             ['options' => ['min_range' => 1, 'max_range' => 50_000_000]],
         );
@@ -45,18 +45,36 @@ final class Storage
 
         $fileInfo = new \finfo(FILEINFO_MIME_TYPE);
         $detectedMime = $fileInfo->file($temporaryPath);
-        if (!is_string($detectedMime) || !in_array($detectedMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-            throw new InvalidArgumentException('Only JPEG, PNG and WebP images are accepted.');
+        if (!is_string($detectedMime)) {
+            throw new InvalidArgumentException('The uploaded file format is not supported.');
         }
 
-        $processed = ImageProcessor::process($temporaryPath, $detectedMime);
-        if (strlen($processed['bytes']) > $maxBytes) {
-            throw new InvalidArgumentException('The processed image exceeds the allowed size.');
+        if (in_array($detectedMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            $processed = ImageProcessor::process($temporaryPath, $detectedMime);
+            if (strlen($processed['bytes']) > $maxBytes) {
+                throw new InvalidArgumentException('The processed image exceeds the allowed size.');
+            }
+            $bytes = $processed['bytes'];
+            $mime = $processed['mime'];
+            $extension = $processed['extension'];
+            $width = $processed['width'];
+            $height = $processed['height'];
+        } elseif (in_array($detectedMime, ['video/mp4', 'video/webm'], true)) {
+            $bytes = file_get_contents($temporaryPath);
+            if (!is_string($bytes) || $bytes === '') {
+                throw new InvalidArgumentException('The uploaded video could not be read.');
+            }
+            $mime = $detectedMime;
+            $extension = $detectedMime === 'video/mp4' ? 'mp4' : 'webm';
+            $width = null;
+            $height = null;
+        } else {
+            throw new InvalidArgumentException('Only JPEG, PNG, WebP, MP4 and WebM files are accepted.');
         }
 
-        $checksum = hash('sha256', $processed['bytes']);
+        $checksum = hash('sha256', $bytes);
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $relativePath = $now->format('Y/m') . '/' . $checksum . '.' . $processed['extension'];
+        $relativePath = $now->format('Y/m') . '/' . $checksum . '.' . $extension;
         $root = self::storageRoot();
         $target = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
         $directory = dirname($target);
@@ -71,7 +89,7 @@ final class Storage
                 throw new RuntimeException('A different file already exists at the checksum path.');
             }
         } else {
-            if (file_put_contents($temporaryTarget, $processed['bytes'], LOCK_EX) !== strlen($processed['bytes'])) {
+            if (file_put_contents($temporaryTarget, $bytes, LOCK_EX) !== strlen($bytes)) {
                 @unlink($temporaryTarget);
                 throw new RuntimeException('The media file could not be written.');
             }
@@ -96,10 +114,10 @@ final class Storage
                 'public_id' => $publicId,
                 'owner_id' => $ownerId,
                 'storage_path' => $relativePath,
-                'mime_type' => $processed['mime'],
-                'byte_size' => strlen($processed['bytes']),
-                'width' => $processed['width'],
-                'height' => $processed['height'],
+                'mime_type' => $mime,
+                'byte_size' => strlen($bytes),
+                'width' => $width,
+                'height' => $height,
                 'checksum' => $checksum,
             ]);
         } catch (Throwable $exception) {
@@ -112,10 +130,10 @@ final class Storage
         return [
             'id' => $publicId,
             'storagePath' => $relativePath,
-            'mime' => $processed['mime'],
-            'size' => strlen($processed['bytes']),
-            'width' => $processed['width'],
-            'height' => $processed['height'],
+            'mime' => $mime,
+            'size' => strlen($bytes),
+            'width' => $width,
+            'height' => $height,
             'checksum' => $checksum,
         ];
     }
