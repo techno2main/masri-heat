@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Member } from "@/data/types";
+import { BADGE_CODES, type Member } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
@@ -80,10 +80,15 @@ function Members() {
     () => [...new Set(directory.map((member) => member.country).filter(Boolean))].sort(),
     [directory],
   );
-  const badges = useMemo(
-    () => [...new Set(directory.flatMap((member) => member.badges))].sort(),
-    [directory],
-  );
+  const badges = useMemo(() => {
+    const memberSpecificCodes = directory.flatMap((member) => member.badges);
+    return [...new Set([...BADGE_CODES, ...memberSpecificCodes])].sort((left, right) =>
+      t(`badge.${left}` as TranslationKey).localeCompare(
+        t(`badge.${right}` as TranslationKey),
+        state.lang,
+      ),
+    );
+  }, [directory, state.lang, t]);
 
   const visibleMembers = useMemo(() => {
     const collator = new Intl.Collator(state.lang, { sensitivity: "base", numeric: true });

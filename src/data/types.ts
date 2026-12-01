@@ -2,6 +2,18 @@ import type { Role } from "@/config/app";
 
 export type Gender = "male" | "female";
 
+export const BADGE_CODES = [
+  "official",
+  "founder",
+  "early",
+  "live_regular",
+  "moderator",
+  "artist",
+  "creator",
+  "scholar",
+  "translator",
+] as const;
+
 export type Member = {
   id: string;
   displayName: string;
@@ -40,6 +52,7 @@ export type Post = {
 
 export type Announcement = {
   id: string;
+  createdBy?: string;
   title: string;
   body: string;
   date: string;
@@ -49,6 +62,7 @@ export type Announcement = {
 
 export type EventItem = {
   id: string;
+  createdBy?: string;
   title: string;
   description: string;
   date: string; // ISO
@@ -56,6 +70,7 @@ export type EventItem = {
   kind: "tiktok_live" | "community" | "premiere";
   image: string;
   attendees: number;
+  interested?: number;
   premiumOnly?: boolean;
   rsvp?: "going" | "interested" | null;
   status?: "scheduled" | "live" | "completed" | "cancelled";
@@ -73,22 +88,29 @@ export type Poll = {
 export type Invitation = {
   id: number;
   code: string;
+  recipientEmail: string | null;
   maxUses: number | null;
   usesCount: number;
   remainingUses: number | null;
   expiresAt: string | null;
+  sentAt: string | null;
+  lastRemindedAt: string | null;
+  reminderCount: number;
+  activatedMembers: { id: string; displayName: string; activatedAt: string }[];
   revokedAt: string | null;
   createdAt: string;
 };
 
 export type NotificationKind =
-  "post" | "comment" | "reaction" | "event" | "announcement" | "premium";
+  "post" | "comment" | "reaction" | "event" | "announcement" | "premium" | "member_joined";
 export type NotificationItem = {
   id: string;
   kind: NotificationKind;
   text: string;
   createdAt: string;
   link: string;
+  subjectType?: string | null;
+  subjectId?: string | null;
   readAt?: string | null;
 };
 
