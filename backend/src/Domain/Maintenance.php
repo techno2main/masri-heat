@@ -13,6 +13,7 @@ final class Maintenance
 {
     private const MEDIA_REFERENCES = <<<'SQL'
         NOT EXISTS (SELECT 1 FROM posts WHERE media_id = media_assets.id)
+        AND NOT EXISTS (SELECT 1 FROM members WHERE CONCAT('/api/v1/media/', media_assets.public_id) IN (avatar_url, cover_url))
         AND NOT EXISTS (SELECT 1 FROM announcements WHERE media_id = media_assets.id)
         AND NOT EXISTS (SELECT 1 FROM events WHERE media_id = media_assets.id)
         AND NOT EXISTS (SELECT 1 FROM gallery_items WHERE media_id = media_assets.id OR thumbnail_media_id = media_assets.id)

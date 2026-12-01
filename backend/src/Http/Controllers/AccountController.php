@@ -109,7 +109,7 @@ final class AccountController
             $pdo->prepare(
                 "UPDATE members SET public_id = :public_id, email = :email, password_hash = :password_hash, "
                 . "display_name = 'Compte supprimé', username = :username, gender = NULL, bio = '', country = '', "
-                . "role = 'member', status = 'removed', is_official = 0, hue = 0, cover_url = '', "
+                . "role = 'member', status = 'removed', is_official = 0, hue = 0, avatar_url = NULL, cover_url = '', "
                 . 'email_verified_at = NULL, last_seen_at = NULL WHERE id = :member',
             )->execute([
                 'public_id' => bin2hex(random_bytes(16)),

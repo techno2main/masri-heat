@@ -25,7 +25,7 @@ export function Avatar({
   member,
   size = "md",
 }: {
-  member: Pick<Member, "displayName" | "hue" | "official">;
+  member: Pick<Member, "displayName" | "hue" | "official" | "avatar">;
   size?: "sm" | "md" | "lg" | "xl";
 }) {
   // Display names may carry LIVE-style emoji decorations: keep letters and digits for initials.
@@ -53,7 +53,11 @@ export function Avatar({
         color: `oklch(0.92 0.08 ${member.hue})`,
       }}
     >
-      {initials}
+      {member.avatar ? (
+        <img src={member.avatar} alt="" className="size-full rounded-full object-cover" />
+      ) : (
+        initials
+      )}
     </span>
   );
 }

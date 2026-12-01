@@ -446,7 +446,7 @@ final class AuthController
         Billing::syncRole($memberId);
         $statement = Connection::pdo()->prepare(
             'SELECT id, public_id, display_name, username, gender, bio, country, role, hue, '
-            . 'cover_url, joined_at, is_official FROM members WHERE id = :id LIMIT 1',
+            . 'avatar_url, cover_url, joined_at, is_official FROM members WHERE id = :id LIMIT 1',
         );
         $statement->execute(['id' => $memberId]);
         $member = $statement->fetch();
@@ -474,6 +474,7 @@ final class AuthController
             'joinedAt' => (string) $member['joined_at'],
             'role' => (string) $member['role'],
             'badges' => array_map('strval', $badges->fetchAll(PDO::FETCH_COLUMN)),
+            'avatar' => $member['avatar_url'] ?? null,
             'cover' => (string) $member['cover_url'],
             'hue' => (int) $member['hue'],
             'postsCount' => (int) $postCount->fetchColumn(),

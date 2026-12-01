@@ -26,7 +26,7 @@ final class Guard
         $session = self::requireSession($request);
         $statement = Connection::pdo()->prepare(
             'SELECT id, public_id, email, display_name, username, gender, bio, country, locale, '
-            . 'role, status, is_official, hue, cover_url, joined_at '
+            . 'role, status, is_official, hue, avatar_url, cover_url, joined_at '
             . 'FROM members WHERE id = :id LIMIT 1',
         );
         $statement->execute(['id' => $session['memberId']]);
