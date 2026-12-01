@@ -9,6 +9,7 @@ use App\Auth\Passwords;
 use App\Auth\RateLimiter;
 use App\Auth\Sessions;
 use App\Domain\Billing;
+use App\Domain\Notifications;
 use App\Db\Connection;
 use App\Http\Guard;
 use App\Http\Request;
@@ -103,7 +104,7 @@ final class AuthController
         $body = self::jsonBody($request);
         $code = self::invitationCode($body['code'] ?? null, $request);
         $statement = Connection::pdo()->prepare(
-            'SELECT id, max_uses, uses_count, expires_at, revoked_at '
+            'SELECT id, recipient_email, max_uses, uses_count, expires_at, revoked_at '
             . 'FROM invitations WHERE UPPER(code) = :code LIMIT 1',
         );
         $statement->execute(['code' => $code]);
@@ -125,7 +126,7 @@ final class AuthController
             ? null
             : max(0, (int) $invitation['max_uses'] - (int) $invitation['uses_count']);
 
-        Response::json(['data' => ['valid' => true, 'remainingUses' => $remainingUses]], 200, $request->requestId);
+        Response::json(['data' => ['valid' => true, 'remainingUses' => $remainingUses, 'recipientEmail' => $invitation['recipient_email'] === null ? null : (string) $invitation['recipient_email']]], 200, $request->requestId);
     }
 
     public static function register(Request $request, array $parameters = []): never
@@ -147,7 +148,7 @@ final class AuthController
 
         try {
             $findInvitation = $pdo->prepare(
-                'SELECT id, max_uses, uses_count, expires_at, revoked_at '
+                'SELECT id, recipient_email, max_uses, uses_count, expires_at, revoked_at '
                 . 'FROM invitations WHERE UPPER(code) = :code FOR UPDATE',
             );
             $findInvitation->execute(['code' => $code]);
@@ -157,6 +158,11 @@ final class AuthController
             if ($invitationError !== null) {
                 $pdo->rollBack();
                 Response::error($invitationError, 'This invitation code is not valid.', 422, [], $request->requestId);
+            }
+
+            if ($invitation['recipient_email'] !== null && !hash_equals(strtolower((string) $invitation['recipient_email']), strtolower($email))) {
+                $pdo->rollBack();
+                Response::error('invitation_recipient_mismatch', 'This invitation was issued to a different email address.', 422, [], $request->requestId);
             }
 
             $emailCheck = $pdo->prepare('SELECT id FROM members WHERE email = :email LIMIT 1');
@@ -207,6 +213,12 @@ final class AuthController
                 $pdo->rollBack();
             }
             throw $exception;
+        }
+
+        try {
+            Notifications::memberRegistered($memberId, $name);
+        } catch (Throwable $exception) {
+            error_log('Unable to notify staff about a new invited member: ' . $exception->getMessage());
         }
 
         $session = Sessions::create($memberId, $request);

@@ -1,5 +1,8 @@
+import { serviceFailure } from "@/lib/service-failure";
+import { ErrorScreen } from "@/components/mh/error-screen";
+import type { PageError } from "@/lib/error-page";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { apiErrorText } from "@/lib/api/client";
@@ -13,15 +16,21 @@ import { useConfirmAction } from "@/components/mh/confirmation-context";
 export const Route = createFileRoute("/join")({
   head: () =>
     pageHead("Join with an invitation", "MASRI HEAT is invitation-only. Enter your code to join."),
+  validateSearch: (search: Record<string, unknown>) => ({
+    code: typeof search["code"] === "string" ? search["code"] : "",
+  }),
   component: Join,
 });
 
 function Join() {
   const { t, verifyInvitation, register } = useStore();
+  const search = Route.useSearch();
   const confirm = useConfirmAction();
   const navigate = useNavigate();
   const [step, setStep] = useState<"code" | "form" | "done">("code");
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(search.code);
+  const [invitedEmail, setInvitedEmail] = useState("");
+  const [failure, setFailure] = useState<PageError | null>(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     name: "",
@@ -32,15 +41,24 @@ function Join() {
   });
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (search.code) setCode(search.code.toUpperCase());
+  }, [search.code]);
+
   const verify = async () => {
     setBusy(true);
     try {
       const result = await verifyInvitation(code.trim().toUpperCase());
       if (result.valid) {
+        setInvitedEmail(result.recipientEmail ?? "");
+        if (result.recipientEmail) {
+          setForm((current) => ({ ...current, email: result.recipientEmail! }));
+        }
         setError("");
         setStep("form");
       } else setError(t("join.invalid"));
     } catch (reason) {
+      setFailure(serviceFailure(reason));
       setError(apiErrorText(t, reason));
     } finally {
       setBusy(false);
@@ -72,12 +90,14 @@ function Join() {
       setError("");
       setStep("done");
     } catch (reason) {
+      setFailure(serviceFailure(reason));
       setError(apiErrorText(t, reason));
     } finally {
       setBusy(false);
     }
   };
 
+  if (failure) return <ErrorScreen code={failure} />;
   return (
     <GateLayout>
       {step === "code" && (
@@ -138,8 +158,9 @@ function Join() {
               <Input
                 id="jemail"
                 type="email"
-                maxLength={120}
+                maxLength={190}
                 value={form.email}
+                disabled={Boolean(invitedEmail)}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
             </div>

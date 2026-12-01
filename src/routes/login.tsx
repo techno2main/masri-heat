@@ -1,3 +1,6 @@
+import { serviceFailure } from "@/lib/service-failure";
+import { ErrorScreen } from "@/components/mh/error-screen";
+import type { PageError } from "@/lib/error-page";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { KeyRound } from "lucide-react";
@@ -20,8 +23,10 @@ function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [failure, setFailure] = useState<PageError | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  if (failure) return <ErrorScreen code={failure} />;
   return (
     <GateLayout>
       <div className="mb-2 font-display text-2xl font-bold tracking-[0.15em] text-gold lg:hidden">
@@ -38,7 +43,10 @@ function Login() {
           setError("");
           void login(email, password)
             .then(() => navigate({ to: "/" }))
-            .catch((reason: unknown) => setError(apiErrorText(t, reason)))
+            .catch((reason: unknown) => {
+              setFailure(serviceFailure(reason));
+              setError(apiErrorText(t, reason));
+            })
             .finally(() => setBusy(false));
         }}
       >
@@ -73,7 +81,7 @@ function Login() {
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {t("login.noAccount")}{" "}
-        <Link to="/join" className="font-semibold text-primary">
+        <Link to="/join" search={{ code: "" }} className="font-semibold text-primary">
           <KeyRound className="mr-1 inline size-3.5" />
           {t("login.join")}
         </Link>

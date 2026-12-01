@@ -55,6 +55,7 @@ Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/005-subscription-price
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/006-member-favorites.sql') -Destination $sql
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/007-member-premium-overrides.sql') -Destination $sql
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/008-profile-avatar.sql') -Destination $sql
+Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/009-invitation-tracking.sql') -Destination $sql
 
 $apiIndex = @'
 <?php
@@ -74,7 +75,7 @@ $readme = @'
 - `www/` se déploie dans `/home/<compte>/www/`.
 - `backend/` se déploie dans `/home/<compte>/masri-heat/backend/`, hors du répertoire public.
 - `sql/001-schema.sql` puis `sql/002-seed-core.sql` créent la base ; `sql/003-moderation-states.sql` met à niveau une base existante pour la modération réversible.
-- Pour les mises à niveau, appliquer les migrations additives `003` à `008` dans l'ordre ; `006` ajoute les favoris personnels de l'annuaire et `007` les surclassements Premium contrôlés par Ellene.
+- Pour les mises à niveau, appliquer les migrations additives `003` à `009` dans l'ordre ; `009` ajoute le suivi des invitations ciblées.
 - `www/api/index.php` utilise le chemin prévu par le PA : `../../../masri-heat/backend/bootstrap.php`.
 - Aucun fichier `.env`, log, média privé ou identifiant de base n'est inclus.
 

@@ -118,6 +118,8 @@ return [
     ['POST', '/admin/comments/{id}/moderate', [AdminController::class, 'moderateComment']],
     ['GET', '/admin/invitations', [AdminController::class, 'invitations']],
     ['POST', '/admin/invitations', [AdminController::class, 'createInvitation']],
+    ['POST', '/admin/invitations/{id}/sent', [AdminController::class, 'markInvitationSent']],
+    ['POST', '/admin/invitations/{id}/remind', [AdminController::class, 'markInvitationReminded']],
     ['DELETE', '/admin/invitations/{id}', [AdminController::class, 'revokeInvitation']],
     ['GET', '/admin/audit', [AdminController::class, 'audit']],
     ['GET', '/admin/stats', [StatsController::class, 'admin']],
