@@ -21,6 +21,9 @@ backend/storage/logs/
 .nitro
 *.local
 
+# Sauvegardes locales de la base (dumps de données réelles, jamais versionnés)
+.step*-db-*.sql
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
