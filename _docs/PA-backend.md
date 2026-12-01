@@ -7,22 +7,22 @@ unique jusqu'à la bascule du front sur l'API réelle.
 | Élément | Valeur |
 | --- | --- |
 | Projet | MASRI HEAT (`masri-heat`), communauté privée d'Ellene Masri |
-| Version du PA | 4.4 |
-| Date | 30/11/2026 |
+| Version du PA | 5.2 |
+| Date | 01/12/2026 |
 | Branche de travail | `codex/bo-gestion` (branche dédiée à la gestion BO) |
 | Périmètre de ce lot | Backend API v1, raccordement du front, BO de gestion et préparation de déploiement |
-| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql`, `_docs/sql/003-moderation-states.sql`, `_docs/sql/004-order-fulfillment.sql`, `_docs/sql/005-subscription-price-snapshot.sql` |
+| Documents liés | `_docs/sql/001-schema.sql`, `_docs/sql/002-seed-core.sql`, `_docs/sql/003-moderation-states.sql`, `_docs/sql/004-order-fulfillment.sql`, `_docs/sql/005-subscription-price-snapshot.sql`, `_docs/sql/006-member-favorites.sql`, `_docs/sql/007-member-premium-overrides.sql`, `_docs/sql/008-profile-avatar.sql` |
 | Règle de travail | Aucun serveur de dev lancé depuis un terminal d'agent (cf. `AGENTS.md`) |
 
 ---
 
 ## Suivi du PA et reprise de session
 
-**État au 30/11/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) sont prévues avant production. L'étape 14 est terminée : droits serveur, édition des rôles/badges/statuts au BO, textes FR/EN et recette API/UI conformes (29 contrôles réussis, intégrité des données confirmée). L'étape 15 est terminée : formulaire réel testé avec code personnalisé et date ISO à millisecondes, création/révocation conformes, droits/CSRF/pagination validés ; QA `QA15-XXXX` et `QA15-FNL2` restent révoquées avec leurs traces d'audit, les invitations seed étant intactes. L'étape 16 est terminée : 30 contrôles API, rôles, filtres, pagination, DTO sans payload/IP, statistiques et reprise UI après erreur réseau/changement de langue sont conformes ; build, lint, TypeScript et tests passent. Étape 17 terminée : migration 003 appliquée, modération globale et historique API/BO validés, droits Admin/Artiste recettés, données QA restaurées et 14 entrées d'audit conservées. Étape 18 terminée : édition et annulation auditée des événements, gestion des sondages dans le BO, fermeture et retrait sécurisés ; RSVP préservé lors d'une annulation, compteurs de votes vérifiés et options protégées après vote. La recette API/BO, lint, TypeScript, tests, PHP lint et build avec pré-rendu passent. Étapes 0 à 12 et 14 à 20 terminées. Les actions locales 1 à 5 de l'étape 13 sont terminées, et ses actions OVH 6 à 10 sont reportées après les étapes BO 19 et 20. Les sept sous-étapes de raccordement du front sont implémentées ; les contrôles de code actuels passent, sans import front de `src/data/mock.ts`. La recette navigateur locale de l'étape 12 est terminée sur Vite `5188` et l'API `8189`, y compris les principaux parcours persistants sur une seconde session. Les données QA utiles au back-office sont conservées pendant les recettes locales BO restantes. Les neuf visuels sont importés dans `media_assets` et référencés par les contenus de démonstration. Le seeder est idempotent.
+**État au 01/12/2026 :** après une corruption de la table système Aria `mysql.db`, celle-ci a été réparée à froid avec une sauvegarde intégrale préalable (`D:\bak-mysql-data-20261130-1644`) ; MariaDB a ensuite confirmé `ready for connections` et PDO a confirmé l'accès à `ellene_masri_heat`. Deux lignes illisibles sur cinq ont été perdues dans cette table système ; les privilèges globaux de `root` restent présents. La cause initiale de la corruption récurrente n'est pas établie. L'API a également été trouvée arrêtée sur `8189`, puis relancée. Une étape locale de stabilisation, ajoutée après le plan initial, fournit un lanceur API idempotent qui vérifie PDO et `/health` sans démarrer MySQL ni toucher à Vite ; sa recette sur le poste reste à confirmer. Les étapes BO 14 à 20, ajoutées à la demande de l'utilisateur avant production, sont terminées. L'étape 22 (annuaire Members) est terminée : filtres immédiats, tri, ordre des comptes clés, favoris persistés en base et confirmation partagée ; le doublon Admin/favori signalé ensuite est corrigé et vérifié dans la preview. L'étape 23 est terminée : édition membre commune à la fiche et à Admin/Members, édition des badges par Admin/Artiste (bio personnelle depuis l’étape 24), rôles/statuts selon droits, et surclassement Premium manuel sans échéance réservé à Ellene. La migration 007 a été appliquée après sauvegarde locale. La recette API grant/revoke du compte QA confirme la restauration du rôle `member` et le refus Admin (403) ; toutefois, six autres changements de rôle Premium→Member apparaissent dans l'audit sous l'acteur Admin pendant la recette, sans correspondre aux requêtes de ce scénario. L'utilisateur confirme avoir effectué ces six changements pendant la recette. Les rôles choisis sont à conserver. La sauvegarde `.step23-db-before-007.sql` est conservée. Les actions locales 1 à 5 de l'étape 13 sont terminées ; ses actions OVH 6 à 10 restent en attente d'un GO distinct. Aucune mise en production n'est autorisée sans cet accord. L'étape locale 21 demeure reportée. Le front ne lit pas `src/data/mock.ts` à l'exécution.
 La base `ellene_masri_heat` est
 créée avec `utf8mb4_unicode_ci` et apparaît dans le groupe Ellene de phpMyAdmin ; le schéma est
-importé (37 tables, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
-10 inscriptions Papyrus, migrations `001`–`005`). Les migrations 004 (état logistique séparé du paiement) et 005 (snapshot de prix/devise d'abonnement) sont appliquées après sauvegarde locale. Étape 19 terminée : API et BO de gestion catalogue/commandes avec fixture QA. Étape 20 terminée : tarification Premium BO, effet limité aux nouvelles souscriptions, snapshots des abonnements actifs et recette conforme. Les neuf visuels requis sont copiés dans
+importé (37 tables initiales + les tables `member_favorites` et `member_premium_overrides`, 1 vue, 20 contraintes `CHECK`) ; les seeds sont importés (20 membres, 18 badges,
+10 inscriptions Papyrus, migrations `001`–`007`). Les migrations 004 (état logistique séparé du paiement), 005 (snapshot de prix/devise d'abonnement), 006 (favoris de l'annuaire) et 007 (surclassement Premium d'Ellene) sont appliquées après sauvegarde locale. Étape 19 terminée : API et BO de gestion catalogue/commandes avec fixture QA. Étape 20 terminée : tarification Premium BO, effet limité aux nouvelles souscriptions, snapshots des abonnements actifs et recette conforme. L'étape 22 est également terminée ; quatre favoris préexistants sont en base. Les neuf visuels requis sont copiés dans
 `public/demo/`. Le squelette du backend est en place et sa recette HTTP locale est validée sur le
 port libre `8189` ; le port `8099` appartient à une plage réservée par Windows.
 
@@ -50,10 +50,14 @@ port libre `8189` ; le port `8099` appartient à une plage réservée par Window
 | 19 — Boutique : catalogue et commandes | **FAIT (4/4)** | API et BO de gestion produits/commandes ; suivi logistique séparé du paiement ; recette des permissions, stock, archivage et checkout simulé conforme. |
 | 20 — Tarifs Premium BO | **FAIT (4/4)** | Tarifs Premium administrables au BO ; nouvelles souscriptions seulement ; abonnements actifs et historiques conservent leur prix snapshoté ; API, UI, rôles et absence d'effet rétroactif recettés. |
 | 21 — Stabilisation du démarrage local (ajout après le plan initial) | **REPORTÉE** | Lanceur API idempotent ajouté ; recette locale différée car MySQL et l'API fonctionnent actuellement. Ne démarre pas MySQL et ne touche pas à Vite. |
+| 22 — Annuaire Members : filtres, tri et favoris (ajout à la demande) | **FAIT (4/4)** | Filtres live et combinables, tri, cartes mises en avant, favoris persistés ; migration 006 et recette navigateur/API terminées sans altérer les données QA. |
+| 23 — Édition mutualisée des membres et surclassement Premium Ellene (ajout à la demande) | **FAIT (5/5)** | Migration 007 appliquée. Édition mutualisée et surclassement Premium clôturés sur retour utilisateur. |
+| 24 — Profil personnel | **FAIT (4/4)** | Bio réservée à son auteur (remplace la décision de l’étape 23), pays, photo et bannière avec cadrage. Vérification mobile différée et non bloquante. |
+| 25 — Pastilles de navigation | **FAIT (3/3)** | Compteurs par rubrique et par rôle. Contrôle fonctionnel SQL réalisé sur les quatre rôles. Clôture confirmée par l’utilisateur. |
 
 ### Prochaine action
 
-**Prochaine action PA (en attente d'un GO explicite) :** étape 13, action 6/10 — reprise du lot OVH. Les étapes BO 14–20 sont terminées. Conformément à la demande, arrêter ici avant toute mise en production OVH ; ne commencer aucune action OVH sans autorisation explicite. L'étape locale 21 (recette du lanceur API) demeure reportée. Migration 005 appliquée après sauvegarde. Recette étape 20 conforme : anonyme 401, membre 403, Admin et Ellene lisent les plans ; absence de CSRF 403, valeur invalide 422, plan inactif masqué de `/plans` et souscription refusée 404. Tarif annuel temporairement passé à `89.01 USD` : l'abonnement actif Tyson est resté à `89.00 USD`, la souscription QA Swatta a capturé `89.01 USD` ; après restauration du tarif à `89.00 USD`, le snapshot QA est resté intact. Le test QA a été expiré, son rôle est revenu à `member`, paiement/achat simulés et audit sont conservés. Tarifs mensuel/annuel restaurés à `9.99` / `89.00 USD` ; abonnements seedés inchangés. Lint (3 820 classes), TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. API `8189`, Vite `5188`, MariaDB `3306` laissés actifs et inchangés.
+**Prochaine action PA :** attendre le GO pour la demande de changement d’adresse e-mail de connexion. Les étapes 23, 24 et 25 sont terminées. Le contrôle mobile du profil pourra être repris au besoin. Étape 21 reportée. Les actions OVH 6 à 10 de l’étape 13 attendent un GO distinct.
 
 ### Découpage de l'étape 2 (6 actions)
 
@@ -174,14 +178,18 @@ Le site entier doit être fonctionnel et la recette terminée avant toute mise e
 Reprends à la « Prochaine action » indiquée dans le PA et vérifie d'abord si l'état réel a changé.
 À la demande de l'utilisateur, les étapes BO 14 à 20 (22 actions) ont été ajoutées après le plan
 initial : membres et matrice des droits, invitations, audit/statistiques, modération globale des
-posts/commentaires, événements/sondages, catalogue/commandes boutique et tarifs Premium. Le périmètre
-révisé doit être présenté à l'utilisateur et validé avant tout code BO. Elles doivent être achevées
-avant les actions OVH 6 à 10 de l'étape 13. L'étape locale 21, action 1/1, a été ajoutée après
+posts/commentaires, événements/sondages, catalogue/commandes boutique et tarifs Premium. L'étape 22,
+annuaire Members (onglets filtres live, tri, ordre des comptes clés, filtres rôle/pays/badge et favoris
+en base), a ensuite été ajoutée à la demande de l'utilisateur et est terminée (4/4). Filtres/tri,
+modales, persistance après rechargement et retrait du favori de recette ont été vérifiés. L'utilisateur
+teste maintenant le site local et transmettra les prochains défauts/améliorations ; traiter ces retours
+avant toute production. Les actions OVH 6 à 10 de l'étape 13 restent en attente d'un GO distinct.
+L'étape locale 21, action 1/1, a été ajoutée après
 l'incident MySQL/API du 30/11/2026 : démarrer MySQL dans XAMPP, puis `npm run api:dev:bg` vérifie PDO
 et l'API et ne démarre celle-ci que si elle manque. Cette tâche annexe est reportée car les services
 fonctionnent ; elle ne bloque pas le BO et pourra être recettée ultérieurement. Elle ne prévient pas
 une nouvelle corruption MariaDB ; effectuer un arrêt propre de MySQL et conserver des sauvegardes.
-Reprendre à l'étape 13, action 6/10, uniquement après GO explicite : lot OVH et mise en production. Les étapes BO 14–20 sont terminées ; arrêt demandé avant OVH, donc aucune action OVH à lancer dans cette reprise. L'étape locale 21 reste reportée.
+Ne pas reprendre l'étape 13 / OVH sans un GO distinct de l'utilisateur. L'étape locale 21 reste reportée.
 commencer une autre étape et ne pas reprendre OVH sans le go explicite de l'utilisateur.
 ```
 
@@ -950,8 +958,10 @@ Légende : ✅ autorisé · ⛔ `403` · 🔒 `403 premium_required` · — non 
 
 | Méthode | Chemin | Corps / query | Réponse |
 | --- | --- | --- | --- |
-| `GET` | `/members` | `?q=&page=&per_page=` | `200` liste de `Member` (hors suspendus/retirés) + `meta`. |
+| `GET` | `/members` | `?q=&page=&per_page=` | `200` liste paginée de membres actifs (hors suspendus/retirés) + `meta`, incluant `isFavorite` pour le membre connecté. |
 | `GET` | `/members/{id}` | — | `200 Member` ; `404 member_not_found`. |
+| `PUT` | `/members/{id}/favorite` | — | `200 {data:{id,isFavorite:true}}` ; authentification active + CSRF ; impossible de se favoriser soi-même. |
+| `DELETE` | `/members/{id}/favorite` | — | `204` ; authentification active + CSRF. |
 | `PATCH` | `/members/me` | `{displayName?, username?, bio?, coverMediaId?, locale?}` | `200 Member` ; `409 username_taken`. |
 
 `coverMediaId` remplace `cover_url` par un média privé ; le DTO renvoie alors
@@ -2256,6 +2266,36 @@ récurrente reste à établir. Arrêter MySQL proprement depuis XAMPP avant d'é
 
 ---
 
+### Étape 22 — Annuaire Members : filtres, tri et favoris (ajout à la demande, 4 actions)
+
+1. **FAIT — action 1/4.** Ordre par défaut : membre connecté toujours en première carte et mis en évidence ; puis Artiste ; puis comptes Admin ; puis favoris ; enfin les autres membres. Les filtres s'appliquent immédiatement côté page. Le membre connecté reste épinglé ; Artiste/Admin apparaissent dans le résultat s'ils correspondent aux critères.
+2. **FAIT — action 2/4.** API de favoris `PUT|DELETE /members/{id}/favorite`, session active et CSRF obligatoires, refus de l'auto-favori, DTO `isFavorite` propre au membre connecté. Migration additive `006-member-favorites.sql` avec clés étrangères en cascade et unicité par couple de membres, incluse dans le paquet et appliquée à `ellene_masri_heat` après sauvegarde temporaire.
+3. **FAIT — action 3/4.** Page bilingue : onglets Tout le monde/Favoris/Femmes/Hommes/Non renseigné, filtres combinables rôle/pays/badge, tri nom A–Z/plus anciens/plus récents/plus actifs, chargement de toutes les pages API et compteurs mis à jour en temps réel. Repères visuels distincts pour soi, Ellene et les Admins. L'étoile favorite demande confirmation via la modale partagée avant chaque ajout/retrait. Les filtres de statut suspendu/retiré ne sont pas exposés dans cet annuaire : `GET /members` ne renvoie que les comptes actifs ; ces statuts sont réservés au BO.
+4. **FAIT — action 4/4.** Recette sur la preview : 19 membres actifs listés ; Women 12, Men 7, Non renseigné 2, France 3, badge Moderator 2, tri ancienneté/nouveauté/activité observé. L'ordre connecté → artiste/admin → favoris → autres est confirmé ; l'utilisateur connecté reste épinglé sous les filtres. Ajout du favori QA avec la modale, remontée après l'Admin et persistance après rechargement ; retrait avec confirmation. Table `member_favorites` revenue à 0 ligne ; comptes 21, posts 7, commentaires 8 et audit 46 identiques avant/après ; migrations `001`–`006`. Après recette, une capture a révélé qu'un Admin favori apparaissait deux fois ; correction du classement en groupes mutuellement exclusifs et dédoublonnage des données par ID. Vérification navigateur : Tyson apparaît une seule fois après Artiste, en tête du groupe Admin. `npm run lint`, `npx tsc --noEmit`, PHP lint des deux fichiers concernés et `git diff --check` réussis pour la recette initiale ; nouvelle validation statique effectuée après le correctif (détaillée dans l'historique 4.7). Aucune suite automatisée n'a été exécutée. Vite/API/MariaDB laissés actifs.
+
+### Étape 23 — Édition mutualisée des membres et surclassement Premium Ellene (ajout à la demande, 5 actions)
+
+1. **FAIT — action 1/5.** PA mis à jour sur GO du 01/12/2026. Décisions : le compte officiel Ellene reste protégé et son rôle n'est jamais attribuable ; Visitor reste le visiteur anonyme ; Member est sélectionnable selon les droits actuels ; Premium reste contrôlé par abonnement, avec un surclassement manuel distinct sans expiration, que seule Ellene peut accorder ou révoquer. Le surclassement ne change aucune facture/souscription, est visible comme origine séparée dans le BO, et chaque attribution/retrait est audité.
+2. **FAIT — action 2/5.** Migration additive `007-member-premium-overrides.sql` incluse au paquet et appliquée localement après sauvegarde ; API `GET /admin/members/{id}` et `PATCH /admin/members/{id}` avec bio et surclassement ; contrôle serveur Admin/Artiste, CSRF, journal d'audit, et intégration de l'override à la synchronisation du rôle par abonnement.
+3. **FAIT — action 3/5.** Modale commune `MemberEditDialog`, identifiant nom/pseudo/ID ; bio et badges accessibles depuis les fiches de membres par Admin/Artiste ; mêmes champs disponibles dans Admin/Members ; édition du profil personnel conservée séparément. Chaque enregistrement passe par confirmation partagée.
+4. **FAIT — action 4/5.** « Access » devient « Edit » dans Admin/Members. Modale avec rôle Member/Admin lorsque permis, statut, bio, badges, origine de Premium et commande de surclassement réservée à Ellene ; Ellene est verrouillé et non attribuable. Textes EN/FR et matrice des droits alignés ; modales avec croix/Echap et clic extérieur bloqué.
+5. **FAIT — action 5/5.** Clôture confirmée par l’utilisateur. Migration 007 appliquée. Ellene peut accorder et retirer le cadeau Premium, Admin reçoit un refus 403. La recette QA en transaction annulée a confirmé le cumul avec un abonnement et le maintien de la couverture restante au retrait du cadeau ou à l’expiration de la période payée. Les six modifications de rôle effectuées par l’utilisateur sont intentionnelles.
+
+### Étape 24 — Profil personnel
+
+1. Droits : seul le propriétaire modifie sa bio via son profil.
+2. API et migration locale 008 : avatar, bannière et pays enregistrés sur le membre connecté.
+3. Éditeur FR/EN : aperçu du cadrage et zoom, avatar 512 × 512, bannière 1 500 × 450.
+4. **FAIT — action 4/4.** Profil accepté par l’utilisateur. Il reporte à plus tard la vérification mobile du cadrage, de l’annulation et de la persistance après reconnexion.
+
+### Étape 25 — Pastilles par rubrique (3 actions)
+
+1. Identifier les notifications personnelles par destination, les événements futurs sans réponse, les votes ouverts, le panier, les abonnements en retard et les files du BO.
+2. Afficher les compteurs positifs dans les menus et dans les onglets Modération et Boutique du BO. Les tâches staff sont calculées uniquement pour Admin et Ellene. Les compteurs suivent les rechargements de données après action.
+3. Contrôles effectués : TypeScript, lint, syntaxe PHP et calcul en lecture seule pour les quatre rôles. Action 3/3 clôturée sur retour utilisateur.
+
+**Reprise hors production.** Étapes 23, 24 et 25 terminées sur décision de l’utilisateur. Étape 21 reportée. Demande à reprendre : procédure de changement d’adresse e-mail de connexion (transport e-mail désactivé en v1). Les actions OVH de l’étape 13 attendent un accord distinct.
+
 ## 10. Environnement : XAMPP local et production OVH
 
 ### 10.1 Pré-requis constatés et commandes
@@ -2530,6 +2570,13 @@ Charge estimée pour un développeur à temps plein, hors allers-retours de vali
 | 4.2 | 30/11/2026 | Étape 18 terminée : BO et API événements/sondages livrés ; dates ISO à millisecondes acceptées ; permissions/CSRF, RSVP, votes, fermeture, retrait, affichage et audits recettés. Événement QA annulé avec RSVP conservé ; sondage QA supprimé ; sessions de recette révoquées. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis ; services locaux inchangés. Prochaine action : étape 19, action 1/4. |
 | 4.3 | 30/11/2026 | Étape 19 terminée : API et BO de gestion catalogue/commandes, filtres et archivage réversible ; migration additive 004 sépare le paiement de la préparation et est appliquée après sauvegarde. Recette des rôles Admin/Ellene, CSRF, validation, stock, catalogue public, checkout simulé et transitions logistiques conforme ; données préexistantes conservées, produit QA archivé et commande QA terminée gardée comme fixture, panier/sessions QA nettoyés. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis ; services locaux inchangés. Prochaine action : étape 20, action 1/4. |
 | 4.4 | 30/11/2026 | Étape 20 terminée : API/BO des tarifs Premium, nouvelle migration additive 005 appliquée après sauvegarde locale, prix/devise figés à la souscription et affichés depuis les snapshots ; changement de plan réservé aux nouvelles souscriptions, sans renouvellement automatique en v1. Recette complète conforme : autorisations Admin/Ellene, CSRF, validations, masquage et refus des plans inactifs, prix actif préservé et nouveau prix snapshoté. Tarifs de plans restaurés ; souscription/achat/paiement QA conservés comme fixtures, rôle QA remis à member. Lint, TypeScript, 2 tests, PHP lint, `git diff --check` et build/pré-rendu réussis. API, Vite et MariaDB laissés actifs. Prochaine action PA : étape 13, action 6/10, uniquement après GO explicite ; arrêt demandé avant toute mise en production OVH. Étape locale 21 reportée. |
+| 4.5 | 01/12/2026 | À la demande de l'utilisateur, ajout de l'étape 22 (4 actions) : annuaire Members avec filtres interactifs immédiats, tri, ordre des comptes clés et favoris persistés en base. API, migration 006, interface FR/EN et modale partagée implémentées ; migration locale et recette restent à faire. Prochaine action : étape 22, action 4/4. Les étapes OVH restent en attente d'un GO distinct. |
+| 4.6 | 01/12/2026 | Étape 22 terminée (4/4) : filtres genre, rôle, pays, badge et favoris, tris alphabétique/ancienneté/nouveauté/activité, ordre des cartes et confirmations des favoris recettés sur la preview. Migration 006 appliquée après sauvegarde temporaire puis favori QA retiré ; aucun compte/contenu/audit modifié. Lint, TypeScript, PHP lint et `git diff --check` verts ; aucune suite automatisée lancée. Prochaine activité : recette utilisateur locale ; production OVH toujours en attente d'un GO distinct. |
+| 4.7 | 01/12/2026 | Correctif après retour utilisateur : le groupe des favoris reprenait les Admins déjà affichés, créant des cartes en double. Les groupes d'ordre sont maintenant mutuellement exclusifs et l'annuaire dédoublonne les données initiales et API par ID. Preview vérifiée : Tyson favori/Admin n'apparaît qu'une fois, après Ellene. Lint, TypeScript et `git diff --check` revérifiés ; aucun changement en base ni action Git. Production OVH toujours en attente d'un GO distinct. |
+| 4.8 | 01/12/2026 | Sur GO utilisateur, définition de l'étape 23 : modale de membre mutualisée entre la fiche et Admin/Members ; édition de bio/badges ; rôle Member disponible selon les droits et rôle Ellene protégé ; surclassement Premium manuel sans échéance réservé à Ellene, distinct des souscriptions, audité et révocable. Visitor reste un visiteur anonyme. |
+| 4.9 | 01/12/2026 | Étape 23, actions 2 à 4/5 implémentées : migration additive 007 et paquet, API staff de détail/édition bio, gestion de l'override Premium avec autorisation et audit serveur, synchronisation abonnements, modale commune Profile/Admin-Members, champs rôle/statut/bio/badges et textes FR/EN. Lint, TypeScript, PHP lint et `git diff --check` réussis. Prochaine action : migration locale et recette intégrée (action 5/5). |
+| 5.0 | 01/12/2026 | Étape 23, action 5/5 en cours : migration 007 appliquée après sauvegarde ; recette HTTP Ellene grant/revoke sur QA conforme, Admin refusé (403), rôle QA restauré à Member. Apparition simultanée de six audits de changement Premium→Member par un acteur Admin sur d'autres comptes ; origine confirmée par l’utilisateur, qui éditait les membres en parallèle. Sauvegarde locale conservée, étape non close. |
+| 5.2 | 01/12/2026 | Clôture des étapes 23, 24 et 25 sur retour utilisateur. Le contrôle mobile de la 24 est différé et non bloquant. |
 
 Toute modification de décision (ADR) ou du schéma doit être reportée ici et, pour le schéma, dans un
 nouveau fichier `_docs/sql/00X-…sql` + une ligne `schema_migrations`.
