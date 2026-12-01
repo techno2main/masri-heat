@@ -11,7 +11,7 @@ import {
 export const Route = createFileRoute("/newsletters/")({
   head: () =>
     pageHead(
-      "Papyrus",
+      "The Papyrus",
       "The MASRI HEAT newsletter: read the latest edition and browse the full archive.",
     ),
   component: Newsletters,
@@ -21,7 +21,7 @@ function Newsletters() {
   const { t, state } = useStore();
   const [latest, ...archive] = state.newsletters;
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full">
       <PageHeader title={t("news.title")} subtitle={t("news.subtitle")} />
       <NewsletterSubscription />
       {latest && (

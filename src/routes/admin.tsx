@@ -29,7 +29,8 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/admin")({
-  head: () => pageHead("Administration", "Manage MASRI HEAT members, content, events and polls."),
+  head: () =>
+    pageHead("The Pharaoh’s Eye", "Manage MASRI HEAT members, content, events and polls."),
   validateSearch: (search: Record<string, unknown>) => ({
     tab: typeof search["tab"] === "string" ? search["tab"] : "",
     order: typeof search["order"] === "string" ? search["order"] : "",

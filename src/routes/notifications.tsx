@@ -44,7 +44,7 @@ type PendingOrder = {
 type PendingModeration = { id: string; text: string; createdAt: string; authorName: string };
 
 export const Route = createFileRoute("/notifications")({
-  head: () => pageHead("Notifications", "Your MASRI HEAT notifications."),
+  head: () => pageHead("The Royal Decrees", "Your MASRI HEAT notifications."),
   component: Notifications,
 });
 
@@ -177,7 +177,7 @@ function Notifications() {
   }, [rows]);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <PageHeader title={t("notif.title")}>
         <div className="mt-3 flex items-center justify-between gap-3">
           <span className="text-sm text-muted-foreground">

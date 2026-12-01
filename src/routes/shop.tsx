@@ -23,7 +23,7 @@ const CATS = ["apparel", "jewelry", "music", "digital"] as const;
 export const Route = createFileRoute("/shop")({
   validateSearch: (s: Record<string, unknown>): { cat?: string } =>
     typeof s["cat"] === "string" ? { cat: s["cat"] } : {},
-  head: () => pageHead("Marketplace", "Official MASRI HEAT goods, physical and digital."),
+  head: () => pageHead("The Bazaar", "Official MASRI HEAT goods, physical and digital."),
   component: Shop,
 });
 

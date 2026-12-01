@@ -885,7 +885,7 @@ export const NEWSLETTERS: Newsletter[] = [
         kind: "paragraph",
         text: "More than 800 posts this month. The fan art thread turned into a full exhibition, the AI Gallery gained a new collection, and the translation volunteers shipped subtitles for the November LIVE within 48 hours.",
       },
-      { kind: "link", label: "Visit the Community Wall", to: "/wall" },
+      { kind: "link", label: "Visit The Agora", to: "/wall" },
       {
         kind: "paragraph",
         text: "Thank you for keeping the flame. See you on the Wall, and on Friday under the gold light.",
@@ -936,9 +936,9 @@ export const NEWSLETTERS: Newsletter[] = [
       { kind: "heading", text: "Winter collection, first stitch" },
       {
         kind: "paragraph",
-        text: "The marketplace team shared the first sketches of the winter drop: linen, gold thread and a cartouche print. Members vote on the final design in the Oracle this week.",
+        text: "The Bazaar team shared the first sketches of the winter drop: linen, gold thread and a cartouche print. Members vote on the final design at The Sphinx this week.",
       },
-      { kind: "link", label: "Vote in the Oracle", to: "/oracle" },
+      { kind: "link", label: "Vote at The Sphinx", to: "/oracle" },
     ],
   },
   {

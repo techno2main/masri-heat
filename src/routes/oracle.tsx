@@ -11,7 +11,7 @@ import { useConfirmAction } from "@/components/mh/confirmation-context";
 
 export const Route = createFileRoute("/oracle")({
   head: () =>
-    pageHead("The Oracle", "Community polls: vote and shape what comes next in MASRI HEAT."),
+    pageHead("The Sphinx", "Community polls: vote and shape what comes next in MASRI HEAT."),
   component: Oracle,
 });
 
@@ -82,7 +82,7 @@ function PollCard({ poll }: { poll: Poll }) {
 function Oracle() {
   const { t, state } = useStore();
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <PageHeader title={t("oracle.title")} subtitle={t("oracle.subtitle")} />
       <SectionTitle>{t("oracle.active")}</SectionTitle>
       <div className="mb-10 space-y-4">

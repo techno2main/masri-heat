@@ -4,20 +4,21 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell,
   Calendar,
+  Clapperboard,
+  ClipboardList,
   Crown,
   Gem,
   Home,
   Images,
+  Landmark,
   LogOut,
   Menu,
   MessagesSquare,
   ScrollText,
   Shield,
-  ShoppingBag,
+  ShoppingCart,
   Sparkles,
-  Star,
   Users,
-  Vote,
   UserRound,
 } from "lucide-react";
 import { useStore } from "@/lib/store-context";
@@ -55,18 +56,18 @@ type NavItem = {
   icon: typeof Home;
 };
 const NAV: NavItem[] = [
-  { to: "/", key: "nav.home", icon: Home },
+  { to: "/", key: "nav.home", icon: Landmark },
   { to: "/wall", key: "nav.wall", icon: MessagesSquare },
+  { to: "/newsletters", key: "nav.newsletters", icon: ScrollText },
+  { to: "/membership", key: "nav.membership", icon: Gem },
   { to: "/members", key: "nav.members", icon: Users },
   { to: "/events", key: "nav.events", icon: Calendar },
-  { to: "/newsletters", key: "nav.newsletters", icon: ScrollText },
-  { to: "/ellene", key: "nav.ellene", icon: Star },
-  { to: "/sanctuary", key: "nav.sanctuary", icon: Crown },
   { to: "/gallery", key: "nav.gallery", icon: Images },
-  { to: "/oracle", key: "nav.oracle", icon: Vote },
-  { to: "/shop", key: "nav.shop", icon: ShoppingBag },
+  { to: "/shop", key: "nav.shop", icon: ShoppingCart },
+  { to: "/oracle", key: "nav.oracle", icon: ClipboardList },
   { to: "/notifications", key: "nav.notifications", icon: Bell },
-  { to: "/membership", key: "nav.membership", icon: Gem },
+  { to: "/ellene", key: "nav.ellene", icon: Crown },
+  { to: "/sanctuary", key: "nav.sanctuary", icon: Clapperboard },
 ];
 const PUBLIC = ["/login", "/join"];
 
@@ -118,6 +119,16 @@ function AccountMenu() {
   );
 }
 
+function NavSeparator({ icon: Icon }: { icon: typeof Home }) {
+  return (
+    <div aria-hidden="true" className="mx-3 my-2 flex items-center gap-2">
+      <span className="h-px flex-1 bg-linear-to-r from-transparent via-primary/60 to-primary/20" />
+      <Icon className="size-3 text-primary" />
+      <span className="h-px flex-1 bg-linear-to-l from-transparent via-primary/60 to-primary/20" />
+    </div>
+  );
+}
+
 function NavLinks({
   counts,
   onNavigate,
@@ -132,17 +143,20 @@ function NavLinks({
   return (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, key, icon: Icon }) => (
-        <Link
-          key={to}
-          to={to}
-          onClick={onNavigate}
-          activeOptions={{ exact: to === "/" }}
-          className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-        >
-          <Icon className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{t(key)}</span>
-          <PendingBadge count={counts[to]} />
-        </Link>
+        <div key={to}>
+          {to === "/ellene" && <NavSeparator icon={Crown} />}
+          {to === "/admin" && <NavSeparator icon={Shield} />}
+          <Link
+            to={to}
+            onClick={onNavigate}
+            activeOptions={{ exact: to === "/" }}
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+          >
+            <Icon className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{t(key)}</span>
+            <PendingBadge count={counts[to]} />
+          </Link>
+        </div>
       ))}
     </nav>
   );

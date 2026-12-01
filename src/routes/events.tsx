@@ -18,7 +18,8 @@ import { EventEditDialog } from "@/components/mh/event-edit-dialog";
 export const Route = createFileRoute("/events")({
   validateSearch: (search: Record<string, unknown>) =>
     typeof search["missing"] === "string" ? { missing: search["missing"] } : {},
-  head: () => pageHead("Events", "TikTok LIVEs, premieres and community events of MASRI HEAT."),
+  head: () =>
+    pageHead("The Calendar", "TikTok LIVEs, premieres and community events of MASRI HEAT."),
   component: Events,
 });
 

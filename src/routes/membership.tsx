@@ -12,7 +12,7 @@ import { useConfirmAction } from "@/components/mh/confirmation-context";
 export const Route = createFileRoute("/membership")({
   head: () =>
     pageHead(
-      "Membership",
+      "The Inner Circle",
       "Free membership by invitation, Premium for the inner circle of MASRI HEAT.",
     ),
   component: Membership,

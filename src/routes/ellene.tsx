@@ -10,7 +10,7 @@ export const Route = createFileRoute("/ellene")({
   validateSearch: (search: Record<string, unknown>) =>
     typeof search["unavailable"] === "string" ? { unavailable: search["unavailable"] } : {},
   head: () =>
-    pageHead("Ellene's Space", "The official artistic space of Ellene Masri inside MASRI HEAT."),
+    pageHead("Ellene's Throne", "The official artistic space of Ellene Masri inside MASRI HEAT."),
   component: Ellene,
 });
 
