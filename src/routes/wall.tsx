@@ -1,3 +1,4 @@
+import { EmojiPicker } from "@/components/mh/emoji-picker";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
@@ -48,6 +49,7 @@ function Wall() {
   const [image, setImage] = useState<string | null>(null);
   const [focusedPost, setFocusedPost] = useState<Post | null>(null);
   const [targetUnavailable, setTargetUnavailable] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const posts = cat === "all" ? state.posts : state.posts.filter((p) => p.category === cat);
   useEffect(() => {
@@ -143,6 +145,7 @@ function Wall() {
           <div className="flex gap-3">
             <Avatar member={me} />
             <Textarea
+              ref={textRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t("wall.placeholder")}
@@ -175,6 +178,7 @@ function Wall() {
             <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
               <ImagePlus /> {t("wall.addImage")}
             </Button>
+            <EmojiPicker field={textRef} value={text} onChange={setText} />
             <Select value={category} onValueChange={(v) => setCategory(v as PostCategory)}>
               <SelectTrigger className="h-8 w-40" aria-label={t("wall.category")}>
                 <SelectValue />

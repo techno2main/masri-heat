@@ -1,5 +1,6 @@
+import { EmojiPicker } from "@/components/mh/emoji-picker";
 import { Link, useLocation } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BadgeCheck, Heart, MessageCircle, Send } from "lucide-react";
 import type { Member, Post } from "@/data/types";
 import { useStore } from "@/lib/store-context";
@@ -143,6 +144,7 @@ export function PostCard({ post }: { post: Post }) {
   const author = getMember(post.authorId);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const commentRef = useRef<HTMLInputElement>(null);
   const reacted = state.reacted.includes(post.id);
   useEffect(() => {
     if (
@@ -252,11 +254,13 @@ export function PostCard({ post }: { post: Post }) {
             }}
           >
             <Input
+              ref={commentRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t("wall.commentPlaceholder")}
               aria-label={t("wall.commentPlaceholder")}
             />
+            <EmojiPicker field={commentRef} value={text} onChange={setText} />
             <Button type="submit" size="icon" aria-label={t("wall.send")}>
               <Send />
             </Button>
