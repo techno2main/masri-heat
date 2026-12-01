@@ -33,7 +33,7 @@ final class Members
         $total = (int) $count->fetchColumn();
 
         $sql = self::selectMemberDto($viewerId) . ' WHERE ' . $where
-            . ' ORDER BY m.is_official DESC, m.display_name ASC, m.id ASC'
+            . " ORDER BY CASE m.role WHEN 'ellene' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.is_official DESC, m.display_name ASC, m.id ASC"
             . ' LIMIT :limit OFFSET :offset';
         $statement = Connection::pdo()->prepare($sql);
         $statement->bindValue(':viewer_id', $viewerId, PDO::PARAM_INT);

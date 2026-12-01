@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/members/")({
-  head: () => pageHead("Members", "The members directory of the MASRI HEAT community."),
+  head: () => pageHead("The Dynasty", "The members directory of the MASRI HEAT community."),
   component: Members,
 });
 
@@ -124,8 +124,9 @@ function Members() {
     });
 
     const currentMember = directory.find((member) => member.id === state.accountId) ?? me;
-    const self = currentMember ? [currentMember] : [];
-    const remaining = matches.filter((member) => member.id !== currentMember?.id);
+    const self =
+      currentMember && !["ellene", "admin"].includes(currentMember.role) ? [currentMember] : [];
+    const remaining = matches;
     const orderedIds = new Set(self.map((member) => member.id));
     const takeGroup = (predicate: (member: Member) => boolean) => {
       const group = remaining
@@ -139,7 +140,7 @@ function Members() {
     const favorites = takeGroup((member) => member.isFavorite === true);
     const others = remaining.filter((member) => !orderedIds.has(member.id)).sort(compare);
 
-    return [...self, ...artist, ...admins, ...favorites, ...others];
+    return [...artist, ...admins, ...self, ...favorites, ...others];
   }, [badge, country, directory, filter, me, query, role, sort, state.accountId, state.lang]);
 
   const clearFilters = () => {

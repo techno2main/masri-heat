@@ -44,7 +44,7 @@ final class Admin
             . '(SELECT GROUP_CONCAT(b.code ORDER BY b.sort_order, b.code SEPARATOR ",") FROM member_badges mb '
             . 'INNER JOIN badges b ON b.id = mb.badge_id WHERE mb.member_id = m.id) AS badge_codes, '
             . '(SELECT COUNT(*) FROM posts p WHERE p.author_id = m.id AND p.status = "published") AS posts_count '
-            . 'FROM members m WHERE ' . $filter . ' ORDER BY m.is_official DESC, m.display_name, m.id '
+            . "FROM members m WHERE " . $filter . " ORDER BY CASE m.role WHEN 'ellene' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.is_official DESC, m.display_name, m.id "
             . 'LIMIT :limit OFFSET :offset',
         );
         foreach ($params as $key => $value) $query->bindValue(':' . $key, $value, PDO::PARAM_STR);
