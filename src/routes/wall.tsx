@@ -2,12 +2,12 @@ import { EmojiPicker } from "@/components/mh/emoji-picker";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
-import type { Post, PostCategory } from "@/data/types";
+import type { Post } from "@/data/types";
 import { Avatar, PageHeader, PostCard } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,8 +20,8 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
-
-const CATS: PostCategory[] = ["discussion", "fanart", "live", "ai"];
+import { useGalleryTaxonomy } from "@/lib/use-gallery-taxonomy";
+import { GalleryTaxonomyManager } from "@/components/mh/gallery-taxonomy-manager";
 
 export const Route = createFileRoute("/wall")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -30,28 +30,37 @@ export const Route = createFileRoute("/wall")({
     ...(typeof s["post"] === "string" ? { post: s["post"] } : {}),
   }),
   head: () =>
-    pageHead(
-      "Community Wall",
-      "Share posts, fan art and LIVE moments with the MASRI HEAT community.",
-    ),
+    pageHead("The Agora", "Share posts, fan art and LIVE moments with the MASRI HEAT community."),
   component: Wall,
 });
 
 function Wall() {
   const { t, state, refresh, me } = useStore();
+  const taxonomy = useGalleryTaxonomy("agora");
   const confirm = useConfirmAction();
   const search = Route.useSearch();
   const { hash } = useLocation();
   const cat = search.cat ?? "all";
   const navigate = Route.useNavigate();
   const [text, setText] = useState("");
-  const [category, setCategory] = useState<PostCategory>("discussion");
+  const [category, setCategory] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [mediaType, setMediaType] = useState<"image" | "video">("image");
   const [focusedPost, setFocusedPost] = useState<Post | null>(null);
   const [targetUnavailable, setTargetUnavailable] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const posts = cat === "all" ? state.posts : state.posts.filter((p) => p.category === cat);
+  const canModerate = me?.role === "admin" || me?.role === "ellene";
+  useEffect(() => {
+    if (!taxonomy.categories.some((item) => item.slug === category))
+      setCategory(taxonomy.categories[0]?.slug ?? "");
+  }, [taxonomy.categories, category]);
+  useEffect(() => {
+    if (!image?.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(image);
+  }, [image]);
   useEffect(() => {
     if (!search.post || state.posts.some((post) => post.id === search.post)) {
       setFocusedPost(null);
@@ -99,30 +108,35 @@ function Wall() {
 
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    if (f.size > 1_500_000) {
-      toast.error(t("wall.imageTooLarge"));
+    const isVideo = f.type === "video/mp4" || f.type === "video/webm";
+    const isImage = ["image/jpeg", "image/png", "image/webp"].includes(f.type);
+    if (!isVideo && !isImage) {
+      toast.error(t("creation.unsupportedMedia"));
       return;
     }
-    const r = new FileReader();
-    r.onload = () => setImage(String(r.result));
-    r.readAsDataURL(f);
+    if (f.size > (isVideo ? 35 : 10) * 1024 * 1024) {
+      toast.error(t(isVideo ? "creation.videoTooLarge" : "wall.imageTooLarge"));
+      return;
+    }
+    setImageFile(f);
+    setMediaType(isVideo ? "video" : "image");
+    setImage(URL.createObjectURL(f));
   };
   const publish = async () => {
     if (!me || !text.trim()) return;
     if (!(await confirm())) return;
     try {
       let mediaId: string | null = null;
-      if (image) {
-        const blob = await fetch(image).then((response) => response.blob());
-        const file = new File([blob], "community-image.jpg", { type: blob.type || "image/jpeg" });
+      if (imageFile) {
         const form = new FormData();
-        form.append("file", file);
+        form.append("file", imageFile, imageFile.name);
         mediaId = (await api.form<{ id: string }>("/media", form)).id;
       }
       await api.post("/posts", { text: text.trim(), category, mediaId });
       await refresh();
       setText("");
       setImage(null);
+      setImageFile(null);
       toast.success(t("wall.posted"));
     } catch (error) {
       toast.error(apiErrorText(t, error));
@@ -130,7 +144,7 @@ function Wall() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <PageHeader title={t("wall.title")} subtitle={t("wall.subtitle")} />
       {(search.unavailable === "1" || targetUnavailable) && (
         <p
@@ -155,13 +169,26 @@ function Wall() {
           </div>
           {image && (
             <div className="relative mt-3">
-              <img src={image} alt="" className="max-h-64 w-full rounded-lg object-cover" />
+              {mediaType === "video" ? (
+                <video
+                  src={image}
+                  controls
+                  controlsList="nodownload"
+                  playsInline
+                  className="max-h-64 w-full rounded-lg"
+                />
+              ) : (
+                <img src={image} alt="" className="max-h-64 w-full rounded-lg object-cover" />
+              )}
               <Button
                 size="icon"
                 variant="secondary"
                 className="absolute right-2 top-2"
-                onClick={() => setImage(null)}
-                aria-label={t("wall.removeImage")}
+                onClick={() => {
+                  setImage(null);
+                  setImageFile(null);
+                }}
+                aria-label={t("creation.removeMedia")}
               >
                 <X />
               </Button>
@@ -171,35 +198,43 @@ function Wall() {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,.mp4,.webm"
               className="hidden"
               onChange={(e) => onFile(e.target.files?.[0])}
             />
             <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
-              <ImagePlus /> {t("wall.addImage")}
+              {mediaType === "video" ? <Video /> : <ImagePlus />} {t("wall.addMedia")}
             </Button>
             <EmojiPicker field={textRef} value={text} onChange={setText} />
-            <Select value={category} onValueChange={(v) => setCategory(v as PostCategory)}>
+            <Select value={category} onValueChange={setCategory}>
               <SelectTrigger className="h-8 w-40" aria-label={t("wall.category")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {CATS.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {t(`wall.filter.${c}`)}
+                {taxonomy.categories.map((c) => (
+                  <SelectItem key={c.slug} value={c.slug}>
+                    {state.lang === "fr" ? c.titleFr : c.title}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <div className="flex-1" />
-            <Button onClick={publish} disabled={!text.trim()} className="bg-gold">
+            <Button onClick={publish} disabled={!text.trim() || !category} className="bg-gold">
               {t("wall.publish")}
             </Button>
           </div>
         </div>
       )}
+      {canModerate && (
+        <GalleryTaxonomyManager
+          section="agora"
+          categories={taxonomy.categories}
+          showCollections={false}
+          onChanged={() => void taxonomy.reload()}
+        />
+      )}
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-        {(["all", ...CATS] as const).map((c) => (
+        {(["all", ...taxonomy.categories.map((category) => category.slug)] as const).map((c) => (
           <button
             key={c}
             onClick={() => navigate({ to: ".", search: { cat: c } })}
@@ -210,7 +245,11 @@ function Wall() {
                 : "border-border text-muted-foreground hover:text-foreground",
             )}
           >
-            {t(`wall.filter.${c}`)}
+            {c === "all"
+              ? t("common.all")
+              : (taxonomy.categories.find((category) => category.slug === c)?.[
+                  state.lang === "fr" ? "titleFr" : "title"
+                ] ?? c)}
           </button>
         ))}
       </div>
@@ -218,7 +257,34 @@ function Wall() {
         {visiblePosts.length === 0 ? (
           <p className="py-10 text-center text-muted-foreground">{t("wall.empty")}</p>
         ) : (
-          visiblePosts.map((p) => <PostCard key={p.id} post={p} />)
+          visiblePosts.map((p) => (
+            <div key={p.id}>
+              <PostCard post={p} />
+              {canModerate && (
+                <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                  {t("gallery.changeCategory")}
+                  <select
+                    className="h-8 rounded border border-input bg-background px-2 text-foreground"
+                    value={p.category}
+                    onChange={(event) =>
+                      void api
+                        .patch(`/posts/${encodeURIComponent(p.id)}/category`, {
+                          category: event.target.value,
+                        })
+                        .then(() => refresh())
+                        .catch(() => toast.error(t("error.server")))
+                    }
+                  >
+                    {taxonomy.categories.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {state.lang === "fr" ? c.titleFr : c.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          ))
         )}
       </div>
     </div>

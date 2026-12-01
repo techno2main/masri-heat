@@ -16,16 +16,11 @@ use App\Http\Response;
 
 final class PostController
 {
-    private const CATEGORIES = ['discussion', 'fanart', 'live', 'ai'];
-
     /** @param array<string, string> $parameters */
     public static function index(Request $request, array $parameters = []): never
     {
         $context = Guard::requireActiveMember($request);
-        $category = self::optionalQueryText($request->query['category'] ?? null, 'category', 30, $request);
-        if ($category !== null && !in_array($category, self::CATEGORIES, true)) {
-            Response::error('validation_failed', 'The post category is invalid.', 422, [], $request->requestId);
-        }
+        $category = self::optionalQueryText($request->query['category'] ?? null, 'category', 40, $request);
         $author = self::optionalQueryText($request->query['author'] ?? null, 'author', 64, $request);
         $perPage = self::queryInteger($request->query['per_page'] ?? null, 'per_page', 20, 1, 50, $request);
         $maxPage = intdiv(PHP_INT_MAX - 1, $perPage) + 1;
@@ -79,7 +74,7 @@ final class PostController
 
         $text = self::boundedText($body['text'] ?? null, 'text', 1, 2000, $request, true);
         $category = $body['category'] ?? null;
-        if (!is_string($category) || !in_array($category, self::CATEGORIES, true)) {
+        if (!is_string($category) || preg_match('/\A[a-z0-9][a-z0-9-]{0,39}\z/D', $category) !== 1) {
             Response::error('validation_failed', 'A valid post category is required.', 422, [], $request->requestId);
         }
         $mediaPublicId = null;
@@ -99,8 +94,25 @@ final class PostController
             Response::error('validation_failed', 'The media must belong to the current member.', 422, [], $request->requestId);
         } catch (RateLimitExceeded $exception) {
             self::rateLimited($exception, $request);
+        } catch (\InvalidArgumentException $exception) {
+            Response::error('validation_failed', $exception->getMessage(), 422, [], $request->requestId);
         }
         Response::json(['data' => $post], 201, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
+    public static function updateCategory(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::jsonBody($request);
+        if (array_diff(array_map('strval', array_keys($body)), ['category']) !== []) Response::error('validation_failed', 'Only a category can be changed.', 422, [], $request->requestId);
+        $category = $body['category'] ?? null;
+        if (!is_string($category) || preg_match('/\A[a-z0-9][a-z0-9-]{0,39}\z/D', $category) !== 1) Response::error('validation_failed', 'A valid category is required.', 422, [], $request->requestId);
+        $id = $parameters['id'] ?? '';
+        if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]{0,31}\z/D', $id) !== 1) Response::error('not_found', 'The post was not found.', 404, [], $request->requestId);
+        if (!Posts::updateCategory($id, $category)) Response::error('not_found', 'The post or category was not found.', 404, [], $request->requestId);
+        Response::json(['data' => ['category' => $category]], 200, $request->requestId);
     }
 
     /** @param array<string, string> $parameters */

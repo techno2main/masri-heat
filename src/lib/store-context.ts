@@ -31,6 +31,7 @@ export type State = {
   /** Member ids subscribed to the Papyrus newsletter. */
   newsletterSubscribed: string[];
   gallery: GalleryItem[];
+  sanctuaryCreations: GalleryItem[];
   premium: PremiumItem[];
   products: Product[];
   newsletters: Newsletter[];

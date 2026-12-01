@@ -203,18 +203,31 @@ export function PostCard({ post }: { post: Post }) {
           </div>
           <div className="text-xs text-muted-foreground">
             @{author.username} · {fmtDate(post.createdAt, state.lang)} ·{" "}
-            {t(`wall.filter.${post.category}`)}
+            {state.lang === "fr"
+              ? (post.categoryTitleFr ?? post.category)
+              : (post.categoryTitle ?? post.category)}
           </div>
         </div>
       </header>
       <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed">{post.text}</p>
-      {post.image && (
-        <img
-          src={post.image}
-          alt=""
-          loading="lazy"
-          className="mt-3 max-h-112 w-full rounded-lg object-cover"
+      {post.mediaType === "video" && post.mediaUrl ? (
+        <video
+          src={post.mediaUrl}
+          controls
+          controlsList="nodownload"
+          playsInline
+          preload="metadata"
+          className="mt-3 max-h-112 w-full rounded-lg"
         />
+      ) : (
+        post.image && (
+          <img
+            src={post.image}
+            alt=""
+            loading="lazy"
+            className="mt-3 max-h-112 w-full rounded-lg object-cover"
+          />
+        )
       )}
       <div className="mt-3 flex gap-1 border-t border-border pt-2">
         <Button

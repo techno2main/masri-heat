@@ -20,7 +20,6 @@ final class ContentController
         '/wall', '/members', '/events', '/ellene', '/sanctuary',
         '/gallery', '/oracle', '/shop', '/membership',
     ];
-    private const GALLERY_CATEGORIES = ['deities', 'architecture', 'artifacts', 'portraits'];
 
     /** @param array<string, string> $parameters */
     public static function newsletters(Request $request, array $parameters = []): never
@@ -146,21 +145,89 @@ final class ContentController
         Response::json(['data' => Gallery::collections()], 200, $request->requestId);
     }
 
+    public static function galleryTaxonomy(Request $request, array $parameters = []): never
+    {
+        Guard::requireActiveMember($request);
+        $section = self::queryText($request->query['section'] ?? 'gallery', 'section', 20, $request) ?? 'gallery';
+        if (!in_array($section, ['agora', 'gallery', 'sanctuary'], true)) Response::error('validation_failed', 'The gallery section is invalid.', 422, [], $request->requestId);
+        if ($section === 'sanctuary') Guard::requireRole($request, ['premium', 'admin', 'ellene']);
+        Response::json(['data' => Gallery::taxonomy($section)], 200, $request->requestId);
+    }
+
+    public static function saveGalleryCategory(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['section', 'slug', 'title', 'titleFr']);
+        $section = $body['section'] ?? null;
+        if (!is_string($section) || !in_array($section, ['agora', 'gallery', 'sanctuary'], true)) Response::error('validation_failed', 'The gallery section is invalid.', 422, [], $request->requestId);
+        $slug = self::optionalSlug($body['slug'] ?? null, $request);
+        if ($slug === null) Response::error('validation_failed', 'A category slug is required.', 422, [], $request->requestId);
+        Gallery::saveCategory($section, $slug, self::text($body['title'] ?? null, 'English category title', 1, 120, $request), self::text($body['titleFr'] ?? null, 'French category title', 1, 120, $request));
+        Response::json(['data' => ['slug' => $slug]], 200, $request->requestId);
+    }
+
+    public static function deleteGalleryCategory(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $section = self::queryText($request->query['section'] ?? null, 'section', 20, $request);
+        $slug = self::optionalSlug($parameters['slug'] ?? null, $request);
+        if (!in_array($section, ['agora', 'gallery', 'sanctuary'], true) || $slug === null) Response::error('validation_failed', 'The taxonomy target is invalid.', 422, [], $request->requestId);
+        if (!Gallery::deleteCategory($section, $slug)) Response::error('category_in_use', 'The category is still used by a creation.', 409, [], $request->requestId);
+        Response::json(['data' => ['deleted' => true]], 200, $request->requestId);
+    }
+
+    public static function saveGalleryCollection(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['section', 'slug', 'title', 'titleFr', 'description', 'descriptionFr']);
+        $section = $body['section'] ?? null;
+        if (!is_string($section) || !in_array($section, ['gallery', 'sanctuary'], true)) Response::error('validation_failed', 'The gallery section is invalid.', 422, [], $request->requestId);
+        $slug = self::optionalSlug($body['slug'] ?? null, $request);
+        if ($slug === null) Response::error('validation_failed', 'A collection slug is required.', 422, [], $request->requestId);
+        Gallery::saveCollection($section, $slug, self::text($body['title'] ?? null, 'English collection title', 1, 120, $request), self::text($body['titleFr'] ?? null, 'French collection title', 1, 120, $request), self::optionalText($body['description'] ?? '', 'collection description', 280, $request), self::optionalText($body['descriptionFr'] ?? '', 'French collection description', 280, $request));
+        Response::json(['data' => ['slug' => $slug]], 200, $request->requestId);
+    }
+
+    public static function deleteGalleryCollection(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $section = self::queryText($request->query['section'] ?? null, 'section', 20, $request);
+        $slug = self::optionalSlug($parameters['slug'] ?? null, $request);
+        if (!in_array($section, ['gallery', 'sanctuary'], true) || $slug === null) Response::error('validation_failed', 'The taxonomy target is invalid.', 422, [], $request->requestId);
+        if (!Gallery::deleteCollection($section, $slug)) Response::error('not_found', 'The collection was not found.', 404, [], $request->requestId);
+        Response::json(['data' => ['deleted' => true]], 200, $request->requestId);
+    }
+
+    public static function updateGalleryCategory(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['category']);
+        $category = self::optionalSlug($body['category'] ?? null, $request);
+        if ($category === null) Response::error('validation_failed', 'A category slug is required.', 422, [], $request->requestId);
+        if (!Gallery::updateCategory(self::pathId($parameters, $request), $category)) Response::error('not_found', 'The creation or category was not found.', 404, [], $request->requestId);
+        Response::json(['data' => ['category' => $category]], 200, $request->requestId);
+    }
+
     /** @param array<string, string> $parameters */
     public static function gallery(Request $request, array $parameters = []): never
     {
         Guard::requireActiveMember($request);
-        $category = self::queryText($request->query['category'] ?? null, 'category', 30, $request);
-        if ($category !== null && !in_array($category, self::GALLERY_CATEGORIES, true)) {
-            Response::error('validation_failed', 'The gallery category is invalid.', 422, [], $request->requestId);
-        }
+        $section = self::queryText($request->query['section'] ?? 'gallery', 'section', 20, $request) ?? 'gallery';
+        if (!in_array($section, ['gallery', 'sanctuary'], true)) Response::error('validation_failed', 'The gallery section is invalid.', 422, [], $request->requestId);
+        if ($section === 'sanctuary') Guard::requireRole($request, ['premium', 'admin', 'ellene']);
+        $category = self::queryText($request->query['category'] ?? null, 'category', 40, $request);
         $collection = self::queryText($request->query['collection'] ?? null, 'collection', 40, $request);
         $type = self::queryText($request->query['type'] ?? null, 'type', 10, $request);
         if ($type !== null && !in_array($type, ['image', 'video'], true)) {
             Response::error('validation_failed', 'The gallery media type is invalid.', 422, [], $request->requestId);
         }
         [$page, $perPage] = self::pagination($request);
-        $result = Gallery::search($category, $collection, $type, $page, $perPage);
+        $result = Gallery::search($category, $collection, $type, $page, $perPage, $section);
         Response::json([
             'data' => $result['items'],
             'meta' => [
@@ -177,7 +244,13 @@ final class ContentController
     {
         $context = Guard::requireActiveMember($request);
         Csrf::assertValid($request, $context['session']);
-        $body = self::body($request, ['title', 'type', 'category', 'collection', 'mediaId', 'tool', 'description']);
+        $body = self::body($request, ['title', 'type', 'category', 'collection', 'mediaId', 'tool', 'description', 'section']);
+        $section = $body['section'] ?? 'gallery';
+        if (!is_string($section) || !in_array($section, ['gallery', 'sanctuary'], true)) Response::error('validation_failed', 'The gallery section is invalid.', 422, [], $request->requestId);
+        if ($section === 'sanctuary') {
+            $context = Guard::requireRole($request, ['premium', 'admin', 'ellene']);
+            Csrf::assertValid($request, $context['session']);
+        }
         $type = $body['type'] ?? null;
         if (!is_string($type) || !in_array($type, ['image', 'video'], true)) {
             Response::error('validation_failed', 'The gallery type must be image or video.', 422, [], $request->requestId);
@@ -190,6 +263,7 @@ final class ContentController
         $data = [
             'title' => self::text($body['title'] ?? null, 'title', 1, 160, $request),
             'type' => $type,
+            'section' => $section,
             'category' => $category,
             'collection' => $collection,
             'mediaId' => self::requiredPublicId($body['mediaId'] ?? null, 'mediaId', $request),
@@ -203,6 +277,29 @@ final class ContentController
             Response::error('validation_failed', $exception->getMessage(), 422, [], $request->requestId);
         }
         Response::json(['data' => $item], 201, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
+    public static function pendingGallery(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        $section = self::queryText($request->query['section'] ?? 'gallery', 'section', 20, $request) ?? 'gallery';
+        if (!in_array($section, ['gallery', 'sanctuary'], true)) Response::error('validation_failed', 'The gallery section is invalid.', 422, [], $request->requestId);
+        Response::json(['data' => Gallery::pending($section)], 200, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
+    public static function moderateGallery(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['action']);
+        $action = $body['action'] ?? null;
+        if (!is_string($action) || !in_array($action, ['approve', 'reject'], true)) Response::error('validation_failed', 'The moderation action is invalid.', 422, [], $request->requestId);
+        $result = Gallery::moderate(self::pathId($parameters, $request), (int) $context['member']['id'], $action);
+        if ($result === 'not_found') Response::error('not_found', 'The creation was not found.', 404, [], $request->requestId);
+        if ($result === 'not_pending') Response::error('validation_failed', 'This creation is no longer pending review.', 409, [], $request->requestId);
+        Response::json(['data' => ['status' => $result]], 200, $request->requestId);
     }
 
     /** @param array<string, string> $parameters */

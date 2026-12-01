@@ -11,8 +11,6 @@ use Throwable;
 
 final class Posts
 {
-    private const CATEGORIES = ['discussion', 'fanart', 'live', 'ai'];
-
     /** @return array{posts: list<array<string, mixed>>, total: int} */
     public static function search(
         ?string $category,
@@ -92,10 +90,10 @@ final class Posts
     /** @return array<string, mixed> */
     public static function create(int $memberId, string $text, string $category, ?string $mediaPublicId): array
     {
-        if (!in_array($category, self::CATEGORIES, true)) {
-            throw new \InvalidArgumentException('The post category is invalid.');
-        }
         $pdo = Connection::pdo();
+        $categoryCheck = $pdo->prepare("SELECT 1 FROM content_categories WHERE section = 'agora' AND slug = :slug LIMIT 1");
+        $categoryCheck->execute(['slug' => $category]);
+        if ($categoryCheck->fetchColumn() === false) throw new \InvalidArgumentException('The post category is invalid.');
         $pdo->beginTransaction();
         try {
             self::lockActiveMember($pdo, $memberId);
@@ -139,6 +137,20 @@ final class Posts
             throw new \RuntimeException('The created post could not be loaded.');
         }
         return $post;
+    }
+
+    public static function updateCategory(string $publicId, string $category): bool
+    {
+        $pdo = Connection::pdo();
+        $valid = $pdo->prepare("SELECT 1 FROM content_categories WHERE section = 'agora' AND slug = :slug LIMIT 1");
+        $valid->execute(['slug' => $category]);
+        if ($valid->fetchColumn() === false) return false;
+        $exists = $pdo->prepare("SELECT 1 FROM posts WHERE public_id = :id AND status = 'published' LIMIT 1");
+        $exists->execute(['id' => $publicId]);
+        if ($exists->fetchColumn() === false) return false;
+        $update = $pdo->prepare("UPDATE posts SET category = :category WHERE public_id = :id AND status = 'published'");
+        $update->execute(['category' => $category, 'id' => $publicId]);
+        return true;
     }
 
     /** @return 'deleted'|'forbidden'|'not_found' */
@@ -189,11 +201,12 @@ final class Posts
     private static function selectPostDto(): string
     {
         return 'SELECT p.id AS internal_id, p.public_id, author.public_id AS author_public_id, '
-            . 'p.body, p.category, p.created_at, p.reactions_count, p.comments_count, '
-            . 'media.public_id AS media_public_id, '
+            . 'p.body, p.category, categories.title_en AS category_title, categories.title_fr AS category_title_fr, p.created_at, p.reactions_count, p.comments_count, '
+            . 'media.public_id AS media_public_id, media.mime_type AS media_mime, '
             . 'EXISTS (SELECT 1 FROM post_reactions viewer_reaction '
             . 'WHERE viewer_reaction.post_id = p.id AND viewer_reaction.member_id = :viewer_id) AS reacted '
             . 'FROM posts p INNER JOIN members author ON author.id = p.author_id '
+            . "LEFT JOIN content_categories categories ON categories.section = 'agora' AND categories.slug = p.category "
             . 'LEFT JOIN media_assets media ON media.id = p.media_id';
     }
 

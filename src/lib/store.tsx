@@ -47,6 +47,7 @@ const initial = (): State => ({
   membersData: [],
   newsletterSubscribed: [],
   gallery: [],
+  sanctuaryCreations: [],
   premium: [],
   products: [],
   newsletters: [],
@@ -95,6 +96,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         polls,
         notifications,
         gallery,
+        sanctuaryCreations,
         premium,
         products,
         cart,
@@ -110,6 +112,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         api.get<Poll[]>("/polls"),
         api.getPage<NotificationItem>("/notifications?per_page=50"),
         api.getPage<GalleryItem>("/gallery?per_page=50"),
+        auth.member.role === "premium" ||
+        auth.member.role === "admin" ||
+        auth.member.role === "ellene"
+          ? api.getPage<GalleryItem>("/gallery?section=sanctuary&per_page=50")
+          : Promise.resolve({ data: [] as GalleryItem[] }),
         auth.member.role === "premium" ||
         auth.member.role === "admin" ||
         auth.member.role === "ellene"
@@ -176,6 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           pollRows.flatMap((poll) => (poll.myVote ? [[poll.id, poll.myVote]] : [])),
         ),
         gallery: gallery.data,
+        sanctuaryCreations: sanctuaryCreations.data,
         premium: premiumItems,
         products: productsWithNumbers,
         cart: cart.items.flatMap((item) =>

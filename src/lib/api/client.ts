@@ -111,6 +111,7 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   invitation_not_found: "error.notFound",
   too_many_attempts: "error.tooManyAttempts",
   upload_too_large: "error.uploadTooLarge",
+  category_in_use: "gallery.categoryInUse",
   server_error: "error.server",
   request_failed: "error.server",
 };

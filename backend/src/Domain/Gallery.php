@@ -11,13 +11,11 @@ use Throwable;
 
 final class Gallery
 {
-    private const CATEGORIES = ['deities', 'architecture', 'artifacts', 'portraits'];
-
     /** @return list<array<string, mixed>> */
     public static function collections(): array
     {
         $query = Connection::pdo()->query(
-            'SELECT slug, title, description FROM collections ORDER BY sort_order, id',
+            "SELECT slug, title, description FROM collections WHERE section = 'gallery' ORDER BY sort_order, id",
         );
         return array_map(static fn (array $row): array => [
             'id' => (string) $row['slug'],
@@ -26,11 +24,90 @@ final class Gallery
         ], $query->fetchAll());
     }
 
-    /** @return array{items: list<array<string, mixed>>, total: int} */
-    public static function search(?string $category, ?string $collection, ?string $mediaType, int $page, int $perPage): array
+    /** @return array{categories: list<array<string, mixed>>, collections: list<array<string, mixed>>} */
+    public static function taxonomy(string $section): array
     {
-        $where = ["g.status = 'published'"];
-        $parameters = [];
+        $pdo = Connection::pdo();
+        $categories = $pdo->prepare('SELECT slug, title_en AS title, title_fr AS titleFr, sort_order AS sortOrder FROM content_categories WHERE section = :section ORDER BY sort_order, slug');
+        $categories->execute(['section' => $section]);
+        $collectionRows = [];
+        if ($section !== 'agora') {
+            $collections = $pdo->prepare('SELECT slug, title, title_fr AS titleFr, description, description_fr AS descriptionFr, sort_order AS sortOrder FROM collections WHERE section = :section ORDER BY sort_order, id');
+            $collections->execute(['section' => $section]);
+            $collectionRows = $collections->fetchAll(PDO::FETCH_ASSOC);
+        }
+        return ['categories' => $categories->fetchAll(PDO::FETCH_ASSOC), 'collections' => $collectionRows];
+    }
+
+    public static function saveCategory(string $section, string $slug, string $title, string $titleFr): void
+    {
+        $query = Connection::pdo()->prepare(
+            'INSERT INTO content_categories (section, slug, title_en, title_fr) VALUES (:section, :slug, :title, :title_fr) '
+            . 'ON DUPLICATE KEY UPDATE title_en = VALUES(title_en), title_fr = VALUES(title_fr)',
+        );
+        $query->execute(['section' => $section, 'slug' => $slug, 'title' => $title, 'title_fr' => $titleFr]);
+    }
+
+    public static function deleteCategory(string $section, string $slug): bool
+    {
+        $pdo = Connection::pdo();
+        $used = $pdo->prepare('SELECT 1 FROM gallery_items WHERE section = :section AND category = :slug LIMIT 1');
+        $used->execute(['section' => $section, 'slug' => $slug]);
+        if ($used->fetchColumn() !== false) return false;
+        if ($section === 'agora') {
+            $usedByPosts = $pdo->prepare('SELECT 1 FROM posts WHERE category = :slug LIMIT 1');
+            $usedByPosts->execute(['slug' => $slug]);
+            if ($usedByPosts->fetchColumn() !== false) return false;
+        }
+        $query = $pdo->prepare('DELETE FROM content_categories WHERE section = :section AND slug = :slug');
+        $query->execute(['section' => $section, 'slug' => $slug]);
+        return $query->rowCount() > 0;
+    }
+
+    public static function saveCollection(string $section, string $slug, string $title, string $titleFr, string $description, string $descriptionFr): void
+    {
+        $query = Connection::pdo()->prepare(
+            'INSERT INTO collections (section, slug, title, title_fr, description, description_fr) '
+            . 'VALUES (:section, :slug, :title, :title_fr, :description, :description_fr) '
+            . 'ON DUPLICATE KEY UPDATE title = VALUES(title), title_fr = VALUES(title_fr), description = VALUES(description), description_fr = VALUES(description_fr)',
+        );
+        $query->execute(['section' => $section, 'slug' => $slug, 'title' => $title, 'title_fr' => $titleFr, 'description' => $description, 'description_fr' => $descriptionFr]);
+    }
+
+    public static function deleteCollection(string $section, string $slug): bool
+    {
+        $query = Connection::pdo()->prepare('DELETE FROM collections WHERE section = :section AND slug = :slug');
+        $query->execute(['section' => $section, 'slug' => $slug]);
+        return $query->rowCount() > 0;
+    }
+
+    public static function updateCategory(string $publicId, string $category): bool
+    {
+        $pdo = Connection::pdo();
+        $pdo->beginTransaction();
+        try {
+            $item = $pdo->prepare('SELECT id, section FROM gallery_items WHERE public_id = :id AND status IN (\'published\', \'pending\') FOR UPDATE');
+            $item->execute(['id' => $publicId]);
+            $row = $item->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($row)) { $pdo->rollBack(); return false; }
+            $valid = $pdo->prepare('SELECT 1 FROM content_categories WHERE section = :section AND slug = :slug');
+            $valid->execute(['section' => $row['section'], 'slug' => $category]);
+            if ($valid->fetchColumn() === false) { $pdo->rollBack(); return false; }
+            $update = $pdo->prepare('UPDATE gallery_items SET category = :category WHERE id = :id');
+            $update->execute(['category' => $category, 'id' => $row['id']]);
+            $pdo->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $exception;
+        }
+    }
+
+    /** @return array{items: list<array<string, mixed>>, total: int} */
+    public static function search(?string $category, ?string $collection, ?string $mediaType, int $page, int $perPage, string $section = 'gallery'): array
+    {
+        $where = ["g.status = 'published'", 'g.section = :section'];
+        $parameters = ['section' => $section];
         if ($category !== null) {
             $where[] = 'g.category = :category';
             $parameters['category'] = $category;
@@ -49,8 +126,9 @@ final class Gallery
         );
         $count->execute($parameters);
         $statement = Connection::pdo()->prepare(
-            'SELECT g.public_id, g.title, g.media_type, g.category, c.title AS collection_title, '
-            . 'media.public_id AS media_id, thumb.public_id AS thumbnail_id, creator.public_id AS creator_id, '
+            'SELECT g.public_id, g.title, g.media_type, g.category, g.section, c.slug AS collection_slug, c.title AS collection_title, '
+            . 'thumb.mime_type AS thumbnail_mime, '
+            . 'media.public_id AS media_id, thumb.public_id AS thumbnail_id, creator.public_id AS creator_id, creator.display_name AS creator_name, '
             . 'g.tool, g.description, g.published_at '
             . 'FROM gallery_items g LEFT JOIN collections c ON c.id = g.collection_id '
             . 'LEFT JOIN media_assets media ON media.id = g.media_id '
@@ -70,14 +148,18 @@ final class Gallery
             'title' => (string) $row['title'],
             'type' => (string) $row['media_type'],
             'category' => (string) $row['category'],
-            'collection' => (string) ($row['collection_title'] ?? ''),
-            'image' => is_string($row['thumbnail_id'])
+            'collection' => (string) ($row['collection_slug'] ?? ''),
+            'collectionTitle' => (string) ($row['collection_title'] ?? ''),
+            'image' => is_string($row['thumbnail_id']) && str_starts_with((string) $row['thumbnail_mime'], 'image/')
                 ? '/api/v1/media/' . $row['thumbnail_id']
-                : (is_string($row['media_id']) ? '/api/v1/media/' . $row['media_id'] : '/demo/art-anubis.jpg'),
+                : (is_string($row['media_id']) && $row['media_type'] === 'image' ? '/api/v1/media/' . $row['media_id'] : '/demo/art-anubis.jpg'),
+            'mediaUrl' => is_string($row['media_id']) ? '/api/v1/media/' . $row['media_id'] : null,
             'creatorId' => $row['creator_id'] === null ? null : (string) $row['creator_id'],
+            'creatorName' => $row['creator_name'] === null ? null : (string) $row['creator_name'],
             'tool' => (string) $row['tool'],
             'description' => (string) $row['description'],
             'createdAt' => (string) ($row['published_at'] ?? ''),
+            'section' => (string) $row['section'],
         ], $statement->fetchAll());
 
         return ['items' => $items, 'total' => (int) $count->fetchColumn()];
@@ -86,24 +168,31 @@ final class Gallery
     /** @param array<string, mixed> $data */
     public static function create(array $data, int $memberId): array
     {
-        if (!in_array($data['category'], self::CATEGORIES, true)) {
-            throw new \InvalidArgumentException('The gallery category is invalid.');
-        }
         $pdo = Connection::pdo();
+        $categoryQuery = $pdo->prepare('SELECT 1 FROM content_categories WHERE section = :section AND slug = :slug LIMIT 1');
+        $categoryQuery->execute(['section' => $data['section'], 'slug' => $data['category']]);
+        if ($categoryQuery->fetchColumn() === false) throw new \InvalidArgumentException('The gallery category is invalid.');
         $media = $pdo->prepare(
-            'SELECT id FROM media_assets WHERE public_id = :public_id AND owner_id = :owner_id LIMIT 1',
+            'SELECT id, mime_type FROM media_assets WHERE public_id = :public_id AND owner_id = :owner_id LIMIT 1',
         );
         $media->execute(['public_id' => $data['mediaId'], 'owner_id' => $memberId]);
-        $mediaId = $media->fetchColumn();
-        if ($mediaId === false) {
-            throw new \InvalidArgumentException('The image must be uploaded by the current member.');
+        $mediaRow = $media->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($mediaRow)) {
+            throw new \InvalidArgumentException('The file must be uploaded by the current member.');
         }
+        $allowedMimeTypes = $data['type'] === 'video'
+            ? ['video/mp4', 'video/webm']
+            : ['image/jpeg', 'image/webp'];
+        if (!in_array($mediaRow['mime_type'], $allowedMimeTypes, true)) {
+            throw new \InvalidArgumentException('The uploaded file type does not match the selected creation type.');
+        }
+        $mediaId = (int) $mediaRow['id'];
 
         $collectionId = null;
         $collectionTitle = '';
         if ($data['collection'] !== null) {
-            $collection = $pdo->prepare('SELECT id, title FROM collections WHERE slug = :slug LIMIT 1');
-            $collection->execute(['slug' => $data['collection']]);
+            $collection = $pdo->prepare('SELECT id, title FROM collections WHERE section = :section AND slug = :slug LIMIT 1');
+            $collection->execute(['section' => $data['section'], 'slug' => $data['collection']]);
             $value = $collection->fetch();
             if (!is_array($value)) {
                 throw new \InvalidArgumentException('The gallery collection was not found.');
@@ -114,8 +203,8 @@ final class Gallery
 
         $insert = $pdo->prepare(
             'INSERT INTO gallery_items '
-            . '(public_id, title, media_type, category, collection_id, media_id, thumbnail_media_id, creator_id, tool, description, status, published_at) '
-            . "VALUES (:public_id, :title, :media_type, :category, :collection_id, :media_id, :thumbnail_id, :creator_id, :tool, :description, 'published', UTC_DATE())",
+            . '(public_id, title, media_type, category, section, collection_id, media_id, thumbnail_media_id, creator_id, tool, description, status, published_at) '
+            . "VALUES (:public_id, :title, :media_type, :category, :section, :collection_id, :media_id, :thumbnail_id, :creator_id, :tool, :description, 'pending', NULL)",
         );
         $publicId = Ulid::generate();
         $insert->execute([
@@ -123,6 +212,7 @@ final class Gallery
             'title' => $data['title'],
             'media_type' => $data['type'],
             'category' => $data['category'],
+            'section' => $data['section'],
             'collection_id' => $collectionId,
             'media_id' => (int) $mediaId,
             'thumbnail_id' => (int) $mediaId,
@@ -132,9 +222,75 @@ final class Gallery
         ]);
 
         return ['id' => $publicId, 'title' => $data['title'], 'type' => $data['type'],
-            'category' => $data['category'], 'collection' => $collectionTitle,
-            'image' => '/api/v1/media/' . $data['mediaId'], 'creatorId' => (string) $data['creatorPublicId'],
-            'tool' => $data['tool'], 'description' => $data['description'], 'createdAt' => gmdate('Y-m-d')];
+            'category' => $data['category'], 'collection' => $data['collection'] ?? '', 'collectionTitle' => $collectionTitle,
+            'image' => $data['type'] === 'image' ? '/api/v1/media/' . $data['mediaId'] : '/demo/art-anubis.jpg',
+            'mediaUrl' => '/api/v1/media/' . $data['mediaId'], 'creatorId' => (string) $data['creatorPublicId'],
+            'tool' => $data['tool'], 'description' => $data['description'], 'createdAt' => gmdate('Y-m-d'),
+            'section' => $data['section'], 'status' => 'pending'];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function pending(string $section): array
+    {
+        $query = Connection::pdo()->prepare(
+            "SELECT g.public_id, g.title, g.media_type, g.category, g.tool, g.description, g.created_at, "
+            . "g.section, media.public_id AS media_id, creator.public_id AS creator_id, creator.display_name AS creator_name "
+            . "FROM gallery_items g LEFT JOIN media_assets media ON media.id = g.media_id "
+            . "LEFT JOIN members creator ON creator.id = g.creator_id "
+            . "WHERE g.status = 'pending' AND g.section = :section ORDER BY g.created_at ASC, g.id ASC",
+        );
+        $query->execute(['section' => $section]);
+        return array_map(static fn (array $row): array => [
+            'id' => (string) $row['public_id'],
+            'title' => (string) $row['title'],
+            'type' => (string) $row['media_type'],
+            'category' => (string) $row['category'],
+            'collection' => '',
+            'image' => $row['media_type'] === 'image' && is_string($row['media_id']) ? '/api/v1/media/' . $row['media_id'] : '/demo/art-anubis.jpg',
+            'mediaUrl' => is_string($row['media_id']) ? '/api/v1/media/' . $row['media_id'] : null,
+            'creatorId' => is_string($row['creator_id']) ? (string) $row['creator_id'] : '',
+            'creatorName' => is_string($row['creator_name']) ? (string) $row['creator_name'] : '',
+            'tool' => (string) $row['tool'],
+            'description' => (string) $row['description'],
+            'createdAt' => (string) $row['created_at'],
+            'section' => (string) $row['section'],
+            'status' => 'pending',
+        ], $query->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public static function moderate(string $publicId, int $actorId, string $action): string
+    {
+        $pdo = Connection::pdo();
+        $pdo->beginTransaction();
+        try {
+            $query = $pdo->prepare("SELECT id, status FROM gallery_items WHERE public_id = :id FOR UPDATE");
+            $query->execute(['id' => $publicId]);
+            $row = $query->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($row)) {
+                $pdo->rollBack();
+                return 'not_found';
+            }
+            if ($row['status'] !== 'pending') {
+                $pdo->rollBack();
+                return 'not_pending';
+            }
+            $status = $action === 'approve' ? 'published' : 'removed';
+            $update = $pdo->prepare('UPDATE gallery_items SET status = :status, published_at = :published_at WHERE id = :id');
+            $update->execute([
+                'status' => $status,
+                'published_at' => $action === 'approve' ? gmdate('Y-m-d') : null,
+                'id' => (int) $row['id'],
+            ]);
+            $audit = $pdo->prepare(
+                'INSERT INTO audit_log (actor_id, action, target_type, target_id) VALUES (:actor, :action, \'gallery_item\', :target)',
+            );
+            $audit->execute(['actor' => $actorId, 'action' => 'gallery.' . $action, 'target' => (int) $row['id']]);
+            $pdo->commit();
+            return $status;
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $exception;
+        }
     }
 
     /** @return 'not_found'|'forbidden'|'deleted' */

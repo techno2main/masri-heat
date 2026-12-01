@@ -35,7 +35,11 @@ final class WallDto
             'image' => is_string($row['media_public_id'] ?? null)
                 ? '/api/v1/media/' . $row['media_public_id']
                 : null,
+            'mediaUrl' => is_string($row['media_public_id'] ?? null) ? '/api/v1/media/' . $row['media_public_id'] : null,
+            'mediaType' => is_string($row['media_mime'] ?? null) && str_starts_with((string) $row['media_mime'], 'video/') ? 'video' : 'image',
             'category' => (string) $row['category'],
+            'categoryTitle' => is_string($row['category_title'] ?? null) ? $row['category_title'] : null,
+            'categoryTitleFr' => is_string($row['category_title_fr'] ?? null) ? $row['category_title_fr'] : null,
             'createdAt' => self::dateTime((string) $row['created_at']),
             'reactions' => (int) $row['reactions_count'],
             'reacted' => $reacted,

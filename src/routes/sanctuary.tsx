@@ -5,8 +5,14 @@ import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
 import type { PremiumItem } from "@/data/types";
-import { PageHeader } from "@/components/mh/ui";
+import type { GalleryItem } from "@/data/types";
+import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
+import { CreationForm, CreationModeration } from "@/components/mh/creation-studio";
+import { GalleryTaxonomyManager } from "@/components/mh/gallery-taxonomy-manager";
+import { useGalleryTaxonomy } from "@/lib/use-gallery-taxonomy";
+import { api } from "@/lib/api/client";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -16,8 +22,11 @@ import {
 } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/sanctuary")({
-  validateSearch: (search: Record<string, unknown>) =>
-    typeof search["unavailable"] === "string" ? { unavailable: search["unavailable"] } : {},
+  validateSearch: (search: Record<string, unknown>) => ({
+    ...(typeof search["unavailable"] === "string" ? { unavailable: search["unavailable"] } : {}),
+    ...(typeof search["cat"] === "string" ? { cat: search["cat"] } : {}),
+    ...(typeof search["collection"] === "string" ? { collection: search["collection"] } : {}),
+  }),
   head: () =>
     pageHead(
       "The Sanctuary",
@@ -27,10 +36,29 @@ export const Route = createFileRoute("/sanctuary")({
 });
 
 function Sanctuary() {
-  const { t, isPremium, state } = useStore();
+  const { t, isPremium, state, role, getMember, refresh } = useStore();
+  const taxonomy = useGalleryTaxonomy("sanctuary");
   const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { hash } = useLocation();
   const [item, setItem] = useState<PremiumItem | null>(null);
+  const canModerate = role === "admin" || role === "ellene";
+  const creations = state.sanctuaryCreations.filter(
+    (creation) =>
+      (!search.cat || search.cat === "all" || creation.category === search.cat) &&
+      (!search.collection ||
+        search.collection === "all" ||
+        creation.collection === search.collection),
+  );
+  const updateCategory = async (creation: GalleryItem, category: string) => {
+    try {
+      await api.patch(`/gallery/${encodeURIComponent(creation.id)}/category`, { category });
+      await refresh();
+      toast.success(t("gallery.categoryUpdated"));
+    } catch {
+      toast.error(t("error.server"));
+    }
+  };
   useEffect(() => {
     if (!hash || state.premium.length === 0) return undefined;
     const target = document.getElementById(hash);
@@ -85,6 +113,23 @@ function Sanctuary() {
           </Button>
         </section>
       )}
+      {canModerate && (
+        <GalleryTaxonomyManager
+          section="sanctuary"
+          categories={taxonomy.categories}
+          collections={taxonomy.collections}
+          onChanged={() => void taxonomy.reload()}
+        />
+      )}
+      {isPremium && (
+        <CreationForm
+          section="sanctuary"
+          categories={taxonomy.categories}
+          collections={taxonomy.collections}
+          onSubmitted={() => void refresh()}
+        />
+      )}
+      {canModerate && <CreationModeration section="sanctuary" onChanged={() => void refresh()} />}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {state.premium.map((p) => (
           <button
@@ -122,6 +167,127 @@ function Sanctuary() {
           </button>
         ))}
       </div>
+      {isPremium && state.sanctuaryCreations.length > 0 && (
+        <section className="mt-10">
+          <SectionTitle>{t("creation.sanctuaryCreations")}</SectionTitle>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={!search.cat || search.cat === "all" ? "default" : "outline"}
+              onClick={() =>
+                navigate({ to: ".", search: (previous) => ({ ...previous, cat: "all" }) })
+              }
+            >
+              {t("common.all")}
+            </Button>
+            {taxonomy.categories.map((category) => (
+              <Button
+                key={category.slug}
+                size="sm"
+                variant={search.cat === category.slug ? "default" : "outline"}
+                onClick={() =>
+                  navigate({ to: ".", search: (previous) => ({ ...previous, cat: category.slug }) })
+                }
+              >
+                {state.lang === "fr" ? category.titleFr : category.title}
+              </Button>
+            ))}
+          </div>
+          <div className="mb-5 flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={!search.collection || search.collection === "all" ? "default" : "outline"}
+              onClick={() =>
+                navigate({ to: ".", search: (previous) => ({ ...previous, collection: "all" }) })
+              }
+            >
+              {t("common.all")}
+            </Button>
+            {taxonomy.collections.map((collection) => (
+              <Button
+                key={collection.slug}
+                size="sm"
+                variant={search.collection === collection.slug ? "default" : "outline"}
+                onClick={() =>
+                  navigate({
+                    to: ".",
+                    search: (previous) => ({ ...previous, collection: collection.slug }),
+                  })
+                }
+              >
+                {state.lang === "fr" ? collection.titleFr : collection.title}
+              </Button>
+            ))}
+          </div>
+          {creations.length === 0 && (
+            <p className="py-8 text-center text-muted-foreground">{t("common.empty")}</p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {creations.map((creation) => {
+              const creator = getMember(creation.creatorId);
+              return (
+                <article
+                  key={creation.id}
+                  className="overflow-hidden rounded-xl border border-border bg-card"
+                >
+                  {creation.type === "video" && creation.mediaUrl ? (
+                    <video
+                      src={creation.mediaUrl}
+                      poster={creation.image}
+                      controls
+                      controlsList="nodownload"
+                      playsInline
+                      preload="metadata"
+                      className="aspect-square w-full object-cover"
+                    />
+                  ) : (
+                    <img
+                      src={creation.image}
+                      alt={creation.title}
+                      draggable={false}
+                      loading="lazy"
+                      className="aspect-square w-full object-cover"
+                    />
+                  )}
+                  <div className="p-4">
+                    <h3 className="font-display text-lg font-semibold">{creation.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t("creation.postedBy", {
+                        name: creator?.displayName ?? creation.creatorName ?? "—",
+                      })}
+                    </p>
+                    <p className="mt-3 text-sm">{creation.description}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {t("gallery.category")}:{" "}
+                      {taxonomy.categories.find(
+                        (category) => category.slug === creation.category,
+                      )?.[state.lang === "fr" ? "titleFr" : "title"] ?? creation.category}
+                      {creation.collection &&
+                        ` · ${taxonomy.collections.find((collection) => collection.slug === creation.collection)?.[state.lang === "fr" ? "titleFr" : "title"] ?? creation.collection}`}
+                    </p>
+                    {canModerate && (
+                      <label className="mt-3 block text-xs text-muted-foreground">
+                        {t("gallery.changeCategory")}
+                        <select
+                          className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
+                          value={creation.category}
+                          onChange={(event) => void updateCategory(creation, event.target.value)}
+                        >
+                          {taxonomy.categories.map((category) => (
+                            <option key={category.slug} value={category.slug}>
+                              {state.lang === "fr" ? category.titleFr : category.title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <Dialog open={!!item} onOpenChange={(o) => !o && setItem(null)}>
         <DialogContent className="max-w-2xl">
           {item && (

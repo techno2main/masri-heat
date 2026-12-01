@@ -36,13 +36,17 @@ export type Member = {
 };
 
 export type Comment = { id: string; authorId: string; text: string; createdAt: string };
-export type PostCategory = "discussion" | "fanart" | "live" | "ai";
+export type PostCategory = string;
 export type Post = {
   id: string;
   authorId: string;
   text: string;
   image?: string;
+  mediaUrl?: string | null;
+  mediaType?: "image" | "video";
   category: PostCategory;
+  categoryTitle?: string;
+  categoryTitleFr?: string;
   createdAt: string;
   reactions: number;
   comments: Comment[];
@@ -118,13 +122,28 @@ export type GalleryItem = {
   id: string;
   title: string;
   type: "image" | "video";
-  category: "deities" | "architecture" | "artifacts" | "portraits";
+  category: string;
   collection: string;
+  collectionTitle?: string;
   image: string;
+  mediaUrl?: string | null;
   creatorId: string;
+  creatorName?: string | null;
   tool: string;
   description: string;
   createdAt: string;
+  section?: "gallery" | "sanctuary";
+  status?: "pending" | "published" | "removed";
+};
+
+export type GalleryCategory = { slug: string; title: string; titleFr: string; sortOrder: number };
+export type GalleryCollection = {
+  slug: string;
+  title: string;
+  titleFr: string;
+  description: string;
+  descriptionFr: string;
+  sortOrder: number;
 };
 
 export type PremiumItem = {
