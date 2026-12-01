@@ -184,6 +184,28 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (hydrated && !me && !isPublic) navigate({ to: "/login", replace: true });
   }, [hydrated, me, isPublic, navigate]);
 
+  useEffect(() => {
+    const isMediaTarget = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest("img, video"));
+    const blockImageContextMenu = (event: MouseEvent) => {
+      if (isMediaTarget(event.target)) event.preventDefault();
+    };
+    const blockImageDrag = (event: DragEvent) => {
+      if (isMediaTarget(event.target)) event.preventDefault();
+    };
+    const blockImageAuxClick = (event: MouseEvent) => {
+      if (event.button === 1 && isMediaTarget(event.target)) event.preventDefault();
+    };
+    document.addEventListener("contextmenu", blockImageContextMenu, true);
+    document.addEventListener("dragstart", blockImageDrag, true);
+    document.addEventListener("auxclick", blockImageAuxClick, true);
+    return () => {
+      document.removeEventListener("contextmenu", blockImageContextMenu, true);
+      document.removeEventListener("dragstart", blockImageDrag, true);
+      document.removeEventListener("auxclick", blockImageAuxClick, true);
+    };
+  }, []);
+
   if (isPublic) return <div className="min-h-screen">{children}</div>;
   if (!hydrated || !me) {
     return (

@@ -144,6 +144,13 @@
     font-family: var(--font-display);
     letter-spacing: 0.02em;
   }
+
+  img,
+  video {
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
 }
 
 @utility text-gold {
