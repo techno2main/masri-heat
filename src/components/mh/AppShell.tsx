@@ -22,6 +22,7 @@ import {
 import { useStore } from "@/lib/store-context";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName } from "./ui";
+import { PendingBadge } from "./pending-badge";
 import { LangToggle } from "./LangToggle";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -116,8 +117,14 @@ function AccountMenu() {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const { t, isAdmin, unread } = { ...useStore(), unread: useUnread() };
+function NavLinks({
+  counts,
+  onNavigate,
+}: {
+  counts: Record<string, number>;
+  onNavigate?: () => void;
+}) {
+  const { t, isAdmin } = useStore();
   const items: NavItem[] = isAdmin
     ? [...NAV, { to: "/admin", key: "nav.admin", icon: Shield }]
     : NAV;
@@ -133,28 +140,28 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
         >
           <Icon className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t(key)}</span>
-          {to === "/notifications" && unread > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
-              {unread}
-            </span>
-          )}
+          <PendingBadge count={counts[to]} />
         </Link>
       ))}
     </nav>
   );
 }
 
-function useUnread() {
-  const { state } = useStore();
-  return state.unreadNotifications;
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
-  const { hydrated, me, t } = useStore();
+  const { hydrated, me, t, state } = useStore();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const unread = useUnread();
+  const unread = state.unreadNotifications;
+  const counts: Record<string, number> = {
+    ...state.sectionCounts,
+    "/notifications": unread,
+    "/shop": (state.sectionCounts["/shop"] ?? 0) + state.cart.length,
+    "/oracle":
+      (state.sectionCounts["/oracle"] ?? 0) +
+      state.polls.filter((p) => !p.closed && !p.myVote && Date.parse(p.closesAt) > Date.now())
+        .length,
+  };
   const isPublic = PUBLIC.includes(pathname);
 
   useEffect(() => {
@@ -179,7 +186,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="px-2 pt-2">
           <Logo />
         </div>
-        <NavLinks />
+        <NavLinks counts={counts} />
       </aside>
       <div className="min-w-0 pb-20 lg:pb-0">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/85 px-4 py-3 backdrop-blur-md sm:px-6">
@@ -210,7 +217,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             activeOptions={{ exact: to === "/" }}
             className="flex flex-col items-center gap-1 py-2 text-[10px] text-muted-foreground data-[status=active]:text-primary"
           >
-            <Icon className="size-5" />
+            <span className="relative">
+              <Icon className="size-5" />
+              <span className="absolute -right-3 -top-1">
+                <PendingBadge count={counts[to]} />
+              </span>
+            </span>
             <span className="max-w-full truncate px-1">{t(key)}</span>
           </Link>
         ))}
@@ -224,7 +236,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SheetTitle className="text-gold">{t("nav.menu")}</SheetTitle>
             </SheetHeader>
             <div className="px-2">
-              <NavLinks onNavigate={() => setOpen(false)} />
+              <NavLinks counts={counts} onNavigate={() => setOpen(false)} />
             </div>
           </SheetContent>
         </Sheet>

@@ -44,6 +44,7 @@ final class NotificationController
                 'total' => $result['total'],
                 'totalPages' => (int) ceil($result['total'] / $perPage),
                 'unread' => $result['unread'],
+                'sections' => Notifications::sectionCounts((int) $context['member']['id'], (string) $context['member']['role']),
             ],
         ], 200, $request->requestId);
     }

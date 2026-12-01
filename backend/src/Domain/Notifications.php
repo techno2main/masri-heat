@@ -205,6 +205,37 @@ final class Notifications
         );
     }
 
+    /** Counts are independent of inbox pagination. Staff queues are visible only to staff. */
+    public static function sectionCounts(int $memberId, string $role): array
+    {
+        $pdo = Connection::pdo();
+        $q = $pdo->prepare("SELECT SUBSTRING_INDEX(SUBSTRING_INDEX(link, '?', 1), '#', 1) AS path, COUNT(*) AS n
+            FROM notifications WHERE member_id = ? AND read_at IS NULL GROUP BY path");
+        $q->execute([$memberId]);
+        $counts = [];
+        foreach ($q as $row) {
+            $section = '/' . explode('/', ltrim($row['path'], '/'))[0];
+            $counts[$section] = ($counts[$section] ?? 0) + (int) $row['n'];
+        }
+        $events = $pdo->prepare("SELECT COUNT(*) FROM events e WHERE e.status='scheduled' AND e.starts_at > UTC_TIMESTAMP()
+            AND (e.premium_only=0 OR ? <> 'member')
+            AND NOT EXISTS (SELECT 1 FROM event_rsvps r WHERE r.member_id=? AND r.event_id=e.id)
+            AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.member_id=? AND n.read_at IS NULL
+                AND n.subject_type='event' AND n.subject_id=e.id AND n.link='/events')");
+        $events->execute([$role, $memberId, $memberId]);
+        $counts['/events'] = ($counts['/events'] ?? 0) + (int) $events->fetchColumn();
+        $billing = $pdo->prepare("SELECT COUNT(*) FROM subscriptions WHERE member_id=? AND status='past_due' AND current_period_end > UTC_TIMESTAMP()");
+        $billing->execute([$memberId]);
+        $counts['/membership'] = ($counts['/membership'] ?? 0) + (int) $billing->fetchColumn();
+        if (in_array($role, ['admin', 'ellene'], true)) {
+            $counts['adminModeration'] = (int) $pdo->query("SELECT (SELECT COUNT(*) FROM posts WHERE status='pending')
+                + (SELECT COUNT(*) FROM comments WHERE status='pending')")->fetchColumn();
+            $counts['adminOrders'] = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status='paid' AND fulfillment_status <> 'completed'")->fetchColumn();
+            $counts['/admin'] = ($counts['/admin'] ?? 0) + $counts['adminModeration'] + $counts['adminOrders'];
+        }
+        return $counts;
+    }
+
     /** @return array{notifications: list<array<string, mixed>>, total: int, unread: int} */
     public static function inbox(int $memberId, bool $unreadOnly, int $page, int $perPage): array
     {

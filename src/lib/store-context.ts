@@ -37,6 +37,7 @@ export type State = {
   newsletters: Newsletter[];
   notifications: NotificationItem[];
   communityStats: { members: number; postsThisWeek: number; countries: number };
+  sectionCounts: Record<string, number>;
   unreadNotifications: number;
   newsletterSubscribers: number;
   premiumPlans: { monthly: number; annual: number; monthlyActive: boolean; annualActive: boolean };
