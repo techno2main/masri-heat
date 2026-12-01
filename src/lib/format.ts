@@ -1,6 +1,7 @@
+import { languages } from "@/i18n/languages";
 import type { Language } from "@/config/app";
 import type { Gender } from "@/data/types";
-const loc = (l: Language) => (l === "fr" ? "fr-FR" : "en-US");
+const loc = (l: Language) => languages[l].locale;
 export const fmtDate = (iso: string, l: Language) =>
   new Intl.DateTimeFormat(loc(l), {
     day: "numeric",

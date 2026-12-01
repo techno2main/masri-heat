@@ -1,6 +1,46 @@
 import type { TranslationKey } from "./en";
 
 export const fr: Record<TranslationKey, string> = {
+  "errorPage.home": "Accueil",
+  "errorPage.retry": "Recharger la page",
+  "errorPage.login": "Se connecter",
+  "errorPage.400.title": "Demande invalide",
+  "errorPage.400.text": "Vérifiez l’adresse ou revenez à l’accueil.",
+  "errorPage.401.title": "Connexion requise",
+  "errorPage.401.text": "Connectez-vous pour entrer dans le temple.",
+  "errorPage.403.title": "Accès réservé",
+  "errorPage.403.text":
+    "Votre compte ne dispose pas des droits nécessaires pour ouvrir cette page.",
+  "errorPage.404.title": "Page introuvable",
+  "errorPage.404.text": "Cette page a été déplacée ou son adresse est incorrecte.",
+  "errorPage.405.title": "Action indisponible",
+  "errorPage.405.text": "Cette page ne prend pas en charge cette action.",
+  "errorPage.408.title": "Demande expirée",
+  "errorPage.408.text":
+    "La connexion a pris trop de temps. Vérifiez votre réseau avant de réessayer.",
+  "errorPage.410.title": "Page retirée",
+  "errorPage.410.text": "Ce contenu a été retiré du temple.",
+  "errorPage.413.title": "Fichier trop volumineux",
+  "errorPage.413.text": "Choisissez un fichier plus petit puis recommencez.",
+  "errorPage.429.title": "Un peu de patience",
+  "errorPage.429.text": "Trop de demandes ont été reçues. Patientez avant de réessayer.",
+  "errorPage.500.title": "Le temple rencontre un problème",
+  "errorPage.500.text":
+    "Une erreur empêche l’affichage de la page. Réessayez dans quelques instants.",
+  "errorPage.502.title": "Le service ne répond pas",
+  "errorPage.502.text":
+    "Le site ne parvient pas à joindre son service. Réessayez dans quelques instants.",
+  "errorPage.503.title": "Le temple est momentanément fermé",
+  "errorPage.503.text":
+    "Le service est temporairement indisponible. Revenez dans quelques instants.",
+  "errorPage.504.title": "Le service tarde à répondre",
+  "errorPage.504.text":
+    "Le délai de réponse est dépassé. Si vous venez de valider une action, vérifiez son résultat avant de la répéter.",
+  "errorPage.offline.title": "Connexion interrompue",
+  "errorPage.offline.text": "Vérifiez votre connexion Internet puis rechargez la page.",
+  "errorPage.startup.title": "Impossible d’ouvrir le temple",
+  "errorPage.startup.text":
+    "Les fichiers du site n’ont pas pu être chargés. Revenez à l’accueil pour réessayer.",
   "nav.home": "Le Temple",
   "nav.wall": "Mur communautaire",
   "nav.members": "Membres",
@@ -73,6 +113,8 @@ export const fr: Record<TranslationKey, string> = {
   "wall.filter.ai": "Créations IA",
   "wall.react": "Réagir",
   "wall.comments": "{n} commentaires",
+  "wall.chooseEmoji": "Choisir un emoji",
+  "wall.imageTooLarge": "Image trop lourde (1,5 Mo maximum).",
   "wall.commentPlaceholder": "Écrire un commentaire…",
   "wall.send": "Envoyer",
   "wall.posted": "Votre post est en ligne.",
@@ -151,8 +193,19 @@ export const fr: Record<TranslationKey, string> = {
   "badge.translator": "Traducteur",
   "events.title": "Événements & calendrier",
   "events.subtitle": "LIVE TikTok, avant-premières et rencontres.",
+  "events.awaitingResponse": "En attente de votre réponse",
   "events.upcoming": "À venir",
+  "events.history": "Historique des événements",
+  "events.noHistory": "Aucun événement passé pour le moment.",
+  "events.goingCount": "{n} participants",
+  "events.interestedCount": "{n} intéressés",
+  "events.yourResponse": "Votre réponse : {response}",
+  "events.noResponse": "Aucune réponse",
   "events.calendar": "Calendrier",
+  "events.chooseDate": "Choisir une date",
+  "events.time": "Heure",
+  "events.eventDetails": "Voir l’événement",
+  "events.eventReadOnly": "Les événements passés ou clos sont en lecture seule.",
   "events.going": "J'y vais",
   "events.interested": "Intéressé",
   "events.join": "J'y vais",
@@ -268,6 +321,20 @@ export const fr: Record<TranslationKey, string> = {
   "notif.kind.event": "Événements",
   "notif.kind.announcement": "Ellene",
   "notif.kind.premium": "Premium",
+  "notif.kind.member_joined": "Nouveau membre",
+  "notif.pendingSummary": "{unread} notification(s) non lue(s) · {pending} action(s) en attente",
+  "notif.pendingModeration": "{n} contenu(s) à modérer",
+  "notif.pendingOrders": "{n} commande(s) à traiter",
+  "notif.pendingOrderItem": "Commande de {name} à traiter",
+  "notif.pendingModerationItem": "{name} : {content}",
+  "notif.read": "LU",
+  "notif.unreadCount": "{n} non lue(s)",
+  "notifications.itemUnavailable":
+    "Cet élément n’est plus disponible. Vous pouvez consulter les autres contenus de cette rubrique.",
+  "events.eventUnavailable":
+    "Cet événement n’est plus disponible. Consultez l’historique des événements passés.",
+  "wall.unavailable":
+    "Ce post ou ce commentaire n’est plus disponible. Vous pouvez consulter le mur de la communauté.",
   "membership.title": "Abonnement",
   "membership.subtitle": "Gratuit sur invitation. Premium pour le cercle intime.",
   "membership.pricePolicy":
@@ -427,6 +494,29 @@ export const fr: Record<TranslationKey, string> = {
   "admin.invitationStatus.revoked": "Révoquée",
   "admin.invitationStatus.expired": "Expirée",
   "admin.invitationStatus.exhausted": "Utilisations épuisées",
+  "admin.invitationStatus.pending": "Pas encore envoyée",
+  "admin.invitationStatus.sent": "Envoyée · activation en attente",
+  "admin.invitationStatus.activated": "Activée",
+  "admin.invitationRecipient": "E-mail du destinataire",
+  "admin.invitationRecipientPlaceholder": "membre@exemple.fr",
+  "admin.invitationManualEmail":
+    "L’envoi d’e-mails n’est pas configuré. Copiez le lien, envoyez-le par votre messagerie, puis marquez-le comme envoyé ici.",
+  "admin.invitationCopyLink": "Copier le lien",
+  "admin.invitationLinkCopied": "Lien d’invitation copié.",
+  "admin.invitationMarkSent": "Marquer comme envoyée",
+  "admin.invitationConfirmSent": "Confirmez avoir envoyé cette invitation à son destinataire.",
+  "admin.invitationSentAt": "Envoyée le",
+  "admin.invitationActivated": "Activée par",
+  "admin.invitationReminders": "Relances envoyées : {n}",
+  "admin.invitationRemind": "Préparer une relance",
+  "admin.invitationReminderText":
+    "Petit rappel : votre invitation MASRI HEAT vous attend. Rejoignez-nous ici : {link}",
+  "admin.invitationConfirmReminded":
+    "Après avoir envoyé l’e-mail de relance copié, confirmez ici pour enregistrer le suivi.",
+  "admin.invitationReminderCopied": "Relance copiée et suivi enregistré.",
+  "admin.inviteMember": "Inviter un membre",
+  "admin.inviteMemberHelp":
+    "Créez une invitation à usage unique liée à une adresse e-mail. Le compte apparaîtra ici après son activation.",
   "admin.never": "Jamais",
   "admin.role": "Rôle",
   "admin.actions": "Actions",
@@ -510,6 +600,7 @@ export const fr: Record<TranslationKey, string> = {
   "admin.newEvent": "Nouvel événement",
   "admin.newPoll": "Nouveau sondage",
   "admin.eventTitle": "Titre",
+  "admin.editEvent": "Modifier l’événement",
   "admin.eventDate": "Date et heure",
   "admin.eventDescription": "Description",
   "admin.eventRsvpCount": "{count} participant(s)",
@@ -549,4 +640,8 @@ export const fr: Record<TranslationKey, string> = {
   "error.passwordWeak": "Choisissez un mot de passe plus robuste.",
   "error.invitationInvalid": "Ce code d'invitation est invalide ou expiré.",
   "error.invitationCodeTaken": "Ce code d'invitation existe déjà.",
+  "error.invitationNotActionable":
+    "Cette invitation est expirée, déjà utilisée, révoquée ou pas encore envoyée.",
+  "error.invitationRecipientMismatch":
+    "Cette invitation a été émise pour une autre adresse e-mail.",
 };

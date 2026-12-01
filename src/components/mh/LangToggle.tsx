@@ -1,3 +1,4 @@
+import { languages, languageCodes } from "@/i18n/languages";
 import { useStore } from "@/lib/store-context";
 import { cn } from "@/lib/utils";
 
@@ -5,9 +6,11 @@ export function LangToggle() {
   const { state, update } = useStore();
   return (
     <div className="flex rounded-full border border-border p-0.5 text-xs font-semibold">
-      {(["en", "fr"] as const).map((l) => (
+      {languageCodes.map((l) => (
         <button
           key={l}
+          lang={l}
+          aria-label={languages[l].name}
           onClick={() => update((s) => ({ ...s, lang: l }))}
           aria-pressed={state.lang === l}
           className={cn(
