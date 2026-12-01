@@ -16,12 +16,12 @@ final class MemberController
     /** @param array<string, string> $parameters */
     public static function index(Request $request, array $parameters = []): never
     {
-        Guard::requireActiveMember($request);
+        $context = Guard::requireActiveMember($request);
         $query = self::queryText($request->query['q'] ?? '', 'q', 100, $request);
         $perPage = self::queryInteger($request->query['per_page'] ?? null, 'per_page', 20, 1, 50, $request);
         $maxPage = intdiv(PHP_INT_MAX - 1, $perPage) + 1;
         $page = self::queryInteger($request->query['page'] ?? null, 'page', 1, 1, $maxPage, $request);
-        $result = Members::search($query, $page, $perPage);
+        $result = Members::search($query, $page, $perPage, (int) $context['member']['id']);
 
         Response::json([
             'data' => $result['members'],
@@ -32,6 +32,31 @@ final class MemberController
                 'totalPages' => (int) ceil($result['total'] / $perPage),
             ],
         ], 200, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
+    public static function favorite(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireActiveMember($request);
+        Csrf::assertValid($request, $context['session']);
+        $publicId = trim($parameters['id'] ?? '');
+        if ($publicId === '' || preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]{0,31}\z/D', $publicId) !== 1) {
+            Response::error('validation_failed', 'A valid member id is required.', 422, [], $request->requestId);
+        }
+
+        $favorite = $request->method === 'PUT';
+        $result = Members::setFavorite((int) $context['member']['id'], $publicId, $favorite);
+        if ($result === null) {
+            Response::error('member_not_found', 'The requested member was not found.', 404, [], $request->requestId);
+        }
+        if ($result === -1) {
+            Response::error('validation_failed', 'A member cannot favorite their own profile.', 422, [], $request->requestId);
+        }
+
+        if (!$favorite) {
+            Response::noContent($request->requestId);
+        }
+        Response::json(['data' => ['id' => $publicId, 'isFavorite' => true]], 200, $request->requestId);
     }
 
     /** @param array<string, string> $parameters */
@@ -53,7 +78,7 @@ final class MemberController
         $context = Guard::requireActiveMember($request);
         Csrf::assertValid($request, $context['session']);
         $body = self::jsonBody($request);
-        $allowedFields = ['displayName', 'username', 'bio', 'coverMediaId', 'locale'];
+        $allowedFields = ['displayName', 'username', 'bio', 'coverMediaId', 'avatarMediaId', 'country', 'locale'];
         $unknownFields = array_values(array_diff(array_map('strval', array_keys($body)), $allowedFields));
         if ($unknownFields !== []) {
             Response::error(
@@ -87,21 +112,20 @@ final class MemberController
         if (array_key_exists('bio', $body)) {
             $changes['bio'] = self::boundedText($body['bio'], 'bio', 0, 280, true, $request);
         }
-        if (array_key_exists('coverMediaId', $body)) {
-            if ($body['coverMediaId'] === null) {
-                $changes['cover_url'] = '';
-            } elseif (
-                !is_string($body['coverMediaId'])
-                || preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]{0,31}\z/D', $body['coverMediaId']) !== 1
-            ) {
-                Response::error('validation_failed', 'A valid coverMediaId is required.', 422, [], $request->requestId);
-            } else {
-                $mediaPublicId = Members::mediaPublicId($body['coverMediaId']);
-                if ($mediaPublicId === null) {
-                    Response::error('validation_failed', 'The cover media was not found.', 422, [], $request->requestId);
-                }
-                $changes['cover_url'] = '/api/v1/media/' . $mediaPublicId;
+        if (array_key_exists('country', $body)) {
+            $changes['country'] = self::boundedText($body['country'], 'country', 1, 60, false, $request);
+        }
+        foreach (['coverMediaId' => 'cover_url', 'avatarMediaId' => 'avatar_url'] as $field => $column) {
+            if (!array_key_exists($field, $body)) continue;
+            $value = $body[$field];
+            if ($value === null) {
+                $changes[$column] = $column === 'cover_url' ? '' : null;
+                continue;
             }
+            if (!is_string($value) || strlen($value) > 32 || Members::mediaPublicId($value, $memberId) === null) {
+                Response::error('validation_failed', 'Invalid profile image.', 422, [], $request->requestId);
+            }
+            $changes[$column] = '/api/v1/media/' . $value;
         }
         if (array_key_exists('locale', $body)) {
             if (!is_string($body['locale']) || !in_array($body['locale'], ['en', 'fr'], true)) {

@@ -13,10 +13,14 @@ export type Member = {
   role: Exclude<Role, "visitor">;
   badges: string[];
   cover: string;
+  avatar?: string | null;
   hue: number; // avatar monogram tint seed
   postsCount: number;
   official?: boolean;
   status?: "active" | "suspended" | "removed";
+  isFavorite?: boolean;
+  premiumOverride?: boolean;
+  premiumSubscription?: boolean;
 };
 
 export type Comment = { id: string; authorId: string; text: string; createdAt: string };

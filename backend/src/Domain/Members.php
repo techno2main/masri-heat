@@ -14,7 +14,7 @@ final class Members
      *
      * @return array{members: list<array<string, mixed>>, total: int}
      */
-    public static function search(string $query, int $page, int $perPage): array
+    public static function search(string $query, int $page, int $perPage, int $viewerId): array
     {
         $where = "m.status = 'active'";
         $parameters = [];
@@ -32,10 +32,11 @@ final class Members
         $count->execute($parameters);
         $total = (int) $count->fetchColumn();
 
-        $sql = self::selectMemberDto() . ' WHERE ' . $where
+        $sql = self::selectMemberDto($viewerId) . ' WHERE ' . $where
             . ' ORDER BY m.is_official DESC, m.display_name ASC, m.id ASC'
             . ' LIMIT :limit OFFSET :offset';
         $statement = Connection::pdo()->prepare($sql);
+        $statement->bindValue(':viewer_id', $viewerId, PDO::PARAM_INT);
         foreach ($parameters as $name => $value) {
             $statement->bindValue(':' . $name, $value, PDO::PARAM_STR);
         }
@@ -47,6 +48,39 @@ final class Members
             'members' => array_map([self::class, 'toDto'], $statement->fetchAll()),
             'total' => $total,
         ];
+    }
+
+    public static function setFavorite(int $memberId, string $targetPublicId, bool $favorite): ?int
+    {
+        $pdo = Connection::pdo();
+        $target = $pdo->prepare(
+            "SELECT id FROM members WHERE public_id = :public_id AND status = 'active' LIMIT 1",
+        );
+        $target->execute(['public_id' => $targetPublicId]);
+        $targetId = $target->fetchColumn();
+        if ($targetId === false) {
+            return null;
+        }
+
+        $targetId = (int) $targetId;
+        if ($targetId === $memberId) {
+            return -1;
+        }
+
+        if ($favorite) {
+            $statement = $pdo->prepare(
+                'INSERT IGNORE INTO member_favorites (member_id, favorite_member_id) '
+                . 'VALUES (:member_id, :favorite_member_id)',
+            );
+            $statement->execute(['member_id' => $memberId, 'favorite_member_id' => $targetId]);
+        } else {
+            $statement = $pdo->prepare(
+                'DELETE FROM member_favorites WHERE member_id = :member_id AND favorite_member_id = :favorite_member_id',
+            );
+            $statement->execute(['member_id' => $memberId, 'favorite_member_id' => $targetId]);
+        }
+
+        return $targetId;
     }
 
     /** Finds an active member by public ID first, then by username. */
@@ -80,12 +114,12 @@ final class Members
         return $statement->fetchColumn() !== false;
     }
 
-    public static function mediaPublicId(string $publicId): ?string
+    public static function mediaPublicId(string $publicId, int $ownerId): ?string
     {
         $statement = Connection::pdo()->prepare(
-            'SELECT public_id FROM media_assets WHERE public_id = :public_id LIMIT 1',
+            'SELECT public_id FROM media_assets WHERE public_id = :public_id AND owner_id = :owner LIMIT 1',
         );
-        $statement->execute(['public_id' => $publicId]);
+        $statement->execute(['public_id' => $publicId, 'owner' => $ownerId]);
         $value = $statement->fetchColumn();
 
         return is_string($value) ? $value : null;
@@ -94,7 +128,7 @@ final class Members
     /** @param array<string, string> $changes Database columns are selected by MemberController only. */
     public static function update(int $memberId, array $changes): void
     {
-        $allowedColumns = ['display_name', 'username', 'bio', 'cover_url', 'locale'];
+        $allowedColumns = ['display_name', 'username', 'bio', 'cover_url', 'avatar_url', 'country', 'locale'];
         $assignments = [];
         foreach ($changes as $column => $_value) {
             if (!in_array($column, $allowedColumns, true)) {
@@ -113,10 +147,13 @@ final class Members
         $statement->execute($changes);
     }
 
-    private static function selectMemberDto(): string
+    private static function selectMemberDto(?int $viewerId = null): string
     {
         return 'SELECT m.public_id, m.display_name, m.username, m.gender, m.bio, m.country, m.role, '
-            . 'm.hue, m.joined_at, m.is_official, '
+            . 'm.avatar_url, m.hue, m.joined_at, m.is_official, '
+            . ($viewerId === null
+                ? '0 AS is_favorite, '
+                : 'EXISTS(SELECT 1 FROM member_favorites mf WHERE mf.member_id = :viewer_id AND mf.favorite_member_id = m.id) AS is_favorite, ')
             . '(SELECT GROUP_CONCAT(b.code ORDER BY b.sort_order, b.code SEPARATOR \',\') '
             . 'FROM member_badges mb INNER JOIN badges b ON b.id = mb.badge_id '
             . 'WHERE mb.member_id = m.id) AS badge_codes, '
@@ -151,9 +188,11 @@ final class Members
             'role' => (string) $row['role'],
             'badges' => is_string($badges) && $badges !== '' ? explode(',', $badges) : [],
             'cover' => $cover,
+            'avatar' => $row['avatar_url'],
             'hue' => (int) $row['hue'],
             'postsCount' => (int) $row['posts_count'],
             'official' => (bool) $row['is_official'],
+            'isFavorite' => (bool) ($row['is_favorite'] ?? false),
         ];
         if ($row['gender'] !== null) {
             $member['gender'] = (string) $row['gender'];
