@@ -12,11 +12,11 @@ Application MASRI HEAT — communauté privée et univers d'Ellene Masri : musiq
 
 ## Développement
 
-Node.js 22+ et npm sont requis.
+Sur Windows, démarrer MySQL dans XAMPP, puis lancer le projet depuis sa racine. Node.js 22+ et npm sont requis.
 
 ```sh
-npm install --legacy-peer-deps
-npm run dev
+npm install --legacy-peer-deps  # première installation
+npm run dev:bg
 ```
 
 Le serveur de développement écoute sur **http://127.0.0.1:5188**.
@@ -47,8 +47,7 @@ façons possibles :
 `npm run dev:bg` = `scripts/dev-background.ps1` : démarre Vite via COM
 `WScript.Shell`, donc **détaché** du terminal appelant (il survit à sa fermeture
 et aux commandes de l'agent), en écrivant la sortie dans `.dev-server.log`
-(ignoré par git). Le script est idempotent : si le port 5188 écoute déjà, il ne
-relance rien.
+(ignoré par git). Le lanceur vérifie MariaDB, démarre ou réutilise l’API PHP sur 8189, puis vérifie la réponse de l’API à travers Vite sur 5188. Relancer la même commande rétablit une API arrêtée même si Vite tourne déjà. Le démarrage par `dev.cmd` ou `npm run dev` vérifie également l’API.
 
 Depuis VS Code : `Ctrl+Shift+P` → _Tasks: Run Task_ → **dev: serveur en
 arrière-plan (logs)**. Les deux tâches vivent dans `.vscode/tasks.json`, non

@@ -41,6 +41,7 @@ function Get-PortListener([int]$Port) {
 
 function Test-DatabaseConnection {
   $phpCheck = @'
+<?php
 require 'backend/bootstrap.php';
 $pdo = \App\Db\Connection::pdo();
 $value = $pdo->query('SELECT 1')->fetchColumn();
@@ -53,7 +54,7 @@ printf("PDO_OK DB=%s\n", $pdo->query('SELECT DATABASE()')->fetchColumn());
 
   Push-Location $root
   try {
-    $output = & $phpExe -r $phpCheck 2>&1
+    $output = $phpCheck | & $phpExe 2>&1
     $exitCode = $LASTEXITCODE
   } finally {
     Pop-Location

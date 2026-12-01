@@ -4,6 +4,7 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "predev": "npm run api:dev:bg",
     "dev": "vite dev",
     "dev:bg": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-background.ps1",
     "api:dev:bg": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/api-background.ps1",

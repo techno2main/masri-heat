@@ -30,8 +30,24 @@ function Get-Listener {
     Select-Object -First 1
 }
 
+function Wait-ProjectReady {
+  $deadline = (Get-Date).AddSeconds($ReadyTimeoutSec)
+  do {
+    try {
+      $reply = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/v1/health" -TimeoutSec 3
+      if ($reply.data.status -eq 'ok' -and $reply.data.version -eq 'v1') { return }
+    } catch { }
+    Start-Sleep -Milliseconds 500
+  } while ((Get-Date) -lt $deadline)
+  throw "Le port $port ecoute, mais la route /api/v1/health du projet ne repond pas. Consulter $log."
+}
+
+& (Join-Path $PSScriptRoot 'api-background.ps1')
+if ($LASTEXITCODE -ne 0) { throw "Echec du demarrage de l'API." }
+
 $listener = Get-Listener
 if ($listener) {
+  Wait-ProjectReady
   Write-Host "Deja en ecoute sur http://127.0.0.1:$port (pid $($listener.OwningProcess)) - rien a faire."
   exit 0
 }
@@ -46,7 +62,7 @@ Set-Content -LiteralPath $log -Value "=== MASRI HEAT dev server - $(Get-Date -Fo
 $shell = New-Object -ComObject WScript.Shell
 $shell.CurrentDirectory = $root
 # Style 0 = fenetre cachee, bWaitOnReturn = false -> cmd rend la main tout de suite.
-[void]$shell.Run("cmd /c npm run dev >> `"$log`" 2>&1", 0, $false)
+[void]$shell.Run("cmd /c node_modules\.bin\vite.cmd dev >> `"$log`" 2>&1", 0, $false)
 
 $deadline = (Get-Date).AddSeconds($ReadyTimeoutSec)
 do {
@@ -55,6 +71,7 @@ do {
 } while (-not $listener -and (Get-Date) -lt $deadline)
 
 if ($listener) {
+  Wait-ProjectReady
   Write-Host "Serveur de dev demarre : http://127.0.0.1:$port (pid $($listener.OwningProcess))"
   Write-Host "Logs : $log"
   exit 0
