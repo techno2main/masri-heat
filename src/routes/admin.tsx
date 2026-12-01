@@ -9,10 +9,12 @@ import type { EventItem, Invitation, Member, Poll, Post } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { MemberEditDialog, type AdminMember } from "@/components/mh/member-edit-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PendingBadge } from "@/components/mh/pending-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -31,8 +33,9 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { t, isAdmin, role, state, refresh, getMember, me } = useStore();
   const confirm = useConfirmAction();
-  const [adminMembers, setAdminMembers] = useState<(Member & { status?: string })[]>([]);
+  const [adminMembers, setAdminMembers] = useState<AdminMember[]>([]);
   const [badgeCatalog, setBadgeCatalog] = useState<string[]>([]);
+  const [editingMember, setEditingMember] = useState<AdminMember | null>(null);
   const [ev, setEv] = useState({ title: "", date: "", description: "" });
   const [poll, setPoll] = useState({ question: "", options: "" });
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
@@ -40,7 +43,7 @@ function Admin() {
   const [official, setOfficial] = useState({ title: "", body: "" });
   const loadAdmin = useCallback(async () => {
     const [memberList, badges] = await Promise.all([
-      api.getPage<Member & { status?: string }>("/admin/members?per_page=100"),
+      api.getPage<AdminMember>("/admin/members?per_page=100"),
       api.get<string[]>("/admin/badges"),
     ]);
     setAdminMembers(memberList.data);
@@ -68,13 +71,17 @@ function Admin() {
       <Tabs defaultValue={role === "ellene" ? "official" : "members"}>
         <TabsList className="mb-4 flex h-auto flex-wrap">
           <TabsTrigger value="members">{t("admin.members")}</TabsTrigger>
-          <TabsTrigger value="moderation">{t("admin.moderation")}</TabsTrigger>
+          <TabsTrigger value="moderation">
+            {t("admin.moderation")} <PendingBadge count={state.sectionCounts["adminModeration"]} />
+          </TabsTrigger>
           <TabsTrigger value="events">{t("admin.events")}</TabsTrigger>
           <TabsTrigger value="polls">{t("admin.polls")}</TabsTrigger>
           <TabsTrigger value="invitations">{t("admin.invitations")}</TabsTrigger>
           <TabsTrigger value="audit">{t("admin.audit")}</TabsTrigger>
           <TabsTrigger value="stats">{t("admin.stats")}</TabsTrigger>
-          <TabsTrigger value="shop">{t("admin.shop")}</TabsTrigger>
+          <TabsTrigger value="shop">
+            {t("admin.shop")} <PendingBadge count={state.sectionCounts["adminOrders"]} />
+          </TabsTrigger>
           <TabsTrigger value="plans">{t("admin.premiumPlans")}</TabsTrigger>
           {role === "ellene" && (
             <TabsTrigger value="official">{t("admin.ellenePanel")}</TabsTrigger>
@@ -107,24 +114,15 @@ function Admin() {
                     </div>
                   </div>
                   {m.role !== "ellene" && m.id !== me?.id && !staffProtected && (
-                    <div className="grid w-52 grid-cols-3 items-center gap-1">
-                      <MemberAccessEditor
-                        key={`${m.id}-${m.role}-${m.badges.join(",")}`}
-                        member={m}
-                        badgeCatalog={badgeCatalog}
-                        canManageRole={role === "admin" || role === "ellene"}
-                        canPromoteOnly={role === "ellene"}
-                        t={t}
-                        onSave={(changes) => {
-                          void (async () => {
-                            if (!(await confirm())) return;
-                            await api
-                              .patch(`/admin/members/${m.id}`, changes)
-                              .then(done)
-                              .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                          })();
-                        }}
-                      />
+                    <div className="grid w-56 grid-cols-3 items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="w-full justify-center px-1"
+                        onClick={() => setEditingMember(m)}
+                      >
+                        {t("admin.access")}
+                      </Button>
                       <Button
                         size="sm"
                         variant="ghost"
@@ -589,6 +587,26 @@ function Admin() {
           </TabsContent>
         )}
       </Tabs>
+      {editingMember && (role === "admin" || role === "ellene") && (
+        <MemberEditDialog
+          key={`admin-${editingMember.id}`}
+          member={editingMember}
+          badgeCatalog={badgeCatalog}
+          actorRole={role}
+          mode="admin"
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setEditingMember(null);
+          }}
+          onSaved={(updated) => {
+            setEditingMember(updated);
+            setAdminMembers((current) =>
+              current.map((member) => (member.id === updated.id ? updated : member)),
+            );
+            void Promise.all([refresh(), loadAdmin()]);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -773,6 +791,7 @@ const emptyAdminProduct = (): Omit<AdminProduct, "id"> => ({
 });
 
 function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+  const { refresh } = useStore();
   const confirm = useConfirmAction();
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -846,7 +865,7 @@ function AdminShopPanel({ t, lang }: { t: (key: TranslationKey) => string; lang:
     if (!(await confirm())) return;
     try {
       await api.patch(`/admin/orders/${order.id}/fulfillment`, { status });
-      await load();
+      await Promise.all([load(), refresh()]);
     } catch (reason) {
       setError(apiErrorText(t, reason));
     }
@@ -2138,96 +2157,6 @@ function StatsBreakdown({
         </ul>
       )}
     </section>
-  );
-}
-
-function MemberAccessEditor({
-  member,
-  badgeCatalog,
-  canManageRole,
-  canPromoteOnly,
-  t,
-  onSave,
-}: {
-  member: Member & { status?: string };
-  badgeCatalog: string[];
-  canManageRole: boolean;
-  canPromoteOnly: boolean;
-  t: (key: TranslationKey) => string;
-  onSave: (changes: { role?: string; badges?: string[] }) => void;
-}) {
-  const [role, setRole] = useState<"member" | "admin">(
-    member.role === "admin" ? "admin" : "member",
-  );
-  const [badges, setBadges] = useState(member.badges);
-  const roleChanged = member.role === "premium" ? role === "admin" : role !== member.role;
-  return (
-    <details className="relative">
-      <summary className="block w-full cursor-pointer list-none rounded-md px-1 py-1 text-center text-xs text-primary hover:bg-muted">
-        {t("admin.access")}
-      </summary>
-      <div className="absolute right-0 z-20 mt-2 w-64 space-y-3 rounded-lg border border-border bg-popover p-3 shadow-lg">
-        {canManageRole && (member.role !== "admin" || !canPromoteOnly) && (
-          <div className="space-y-1">
-            <Label>{t("admin.role")}</Label>
-            <Select value={role} onValueChange={(value) => setRole(value as "member" | "admin")}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {!canPromoteOnly && member.role !== "premium" && (
-                  <SelectItem value="member">{t("role.member")}</SelectItem>
-                )}
-                {member.role === "premium" && (
-                  <SelectItem value="member" disabled>
-                    {t("role.premium")}
-                  </SelectItem>
-                )}
-                <SelectItem value="admin">{t("role.admin")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        {member.role === "premium" && !canPromoteOnly && (
-          <p className="text-xs text-muted-foreground">{t("admin.premiumManaged")}</p>
-        )}
-        <div className="space-y-2">
-          <Label>{t("admin.badges")}</Label>
-          <div className="max-h-40 space-y-2 overflow-y-auto">
-            {badgeCatalog.map((badge) => (
-              <label key={badge} className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={badges.includes(badge)}
-                  onCheckedChange={(checked) =>
-                    setBadges((current) =>
-                      checked ? [...current, badge] : current.filter((item) => item !== badge),
-                    )
-                  }
-                />
-                {t(`badge.${badge}` as TranslationKey)}
-              </label>
-            ))}
-          </div>
-        </div>
-        <Button
-          size="sm"
-          className="w-full"
-          onClick={() =>
-            onSave({
-              ...(canManageRole &&
-              (!canPromoteOnly || role === "admin") &&
-              (member.role !== "admin" || !canPromoteOnly) &&
-              roleChanged
-                ? { role }
-                : {}),
-              badges,
-            })
-          }
-        >
-          {t("admin.saveAccess")}
-        </Button>
-      </div>
-    </details>
   );
 }
 

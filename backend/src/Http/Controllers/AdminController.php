@@ -30,12 +30,21 @@ final class AdminController
         Response::json(['data' => $result['members'], 'meta' => ['page' => $page, 'perPage' => $perPage, 'total' => $result['total'], 'totalPages' => (int) ceil($result['total'] / $perPage)]], 200, $request->requestId);
     }
 
+    public static function member(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        $publicId = self::publicId($parameters['id'] ?? '', $request);
+        $member = Admin::memberForAdmin($publicId);
+        if ($member === null) Response::error('member_not_found', 'The requested member was not found.', 404, [], $request->requestId);
+        Response::json(['data' => $member], 200, $request->requestId);
+    }
+
     public static function updateMember(Request $request, array $parameters = []): never
     {
         $context = Guard::requireRole($request, ['admin', 'ellene']);
         Csrf::assertValid($request, $context['session']);
         $publicId = self::publicId($parameters['id'] ?? '', $request);
-        $body = self::body($request, ['status', 'role', 'badges']);
+        $body = self::body($request, ['status', 'role', 'badges', 'premiumOverride']);
         if ($body === []) Response::error('validation_failed', 'At least one member field is required.', 422, [], $request->requestId);
         $changes = [];
         if (array_key_exists('status', $body)) {
@@ -43,8 +52,12 @@ final class AdminController
             $changes['status'] = $body['status'];
         }
         if (array_key_exists('role', $body)) {
-            if (!is_string($body['role']) || !in_array($body['role'], ['member', 'premium', 'admin'], true)) Response::error('validation_failed', 'The member role is invalid.', 422, [], $request->requestId);
+            if (!is_string($body['role']) || !in_array($body['role'], ['member', 'admin'], true)) Response::error('validation_failed', 'The member role is invalid. Premium is managed by subscription or by an Ellene override.', 422, [], $request->requestId);
             $changes['role'] = $body['role'];
+        }
+        if (array_key_exists('premiumOverride', $body)) {
+            if (!is_bool($body['premiumOverride'])) Response::error('validation_failed', 'premiumOverride must be a boolean.', 422, [], $request->requestId);
+            $changes['premiumOverride'] = $body['premiumOverride'];
         }
         if (array_key_exists('badges', $body)) {
             if (!is_array($body['badges']) || !array_is_list($body['badges']) || count($body['badges']) > 32) Response::error('validation_failed', 'Badges must be a list of badge codes.', 422, [], $request->requestId);
@@ -66,6 +79,9 @@ final class AdminController
         if ($result === 'staff_member_protected') Response::error('staff_member_protected', 'Only an administrator can manage staff accounts.', 403, [], $request->requestId);
         if ($result === 'role_change_forbidden') Response::error('role_change_forbidden', 'The requested role change is not allowed.', 403, [], $request->requestId);
         if ($result === 'premium_role_managed') Response::error('premium_role_managed', 'The Premium role is managed by subscriptions.', 409, [], $request->requestId);
+        if ($result === 'premium_override_forbidden') Response::error('premium_override_forbidden', 'Only Ellene can grant or revoke a manual Premium override.', 403, [], $request->requestId);
+        if ($result === 'premium_override_target_forbidden') Response::error('premium_override_target_forbidden', 'A manual Premium override can only be granted to a non-staff member.', 409, [], $request->requestId);
+        if ($result === 'premium_override_managed') Response::error('premium_override_managed', 'Only Ellene can revoke this Premium override before the role can change.', 409, [], $request->requestId);
         if ($result === 'subscription_role_managed') Response::error('subscription_role_managed', 'An active subscription controls this member role.', 409, [], $request->requestId);
         Response::json(['data' => $result], 200, $request->requestId);
     }

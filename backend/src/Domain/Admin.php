@@ -15,6 +15,10 @@ use Throwable;
 
 final class Admin
 {
+    private const PREMIUM_DETAILS = '(SELECT MAX(s.current_period_end) FROM subscriptions s WHERE s.member_id=m.id AND s.status IN ("active","past_due") AND s.current_period_end > UTC_TIMESTAMP()) AS paid_until, '
+        . '(m.role="premium" AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.member_id=m.id) '
+        . 'AND COALESCE((SELECT o.prior_role FROM member_premium_overrides o WHERE o.member_id=m.id),m.role)="premium") AS legacy_premium, ';
+
     public static function members(?string $status, string $search, int $page, int $perPage): array
     {
         $where = [];
@@ -34,7 +38,9 @@ final class Admin
         $total = (int) $count->fetchColumn();
         $query = Connection::pdo()->prepare(
             'SELECT m.id, m.public_id, m.display_name, m.username, m.gender, m.bio, m.country, m.role, m.status, '
-            . 'm.hue, m.joined_at, m.is_official, m.cover_url, '
+            . 'm.hue, m.joined_at, m.is_official, m.avatar_url, m.cover_url, '
+            . 'EXISTS(SELECT 1 FROM member_premium_overrides mpo WHERE mpo.member_id = m.id) AS premium_override, '
+            . self::PREMIUM_DETAILS
             . '(SELECT GROUP_CONCAT(b.code ORDER BY b.sort_order, b.code SEPARATOR ",") FROM member_badges mb '
             . 'INNER JOIN badges b ON b.id = mb.badge_id WHERE mb.member_id = m.id) AS badge_codes, '
             . '(SELECT COUNT(*) FROM posts p WHERE p.author_id = m.id AND p.status = "published") AS posts_count '
@@ -52,6 +58,23 @@ final class Admin
     {
         $query = Connection::pdo()->query('SELECT code FROM badges ORDER BY sort_order, code');
         return array_map('strval', $query->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public static function memberForAdmin(string $publicId): ?array
+    {
+        $query = Connection::pdo()->prepare(
+            'SELECT m.id, m.public_id, m.display_name, m.username, m.gender, m.bio, m.country, m.role, m.status, '
+            . 'm.hue, m.joined_at, m.is_official, m.avatar_url, m.cover_url, '
+            . 'EXISTS(SELECT 1 FROM member_premium_overrides mpo WHERE mpo.member_id = m.id) AS premium_override, '
+            . self::PREMIUM_DETAILS
+            . '(SELECT GROUP_CONCAT(b.code ORDER BY b.sort_order, b.code SEPARATOR ",") FROM member_badges mb '
+            . 'INNER JOIN badges b ON b.id = mb.badge_id WHERE mb.member_id = m.id) AS badge_codes, '
+            . '(SELECT COUNT(*) FROM posts p WHERE p.author_id = m.id AND p.status = "published") AS posts_count '
+            . 'FROM members m WHERE m.public_id = :public_id LIMIT 1',
+        );
+        $query->execute(['public_id' => $publicId]);
+        $row = $query->fetch();
+        return is_array($row) ? self::memberDto($row) : null;
     }
 
     public static function updateMember(string $publicId, int $actorId, string $actorRole, string $ip, array $changes): array|string
@@ -79,7 +102,15 @@ final class Admin
                 $pdo->rollBack();
                 return 'staff_member_protected';
             }
+            $overrideQuery = $pdo->prepare('SELECT prior_role, granted_by FROM member_premium_overrides WHERE member_id = :member FOR UPDATE');
+            $overrideQuery->execute(['member' => $memberId]);
+            $premiumOverride = $overrideQuery->fetch();
+            $hasPremiumOverride = is_array($premiumOverride);
             if (array_key_exists('role', $changes)) {
+                if ($hasPremiumOverride) {
+                    $pdo->rollBack();
+                    return 'premium_override_managed';
+                }
                 if ($actorRole === 'ellene' && $changes['role'] !== 'admin') {
                     $pdo->rollBack();
                     return 'role_change_forbidden';
@@ -88,17 +119,31 @@ final class Admin
                     $pdo->rollBack();
                     return 'role_change_forbidden';
                 }
-                if ($changes['role'] === 'premium') {
-                    $pdo->rollBack();
-                    return 'premium_role_managed';
-                }
                 if ($changes['role'] === 'member') {
+                    if ($hasPremiumOverride) {
+                        $pdo->rollBack();
+                        return 'premium_override_managed';
+                    }
                     $activeSubscription = $pdo->prepare("SELECT 1 FROM subscriptions WHERE member_id = :member AND status IN ('active', 'past_due') AND current_period_end > UTC_TIMESTAMP() LIMIT 1");
                     $activeSubscription->execute(['member' => $memberId]);
                     if ($activeSubscription->fetchColumn() !== false) {
                         $pdo->rollBack();
                         return 'subscription_role_managed';
                     }
+                }
+            }
+            if (array_key_exists('premiumOverride', $changes)) {
+                if ($actorRole !== 'ellene') {
+                    $pdo->rollBack();
+                    return 'premium_override_forbidden';
+                }
+                if (!in_array($member['role'], ['member', 'premium'], true)) {
+                    $pdo->rollBack();
+                    return 'premium_override_target_forbidden';
+                }
+                if ($changes['premiumOverride'] && ($changes['role'] ?? null) === 'admin') {
+                    $pdo->rollBack();
+                    return 'premium_override_target_forbidden';
                 }
             }
 
@@ -115,6 +160,25 @@ final class Admin
             if ($sets !== []) {
                 $update = $pdo->prepare('UPDATE members SET ' . implode(', ', $sets) . ' WHERE id = :id');
                 $update->execute($params);
+            }
+
+            if (array_key_exists('premiumOverride', $changes) && (bool) $changes['premiumOverride'] !== $hasPremiumOverride) {
+                if ($changes['premiumOverride']) {
+                    $insertOverride = $pdo->prepare('INSERT INTO member_premium_overrides (member_id, prior_role, granted_by) VALUES (:member, :prior_role, :actor)');
+                    $insertOverride->execute(['member' => $memberId, 'prior_role' => (string) $member['role'], 'actor' => $actorId]);
+                    $pdo->prepare("UPDATE members SET role = 'premium' WHERE id = :member")->execute(['member' => $memberId]);
+                    $auditChanges['premiumOverride'] = ['from' => false, 'to' => true];
+                    if ($member['role'] !== 'premium') $auditChanges['role'] = ['from' => (string) $member['role'], 'to' => 'premium'];
+                } else {
+                    $priorRole = (string) $premiumOverride['prior_role'];
+                    $pdo->prepare('DELETE FROM member_premium_overrides WHERE member_id = :member')->execute(['member' => $memberId]);
+                    $pdo->prepare('UPDATE members SET role = :role WHERE id = :member')->execute(['role' => $priorRole, 'member' => $memberId]);
+                    Billing::syncRole($memberId, $pdo);
+                    $auditChanges['premiumOverride'] = ['from' => true, 'to' => false];
+                    $currentRole = $pdo->prepare('SELECT role FROM members WHERE id = :member');
+                    $currentRole->execute(['member' => $memberId]);
+                    $auditChanges['role'] = ['from' => (string) $member['role'], 'to' => (string) $currentRole->fetchColumn()];
+                }
             }
 
             if (array_key_exists('badges', $changes)) {
@@ -145,9 +209,11 @@ final class Admin
 
             if ($auditChanges !== []) {
                 $newStatus = $changes['status'] ?? (string) $member['status'];
-                $action = $newStatus === 'suspended' && $member['status'] !== 'suspended'
+                $action = array_key_exists('premiumOverride', $auditChanges)
+                    ? ($changes['premiumOverride'] ? 'member.premium_override_grant' : 'member.premium_override_revoke')
+                    : ($newStatus === 'suspended' && $member['status'] !== 'suspended'
                     ? 'member.suspend'
-                    : ($newStatus === 'removed' && $member['status'] !== 'removed' ? 'member.remove' : 'member.update');
+                    : ($newStatus === 'removed' && $member['status'] !== 'removed' ? 'member.remove' : 'member.update'));
                 self::audit($pdo, $actorId, $action, 'member', $memberId, $auditChanges, $ip);
             }
             if (isset($changes['status']) && $changes['status'] !== 'active') Sessions::revokeMember($memberId);
@@ -507,14 +573,16 @@ final class Admin
     {
         $badges = $row['badge_codes'] ?? null;
         $cover = (string) ($row['cover_url'] ?? '');
-        return ['id' => (string) $row['public_id'], 'displayName' => (string) $row['display_name'], 'username' => (string) $row['username'], 'gender' => $row['gender'] === null ? null : (string) $row['gender'], 'bio' => (string) $row['bio'], 'country' => (string) $row['country'], 'joinedAt' => (string) $row['joined_at'], 'role' => (string) $row['role'], 'status' => (string) $row['status'], 'badges' => is_string($badges) && $badges !== '' ? explode(',', $badges) : [], 'cover' => str_starts_with($cover, '/api/v1/media/') ? $cover : '/demo/temple-hero.jpg', 'hue' => (int) $row['hue'], 'postsCount' => (int) $row['posts_count'], 'official' => (bool) $row['is_official']];
+        return ['id' => (string) $row['public_id'], 'displayName' => (string) $row['display_name'], 'username' => (string) $row['username'], 'gender' => $row['gender'] === null ? null : (string) $row['gender'], 'bio' => (string) $row['bio'], 'country' => (string) $row['country'], 'joinedAt' => (string) $row['joined_at'], 'role' => (string) $row['role'], 'status' => (string) $row['status'], 'badges' => is_string($badges) && $badges !== '' ? explode(',', $badges) : [], 'avatar' => $row['avatar_url'], 'cover' => str_starts_with($cover, '/api/v1/media/') ? $cover : '/demo/temple-hero.jpg', 'hue' => (int) $row['hue'], 'postsCount' => (int) $row['posts_count'], 'official' => (bool) $row['is_official'], 'premiumOverride' => (bool) ($row['premium_override'] ?? false), 'premiumSubscription' => $row['paid_until'] !== null, 'premiumUntil' => $row['paid_until'] === null ? null : str_replace(' ', 'T', $row['paid_until']) . 'Z', 'legacyPremium' => (bool) $row['legacy_premium']];
     }
 
     private static function memberById(int $id): array
     {
         $query = Connection::pdo()->prepare(
             'SELECT m.id, m.public_id, m.display_name, m.username, m.gender, m.bio, m.country, m.role, m.status, '
-            . 'm.hue, m.joined_at, m.is_official, m.cover_url, '
+            . 'm.hue, m.joined_at, m.is_official, m.avatar_url, m.cover_url, '
+            . 'EXISTS(SELECT 1 FROM member_premium_overrides mpo WHERE mpo.member_id = m.id) AS premium_override, '
+            . self::PREMIUM_DETAILS
             . '(SELECT GROUP_CONCAT(b.code ORDER BY b.sort_order, b.code SEPARATOR ",") FROM member_badges mb '
             . 'INNER JOIN badges b ON b.id = mb.badge_id WHERE mb.member_id = m.id) AS badge_codes, '
             . '(SELECT COUNT(*) FROM posts p WHERE p.author_id = m.id AND p.status = "published") AS posts_count '

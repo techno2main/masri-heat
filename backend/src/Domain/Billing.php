@@ -110,12 +110,15 @@ final class Billing
         $active = $pdo->prepare("SELECT 1 FROM subscriptions WHERE member_id = :member AND status IN ('active','past_due') AND current_period_end > UTC_TIMESTAMP() LIMIT 1");
         $active->execute(['member' => $memberId]);
         $hasActiveSubscription = $active->fetchColumn() !== false;
-        if ($hasActiveSubscription && $role !== 'premium') {
+        $override = $pdo->prepare('SELECT 1 FROM member_premium_overrides WHERE member_id = :member LIMIT 1');
+        $override->execute(['member' => $memberId]);
+        $hasArtistOverride = $override->fetchColumn() !== false;
+        if (($hasActiveSubscription || $hasArtistOverride) && $role !== 'premium') {
             $update = $pdo->prepare("UPDATE members SET role = 'premium' WHERE id = :id AND role NOT IN ('admin','ellene')");
             $update->execute(['id' => $memberId]);
             return;
         }
-        if (!$hasActiveSubscription && $role === 'premium') {
+        if (!$hasArtistOverride && !$hasActiveSubscription && $role === 'premium') {
             // Preserve manually granted demo premium roles that have never had a subscription.
             $history = $pdo->prepare('SELECT 1 FROM subscriptions WHERE member_id = :member LIMIT 1');
             $history->execute(['member' => $memberId]);
