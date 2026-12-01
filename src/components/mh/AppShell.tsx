@@ -59,13 +59,13 @@ const NAV: NavItem[] = [
   { to: "/", key: "nav.home", icon: Landmark },
   { to: "/wall", key: "nav.wall", icon: MessagesSquare },
   { to: "/newsletters", key: "nav.newsletters", icon: ScrollText },
-  { to: "/membership", key: "nav.membership", icon: Gem },
   { to: "/members", key: "nav.members", icon: Users },
   { to: "/events", key: "nav.events", icon: Calendar },
   { to: "/gallery", key: "nav.gallery", icon: Images },
   { to: "/shop", key: "nav.shop", icon: ShoppingCart },
   { to: "/oracle", key: "nav.oracle", icon: ClipboardList },
   { to: "/notifications", key: "nav.notifications", icon: Bell },
+  { to: "/membership", key: "nav.membership", icon: Gem },
   { to: "/ellene", key: "nav.ellene", icon: Crown },
   { to: "/sanctuary", key: "nav.sanctuary", icon: Clapperboard },
 ];
@@ -144,6 +144,7 @@ function NavLinks({
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, key, icon: Icon }) => (
         <div key={to}>
+          {to === "/membership" && <NavSeparator icon={Gem} />}
           {to === "/ellene" && <NavSeparator icon={Crown} />}
           {to === "/admin" && <NavSeparator icon={Shield} />}
           <Link
