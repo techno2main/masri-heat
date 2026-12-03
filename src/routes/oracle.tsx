@@ -31,7 +31,10 @@ function PollCard({ poll }: { poll: Poll }) {
       .catch((error: unknown) => toast.error(apiErrorText(t, error)));
   };
   return (
-    <article className="rounded-xl border border-border bg-card p-5">
+    <article
+      id={`poll-${poll.id}`}
+      className="rounded-xl border border-border bg-card p-5 transition-shadow"
+    >
       <h3 className="text-lg font-semibold">{poll.question}</h3>
       <p className="mt-1 text-xs text-muted-foreground">
         {poll.closed

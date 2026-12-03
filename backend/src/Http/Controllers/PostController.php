@@ -116,6 +116,35 @@ final class PostController
     }
 
     /** @param array<string, string> $parameters */
+    public static function updateFraming(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireActiveMember($request);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::jsonBody($request);
+        if (array_diff(array_map('strval', array_keys($body)), ['x', 'y', 'zoom']) !== []) {
+            Response::error('validation_failed', 'Only image framing can be changed.', 422, [], $request->requestId);
+        }
+        $x = $body['x'] ?? null;
+        $y = $body['y'] ?? null;
+        $zoom = $body['zoom'] ?? null;
+        if (!is_int($x) || $x < 0 || $x > 100 || !is_int($y) || $y < 0 || $y > 100 || !is_int($zoom) || $zoom < 50 || $zoom > 200) {
+            Response::error('validation_failed', 'Image framing must use percentages from 0 to 100.', 422, [], $request->requestId);
+        }
+        $id = self::pathId($parameters, $request);
+        $result = Posts::updateMediaFraming($id, (int) $context['member']['id'], $x, $y, $zoom);
+        if ($result === 'forbidden') {
+            Response::error('forbidden', 'Only the author can change this image framing.', 403, [], $request->requestId);
+        }
+        if ($result === 'not_found') {
+            Response::error('post_not_found', 'The image post was not found.', 404, [], $request->requestId);
+        }
+        if ($result === 'unavailable') {
+            Response::error('migration_required', 'Image framing is not available until the database migrations are applied.', 503, [], $request->requestId);
+        }
+        Response::json(['data' => ['x' => $x, 'y' => $y, 'zoom' => $zoom]], 200, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
     public static function react(Request $request, array $parameters = []): never
     {
         $context = Guard::requireActiveMember($request);

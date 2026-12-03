@@ -18,6 +18,7 @@ import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import { useStore } from "@/lib/store-context";
 import { cn } from "@/lib/utils";
+import { MediaPreview } from "@/components/mh/media-preview";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/members/")({
@@ -325,11 +326,11 @@ function Members() {
                 )}
               >
                 <div className="relative">
-                  <img
+                  <MediaPreview
                     src={member.cover}
                     alt=""
-                    loading="lazy"
-                    className="h-20 w-full object-cover opacity-70 transition-opacity group-hover:opacity-100"
+                    className="h-20 w-full opacity-70 transition-opacity group-hover:opacity-100"
+                    mediaClassName="object-cover"
                   />
                   <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                     {isSelf && (

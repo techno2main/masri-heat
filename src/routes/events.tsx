@@ -2,7 +2,6 @@ import { needsEventResponse } from "@/lib/events";
 import type { EventItem } from "@/data/types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "@tanstack/react-router";
 import { Check, Clock, Lock, Star, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
@@ -14,6 +13,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
 import { EventEditDialog } from "@/components/mh/event-edit-dialog";
+import { MediaPreview } from "@/components/mh/media-preview";
 
 export const Route = createFileRoute("/events")({
   validateSearch: (search: Record<string, unknown>) =>
@@ -24,9 +24,9 @@ export const Route = createFileRoute("/events")({
 });
 
 function Events() {
-  const { t, state, applyRsvp, isPremium, role, update, refresh } = useStore();
+  const { t, state, applyRsvp, isPremium, role, update, refresh, refreshNotificationCounts } =
+    useStore();
   const search = Route.useSearch();
-  const { hash } = useLocation();
   const confirm = useConfirmAction();
   const now = Date.now();
   const [day, setDay] = useState<Date | undefined>(undefined);
@@ -84,25 +84,6 @@ function Events() {
       )
     : upcoming;
   useEffect(() => {
-    if (!hash || state.events.length === 0) return;
-    const target = document.getElementById(hash);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (target) {
-      target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
-      const timer = window.setTimeout(
-        () =>
-          target.classList.remove(
-            "ring-2",
-            "ring-primary",
-            "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
-          ),
-        3500,
-      );
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
-  }, [hash, state.events]);
-  useEffect(() => {
     if (role !== "admin" && role !== "ellene") return;
     const timer = window.setInterval(() => {
       void api
@@ -133,18 +114,47 @@ function Events() {
     const { id } = event;
     if (inFlight.current.has(id) || !state.accountId) return;
     inFlight.current.add(id);
+    let optimisticCountDelta = 0;
+    let optimisticCountUpdated = false;
     try {
       if (!(await confirm())) return;
       const next = event.rsvp === choice ? null : choice;
+      optimisticCountDelta = !event.rsvp && next ? -1 : event.rsvp && !next ? 1 : 0;
       setPending((current) => ({ ...current, [id]: next }));
+      if (optimisticCountDelta !== 0) {
+        update((current) => ({
+          ...current,
+          sectionCounts: {
+            ...current.sectionCounts,
+            "/events": Math.max(
+              0,
+              Number(current.sectionCounts["/events"] ?? 0) + optimisticCountDelta,
+            ),
+          },
+        }));
+        optimisticCountUpdated = true;
+      }
       type Reply = { status: "going" | "interested" | null; attendees: number };
       const path = `/events/${id}/rsvp`;
       const saved = next
         ? await api.put<Reply>(path, { status: next })
         : await api.delete<Reply>(path);
       applyRsvp(state.accountId, id, { rsvp: saved.status, attendees: saved.attendees });
+      void refreshNotificationCounts().catch(() => undefined);
       toast.success(t("events.rsvpSaved"));
     } catch (error) {
+      if (optimisticCountUpdated) {
+        update((current) => ({
+          ...current,
+          sectionCounts: {
+            ...current.sectionCounts,
+            "/events": Math.max(
+              0,
+              Number(current.sectionCounts["/events"] ?? 0) - optimisticCountDelta,
+            ),
+          },
+        }));
+      }
       toast.error(apiErrorText(t, error));
     } finally {
       inFlight.current.delete(id);
@@ -194,11 +204,11 @@ function Events() {
                   id={`event-${e.id}`}
                   className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-[14rem_minmax(0,1fr)]"
                 >
-                  <img
+                  <MediaPreview
                     src={e.image}
                     alt=""
-                    loading="lazy"
-                    className="h-40 w-full object-cover sm:h-full"
+                    className="h-40 w-full sm:h-full"
+                    mediaClassName="object-cover"
                   />
                   <div className="p-4 sm:p-5">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -297,11 +307,11 @@ function Events() {
                 id={`event-${event.id}`}
                 className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-[14rem_minmax(0,1fr)]"
               >
-                <img
+                <MediaPreview
                   src={event.image}
                   alt=""
-                  loading="lazy"
-                  className="h-40 w-full object-cover sm:h-full"
+                  className="h-40 w-full sm:h-full"
+                  mediaClassName="object-cover"
                 />
                 <div className="p-4 sm:p-5">
                   <h3 className="font-semibold">{event.title}</h3>

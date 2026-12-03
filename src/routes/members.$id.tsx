@@ -15,6 +15,7 @@ import {
   RoleBadge,
   SectionTitle,
 } from "@/components/mh/ui";
+import { MediaPreview } from "@/components/mh/media-preview";
 import { Button } from "@/components/ui/button";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
 import { MemberEditDialog, type AdminMember } from "@/components/mh/member-edit-dialog";
@@ -124,11 +125,12 @@ function Profile() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="overflow-hidden rounded-xl gold-frame">
-        <img
+        <MediaPreview
           src={m.cover}
           alt=""
           fetchPriority="high"
-          className="h-44 w-full object-cover sm:h-56"
+          loading="eager"
+          className="h-44 w-full sm:h-56"
         />
       </div>
       <div className="-mt-12 px-4 sm:px-6">
@@ -172,7 +174,7 @@ function Profile() {
         </div>
         <div className="text-sm text-muted-foreground">@{m.username}</div>
         <p className="mt-3 text-foreground/90">{m.bio}</p>
-        <dl className="mt-4 grid grid-cols-3 gap-3 rounded-xl border border-border bg-card p-4 text-sm">
+        <dl className="mt-4 grid gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-xs text-muted-foreground">{t("profile.country")}</dt>
             <dd>{m.country}</dd>

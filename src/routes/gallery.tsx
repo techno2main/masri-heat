@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { Play } from "lucide-react";
+import { Play, Search } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import type { GalleryItem } from "@/data/types";
@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { cn } from "@/lib/utils";
 import { CreationForm, CreationModeration } from "@/components/mh/creation-studio";
 import { GalleryTaxonomyManager } from "@/components/mh/gallery-taxonomy-manager";
+import { MediaPreview } from "@/components/mh/media-preview";
+import { closeGalleryTaxonomyManager } from "@/lib/gallery-taxonomy-ui";
 import { useGalleryTaxonomy } from "@/lib/use-gallery-taxonomy";
 import { api } from "@/lib/api/client";
 import { toast } from "sonner";
@@ -107,36 +109,47 @@ function Gallery() {
         <div className="grid gap-3 sm:grid-cols-3">
           {taxonomy.collections.map((c) => {
             const items = state.gallery.filter((g) => g.collection === c.slug);
+            const cover = items[0];
+            const coverSrc =
+              cover?.type === "video" ? (cover.mediaUrl ?? cover.image) : cover?.image;
             return (
-              <button
+              <article
                 key={c.slug}
-                type="button"
-                onClick={() =>
-                  navigate({
-                    to: ".",
-                    search: (p: { type?: string; cat?: string; collection?: string }) => ({
-                      ...p,
-                      collection: c.slug,
-                    }),
-                  })
-                }
-                className="group relative overflow-hidden rounded-xl gold-frame text-left"
+                className="group relative overflow-hidden rounded-xl gold-frame"
               >
-                <img
-                  src={items[0]?.image ?? "/demo/art-anubis.jpg"}
-                  alt=""
-                  loading="lazy"
-                  className="h-32 w-full object-cover"
-                />
-                <div className="absolute inset-0 flex flex-col justify-end bg-veil p-3">
+                {coverSrc ? (
+                  <MediaPreview
+                    src={coverSrc}
+                    type={cover?.type ?? "image"}
+                    poster={cover?.image}
+                    alt={cover?.title ?? (state.lang === "fr" ? c.titleFr : c.title)}
+                    className="h-32 w-full"
+                    mediaClassName="transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="h-32 w-full bg-card" />
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate({
+                      to: ".",
+                      search: (p: { type?: string; cat?: string; collection?: string }) => ({
+                        ...p,
+                        collection: c.slug,
+                      }),
+                    })
+                  }
+                  className="absolute inset-x-0 bottom-0 flex flex-col justify-end bg-veil p-3 pt-10 text-left"
+                >
                   <span className="font-display font-semibold text-gold">
                     {state.lang === "fr" ? c.titleFr : c.title}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {t("gallery.pieces", { n: items.length })}
                   </span>
-                </div>
-              </button>
+                </button>
+              </article>
             );
           })}
         </div>
@@ -163,15 +176,16 @@ function Gallery() {
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         <Chip
           active={cat === "all"}
-          onClick={() =>
+          onClick={() => {
+            closeGalleryTaxonomyManager();
             navigate({
               to: ".",
               search: (p: { type?: string; cat?: string; collection?: string }) => ({
                 ...p,
                 cat: "all",
               }),
-            })
-          }
+            });
+          }}
         >
           {t("common.all")}
         </Chip>
@@ -179,15 +193,16 @@ function Gallery() {
           <Chip
             key={c.slug}
             active={cat === c.slug}
-            onClick={() =>
+            onClick={() => {
+              closeGalleryTaxonomyManager();
               navigate({
                 to: ".",
                 search: (p: { type?: string; cat?: string; collection?: string }) => ({
                   ...p,
                   cat: c.slug,
                 }),
-              })
-            }
+              });
+            }}
           >
             {state.lang === "fr" ? c.titleFr : c.title}
           </Chip>
@@ -233,6 +248,7 @@ function Gallery() {
           {list.map((g, i) => (
             <button
               key={g.id}
+              id={`gallery-${g.id}`}
               onClick={() => setItem(g)}
               className="group relative mb-3 block w-full overflow-hidden rounded-xl border border-border text-left"
             >
@@ -260,8 +276,21 @@ function Gallery() {
                 />
               )}
               {g.type === "video" && (
-                <Play className="absolute right-2 top-2 size-5 text-primary" />
+                <span
+                  className="absolute inset-0 flex items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <span className="rounded-full bg-background/75 p-2 text-primary">
+                    <Play className="size-5 fill-current" />
+                  </span>
+                </span>
               )}
+              <span
+                className="absolute right-2 top-2 rounded-full bg-background/85 p-2 text-foreground shadow-md"
+                aria-hidden="true"
+              >
+                <Search className="size-4" />
+              </span>
               <div className="absolute inset-x-0 bottom-0 bg-veil p-3 pt-10 text-sm font-medium">
                 {g.title}
                 <span className="mt-1 block text-xs text-muted-foreground">
@@ -288,13 +317,13 @@ function Gallery() {
                   controls
                   controlsList="nodownload"
                   playsInline
-                  className="max-h-[60vh] w-full rounded-lg"
+                  className="mx-auto max-h-[55dvh] max-w-full rounded-lg object-contain sm:max-h-[65dvh]"
                 />
               ) : (
                 <img
                   src={item.image}
                   alt={item.title}
-                  className="max-h-[60vh] w-full rounded-lg object-cover"
+                  className="mx-auto max-h-[55dvh] max-w-full rounded-lg object-contain sm:max-h-[65dvh]"
                 />
               )}
               <p className="text-sm text-foreground/85">{item.description}</p>

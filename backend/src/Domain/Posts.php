@@ -11,6 +11,8 @@ use Throwable;
 
 final class Posts
 {
+    private static ?bool $supportsMediaFraming = null;
+
     /** @return array{posts: list<array<string, mixed>>, total: int} */
     public static function search(
         ?string $category,
@@ -153,6 +155,43 @@ final class Posts
         return true;
     }
 
+    /** @return 'updated'|'forbidden'|'not_found' */
+    public static function updateMediaFraming(string $publicId, int $memberId, int $x, int $y, int $zoom): string
+    {
+        $pdo = Connection::pdo();
+        if (!self::supportsMediaFraming($pdo)) {
+            return 'unavailable';
+        }
+        $pdo->beginTransaction();
+        try {
+            $select = $pdo->prepare(
+                'SELECT p.id, p.author_id, p.status, media.mime_type FROM posts p '
+                . 'LEFT JOIN media_assets media ON media.id = p.media_id WHERE p.public_id = :public_id FOR UPDATE',
+            );
+            $select->execute(['public_id' => $publicId]);
+            $post = $select->fetch();
+            if (!is_array($post) || $post['status'] !== 'published' || !is_string($post['mime_type']) || !str_starts_with($post['mime_type'], 'image/')) {
+                $pdo->rollBack();
+                return 'not_found';
+            }
+            if ((int) $post['author_id'] !== $memberId) {
+                $pdo->rollBack();
+                return 'forbidden';
+            }
+            $update = $pdo->prepare(
+                'UPDATE posts SET media_position_x = :x, media_position_y = :y, media_zoom = :zoom WHERE id = :id',
+            );
+            $update->execute(['x' => $x, 'y' => $y, 'zoom' => $zoom, 'id' => (int) $post['id']]);
+            $pdo->commit();
+            return 'updated';
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     /** @return 'deleted'|'forbidden'|'not_found' */
     public static function softDelete(string $publicId, int $memberId, string $role): string
     {
@@ -200,14 +239,30 @@ final class Posts
 
     private static function selectPostDto(): string
     {
+        $framingColumns = self::supportsMediaFraming(Connection::pdo())
+            ? 'p.media_position_x, p.media_position_y, p.media_zoom, '
+            : '50 AS media_position_x, 50 AS media_position_y, 100 AS media_zoom, ';
         return 'SELECT p.id AS internal_id, p.public_id, author.public_id AS author_public_id, '
             . 'p.body, p.category, categories.title_en AS category_title, categories.title_fr AS category_title_fr, p.created_at, p.reactions_count, p.comments_count, '
+            . $framingColumns
             . 'media.public_id AS media_public_id, media.mime_type AS media_mime, '
             . 'EXISTS (SELECT 1 FROM post_reactions viewer_reaction '
             . 'WHERE viewer_reaction.post_id = p.id AND viewer_reaction.member_id = :viewer_id) AS reacted '
             . 'FROM posts p INNER JOIN members author ON author.id = p.author_id '
             . "LEFT JOIN content_categories categories ON categories.section = 'agora' AND categories.slug = p.category "
             . 'LEFT JOIN media_assets media ON media.id = p.media_id';
+    }
+
+    private static function supportsMediaFraming(PDO $pdo): bool
+    {
+        if (self::$supportsMediaFraming === null) {
+            $query = $pdo->query(
+                "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                . "AND TABLE_NAME = 'posts' AND COLUMN_NAME IN ('media_position_x', 'media_position_y', 'media_zoom')",
+            );
+            self::$supportsMediaFraming = (int) $query->fetchColumn() === 3;
+        }
+        return self::$supportsMediaFraming;
     }
 
     private static function lockActiveMember(PDO $pdo, int $memberId): void

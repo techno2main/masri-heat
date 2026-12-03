@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ImagePlus, ShieldCheck, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
+import { MediaPreview } from "@/components/mh/media-preview";
 import { api, apiErrorText } from "@/lib/api/client";
 import type { GalleryItem } from "@/data/types";
 import type { GalleryCategory, GalleryCollection } from "@/data/types";
@@ -268,24 +269,13 @@ export function CreationModeration({
                 key={item.id}
                 className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[9rem_1fr]"
               >
-                {item.type === "video" ? (
-                  <video
-                    src={item.mediaUrl ?? item.image}
-                    poster={item.image}
-                    controls
-                    controlsList="nodownload"
-                    playsInline
-                    preload="metadata"
-                    className="aspect-square w-full rounded-md object-cover"
-                  />
-                ) : (
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    draggable={false}
-                    className="aspect-square w-full rounded-md object-cover"
-                  />
-                )}
+                <MediaPreview
+                  src={item.type === "video" ? (item.mediaUrl ?? item.image) : item.image}
+                  type={item.type}
+                  poster={item.type === "video" ? item.image : undefined}
+                  alt={item.title}
+                  className="aspect-square w-full rounded-md"
+                />
                 <div className="min-w-0">
                   <h3 className="font-semibold">{item.title}</h3>
                   <p className="text-sm text-muted-foreground">

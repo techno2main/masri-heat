@@ -44,6 +44,9 @@ export type Post = {
   image?: string;
   mediaUrl?: string | null;
   mediaType?: "image" | "video";
+  mediaPositionX?: number;
+  mediaPositionY?: number;
+  mediaZoom?: number;
   category: PostCategory;
   categoryTitle?: string;
   categoryTitleFr?: string;

@@ -1,10 +1,10 @@
-import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { Info, Play } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Info } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
+import { MediaPreview } from "@/components/mh/media-preview";
 
 export const Route = createFileRoute("/ellene")({
   validateSearch: (search: Record<string, unknown>) =>
@@ -20,24 +20,6 @@ export const Route = createFileRoute("/ellene")({
 function Ellene() {
   const { t, state } = useStore();
   const search = Route.useSearch();
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (!hash || state.announcements.length === 0) return undefined;
-    const target = document.getElementById(hash);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (!target) return undefined;
-    target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
-    const timer = window.setTimeout(
-      () =>
-        target.classList.remove(
-          "ring-2",
-          "ring-primary",
-          "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
-        ),
-      3500,
-    );
-    return () => window.clearTimeout(timer);
-  }, [hash, state.announcements]);
   const media = state.announcements.filter(
     (a) => a.image && (a.kind === "photo" || a.kind === "video"),
   );
@@ -67,7 +49,7 @@ function Ellene() {
       </p>
       <section className="mb-10">
         <SectionTitle>{t("ellene.highlights")}</SectionTitle>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           {highlights.map((h) => (
             <div key={h.k} className="rounded-xl border border-border bg-card p-4 text-center">
               <div className="font-display text-3xl font-bold text-gold">{h.v}</div>
@@ -90,6 +72,14 @@ function Ellene() {
                   {fmtDate(a.date, state.lang)}
                 </div>
                 <h3 className="mt-1 text-lg font-semibold">{a.title}</h3>
+                {a.image && (
+                  <MediaPreview
+                    src={a.image}
+                    alt={a.title}
+                    className="mt-3 max-h-112 w-full rounded-lg"
+                    mediaClassName="max-h-112 object-cover"
+                  />
+                )}
                 <p className="mt-2 text-sm text-foreground/80">{a.body}</p>
               </article>
             ))}
@@ -100,26 +90,16 @@ function Ellene() {
             {t("ellene.photos")} & {t("ellene.videos")}
           </SectionTitle>
           <div className="grid grid-cols-2 gap-3">
-            {media.map((a) => (
-              <figure key={a.id} className="relative overflow-hidden rounded-xl gold-frame">
-                <img
-                  src={a.image}
-                  alt={a.title}
-                  loading="lazy"
-                  className="aspect-4/5 w-full object-cover"
-                />
-                {a.kind === "video" && (
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="rounded-full bg-gold p-3 text-primary-foreground">
-                      <Play className="size-5" />
-                    </span>
-                  </span>
-                )}
-                <figcaption className="absolute inset-x-0 bottom-0 bg-veil p-3 pt-8 text-sm">
-                  {a.title}
-                </figcaption>
-              </figure>
-            ))}
+            {media.map((a) =>
+              a.image ? (
+                <figure key={a.id} className="relative overflow-hidden rounded-xl gold-frame">
+                  <MediaPreview src={a.image} alt={a.title} className="aspect-4/5 w-full" />
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-veil p-3 pt-8 text-sm">
+                    {a.title}
+                  </figcaption>
+                </figure>
+              ) : null,
+            )}
           </div>
           <div className="mt-8">
             <SectionTitle>{t("ellene.exclusive")}</SectionTitle>

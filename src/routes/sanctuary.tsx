@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { Check, Crown, Lock, Play } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
@@ -10,6 +10,8 @@ import { PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
 import { CreationForm, CreationModeration } from "@/components/mh/creation-studio";
 import { GalleryTaxonomyManager } from "@/components/mh/gallery-taxonomy-manager";
+import { closeGalleryTaxonomyManager } from "@/lib/gallery-taxonomy-ui";
+import { MediaPreview } from "@/components/mh/media-preview";
 import { useGalleryTaxonomy } from "@/lib/use-gallery-taxonomy";
 import { api } from "@/lib/api/client";
 import { toast } from "sonner";
@@ -40,7 +42,6 @@ function Sanctuary() {
   const taxonomy = useGalleryTaxonomy("sanctuary");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { hash } = useLocation();
   const [item, setItem] = useState<PremiumItem | null>(null);
   const canModerate = role === "admin" || role === "ellene";
   const creations = state.sanctuaryCreations.filter(
@@ -59,23 +60,6 @@ function Sanctuary() {
       toast.error(t("error.server"));
     }
   };
-  useEffect(() => {
-    if (!hash || state.premium.length === 0) return undefined;
-    const target = document.getElementById(hash);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (!target) return undefined;
-    target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
-    const timer = window.setTimeout(
-      () =>
-        target.classList.remove(
-          "ring-2",
-          "ring-primary",
-          "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
-        ),
-      3500,
-    );
-    return () => window.clearTimeout(timer);
-  }, [hash, state.premium]);
   return (
     <div>
       <PageHeader
@@ -174,9 +158,10 @@ function Sanctuary() {
             <Button
               size="sm"
               variant={!search.cat || search.cat === "all" ? "default" : "outline"}
-              onClick={() =>
-                navigate({ to: ".", search: (previous) => ({ ...previous, cat: "all" }) })
-              }
+              onClick={() => {
+                closeGalleryTaxonomyManager();
+                navigate({ to: ".", search: (previous) => ({ ...previous, cat: "all" }) });
+              }}
             >
               {t("common.all")}
             </Button>
@@ -185,9 +170,13 @@ function Sanctuary() {
                 key={category.slug}
                 size="sm"
                 variant={search.cat === category.slug ? "default" : "outline"}
-                onClick={() =>
-                  navigate({ to: ".", search: (previous) => ({ ...previous, cat: category.slug }) })
-                }
+                onClick={() => {
+                  closeGalleryTaxonomyManager();
+                  navigate({
+                    to: ".",
+                    search: (previous) => ({ ...previous, cat: category.slug }),
+                  });
+                }}
               >
                 {state.lang === "fr" ? category.titleFr : category.title}
               </Button>
@@ -230,25 +219,17 @@ function Sanctuary() {
                   key={creation.id}
                   className="overflow-hidden rounded-xl border border-border bg-card"
                 >
-                  {creation.type === "video" && creation.mediaUrl ? (
-                    <video
-                      src={creation.mediaUrl}
-                      poster={creation.image}
-                      controls
-                      controlsList="nodownload"
-                      playsInline
-                      preload="metadata"
-                      className="aspect-square w-full object-cover"
-                    />
-                  ) : (
-                    <img
-                      src={creation.image}
-                      alt={creation.title}
-                      draggable={false}
-                      loading="lazy"
-                      className="aspect-square w-full object-cover"
-                    />
-                  )}
+                  <MediaPreview
+                    src={
+                      creation.type === "video"
+                        ? (creation.mediaUrl ?? creation.image)
+                        : creation.image
+                    }
+                    type={creation.type}
+                    poster={creation.type === "video" ? creation.image : undefined}
+                    alt={creation.title}
+                    className="aspect-square w-full"
+                  />
                   <div className="p-4">
                     <h3 className="font-display text-lg font-semibold">{creation.title}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -297,7 +278,11 @@ function Sanctuary() {
                 <DialogDescription>{t("sanctuary.demoPlay")}</DialogDescription>
               </DialogHeader>
               <div className="relative overflow-hidden rounded-lg">
-                <img src={item.image} alt="" className="aspect-video w-full object-cover" />
+                <img
+                  src={item.image}
+                  alt=""
+                  className="mx-auto max-h-[55dvh] max-w-full object-contain sm:max-h-[65dvh]"
+                />
                 <span className="absolute inset-0 flex items-center justify-center">
                   <Play className="size-14 text-primary" />
                 </span>

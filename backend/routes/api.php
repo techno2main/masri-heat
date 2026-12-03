@@ -61,6 +61,7 @@ return [
     ['GET', '/posts', [PostController::class, 'index']],
     ['POST', '/posts', [PostController::class, 'store']],
     ['PATCH', '/posts/{id}/category', [PostController::class, 'updateCategory']],
+    ['PATCH', '/posts/{id}/framing', [PostController::class, 'updateFraming']],
     ['GET', '/posts/{id}', [PostController::class, 'show']],
     ['DELETE', '/posts/{id}', [PostController::class, 'destroy']],
     ['POST', '/posts/{id}/reactions', [PostController::class, 'react']],

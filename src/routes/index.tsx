@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Crown, Landmark, Lock } from "lucide-react";
 import { useStore } from "@/lib/store-context";
-import { fmtDate, fmtDateTime, fmtNumber, pageHead } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, fmtNumber, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
 import { PostCard, SectionTitle } from "@/components/mh/ui";
 import { Button } from "@/components/ui/button";
+import { MediaPreview } from "@/components/mh/media-preview";
 
 export const Route = createFileRoute("/")({
   head: () =>
@@ -37,16 +38,22 @@ function Home() {
     { label: t("home.stat.live"), value: next ? fmtDate(next.date, state.lang) : "—" },
   ];
   return (
-    <div className="space-y-10">
-      <section className="relative overflow-hidden rounded-2xl gold-frame">
+    <div className="min-w-0 space-y-10">
+      <section className="relative h-88 overflow-hidden rounded-2xl gold-frame sm:h-104">
         <img
           src={IMG.templeHero}
           alt=""
           fetchPriority="high"
-          className="h-88 w-full object-cover sm:h-104"
+          className="absolute inset-0 size-full object-cover"
         />
-        <div className="absolute inset-0 bg-veil" />
-        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
+        <MediaPreview
+          src={IMG.templeHero}
+          alt={t("home.heroTitle")}
+          triggerOnly
+          className="absolute right-4 top-4 z-20 size-10 rounded-full bg-background/50 p-2"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-veil" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-6 sm:p-10">
           <p className="text-sm uppercase tracking-[0.3em] text-primary">
             {t("home.welcome", { name: me?.displayName.split(" ")[0] ?? "" })}
           </p>
@@ -55,15 +62,36 @@ function Home() {
             {t("home.heroTitle")}
           </h1>
           <p className="mt-3 max-w-xl text-foreground/85">{t("home.heroText")}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button asChild className="bg-gold shadow-gold">
-              <Link to="/wall">
-                {t("nav.wall")} <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/ellene">{t("nav.ellene")}</Link>
-            </Button>
+          <div className="pointer-events-auto mt-5 flex flex-wrap gap-3">
+            {state.homeTabs.map((tab, index) => {
+              const links = {
+                wall: { to: "/wall", key: "nav.wall" },
+                ellene: { to: "/ellene", key: "nav.ellene" },
+                sanctuary: { to: "/sanctuary", key: "nav.sanctuary" },
+                newsletters: { to: "/newsletters", key: "nav.newsletters" },
+                members: { to: "/members", key: "nav.members" },
+                events: { to: "/events", key: "nav.events" },
+                gallery: { to: "/gallery", key: "nav.gallery" },
+                shop: { to: "/shop", key: "nav.shop" },
+                oracle: { to: "/oracle", key: "nav.oracle" },
+                membership: { to: "/membership", key: "nav.membership" },
+              } as const;
+              const link = links[tab as keyof typeof links];
+              if (!link) return null;
+              return (
+                <Button
+                  key={tab}
+                  asChild
+                  className={index === 0 ? "bg-gold shadow-gold" : ""}
+                  variant={index === 0 ? "default" : "outline"}
+                >
+                  <Link to={link.to as never}>
+                    {t(link.key)}
+                    {index === 0 && <ArrowRight />}
+                  </Link>
+                </Button>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -79,8 +107,8 @@ function Home() {
         ))}
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section>
+      <div className="grid min-w-0 gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <section className="min-w-0">
           <SectionTitle
             action={
               <Link to="/wall" className="text-sm text-muted-foreground hover:text-primary">
@@ -96,7 +124,7 @@ function Home() {
             ))}
           </div>
         </section>
-        <aside className="space-y-10">
+        <aside className="min-w-0 space-y-10">
           <section>
             <SectionTitle>{t("home.announcements")}</SectionTitle>
             <div className="space-y-3">
@@ -104,6 +132,7 @@ function Home() {
                 <Link
                   key={a.id}
                   to="/ellene"
+                  hash={`announcement-${a.id}`}
                   className="block rounded-xl border border-primary/30 bg-card p-4 hover:border-primary"
                 >
                   <div className="text-xs text-primary">{fmtDate(a.date, state.lang)}</div>
@@ -117,25 +146,90 @@ function Home() {
             <SectionTitle>{t("home.upcoming")}</SectionTitle>
             <div className="space-y-3">
               {upcoming.map((e) => (
-                <Link
+                <article
                   key={e.id}
-                  to="/events"
                   className="flex gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/60"
                 >
-                  <img
-                    src={e.image}
-                    alt=""
-                    loading="lazy"
-                    className="size-16 shrink-0 rounded-md object-cover"
-                  />
-                  <div className="min-w-0">
-                    <div className="truncate font-medium">{e.title}</div>
+                  <MediaPreview src={e.image} alt="" className="size-16 shrink-0 rounded-md" />
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to="/events"
+                      hash={`event-${e.id}`}
+                      className="block max-w-full truncate font-medium hover:text-primary"
+                    >
+                      {e.title}
+                    </Link>
                     <div className="text-xs text-muted-foreground">
                       {fmtDateTime(e.date, state.lang)}
                     </div>
                     <div className="mt-1 text-xs text-accent">{t(`events.kind.${e.kind}`)}</div>
                   </div>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section>
+            <SectionTitle
+              action={
+                <Link to="/oracle" className="text-sm text-muted-foreground hover:text-primary">
+                  {t("common.seeAll")}
                 </Link>
+              }
+            >
+              {t("nav.oracle")}
+            </SectionTitle>
+            <div className="space-y-3">
+              {state.polls.slice(0, 3).map((poll) => (
+                <Link
+                  key={poll.id}
+                  to="/oracle"
+                  hash={`poll-${poll.id}`}
+                  className="block min-w-0 rounded-xl border border-border bg-card p-3 hover:border-primary/60"
+                >
+                  <span className="block truncate font-medium">{poll.question}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {t("oracle.votes", {
+                      n: poll.options.reduce((total, option) => total + option.votes, 0),
+                    })}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+          <section>
+            <SectionTitle
+              action={
+                <Link to="/shop" className="text-sm text-muted-foreground hover:text-primary">
+                  {t("common.seeAll")}
+                </Link>
+              }
+            >
+              {t("nav.shop")}
+            </SectionTitle>
+            <div className="space-y-3">
+              {state.products.slice(0, 3).map((product) => (
+                <article
+                  key={product.id}
+                  className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3"
+                >
+                  <MediaPreview
+                    src={product.image}
+                    alt={product.name}
+                    className="size-14 shrink-0 rounded-md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to="/shop"
+                      hash={`product-${product.id}`}
+                      className="block truncate font-medium hover:text-primary"
+                    >
+                      {product.name}
+                    </Link>
+                    <div className="mt-1 text-xs text-primary">
+                      {fmtMoney(product.price, state.lang)}
+                    </div>
+                  </div>
+                </article>
               ))}
             </div>
           </section>
@@ -154,21 +248,21 @@ function Home() {
         </SectionTitle>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {state.gallery.slice(0, 4).map((g) => (
-            <Link
-              key={g.id}
-              to="/gallery"
-              className="group relative overflow-hidden rounded-xl gold-frame"
-            >
-              <img
+            <article key={g.id} className="overflow-hidden rounded-xl gold-frame">
+              <MediaPreview
                 src={g.image}
                 alt={g.title}
-                loading="lazy"
-                className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="aspect-square w-full"
+                mediaClassName="transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-veil p-3 pt-10 text-sm font-medium">
+              <Link
+                to="/gallery"
+                hash={`gallery-${g.id}`}
+                className="block bg-veil p-3 text-sm font-medium hover:text-primary"
+              >
                 {g.title}
-              </div>
-            </Link>
+              </Link>
+            </article>
           ))}
         </div>
       </section>

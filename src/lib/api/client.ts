@@ -103,6 +103,8 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   already_subscribed: "membership.alreadySubscribed",
   validation_failed: "error.validation",
   weak_password: "error.passwordWeak",
+  member_email_taken: "error.memberEmailTaken",
+  reset_token_invalid: "reset.invalid",
   invitation_invalid: "error.invitationInvalid",
   invitation_expired: "error.invitationInvalid",
   invitation_code_taken: "error.invitationCodeTaken",
@@ -112,6 +114,8 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   too_many_attempts: "error.tooManyAttempts",
   upload_too_large: "error.uploadTooLarge",
   category_in_use: "gallery.categoryInUse",
+  category_slug_taken: "gallery.categorySlugTaken",
+  migration_required: "wall.framingMigrationRequired",
   server_error: "error.server",
   request_failed: "error.server",
 };

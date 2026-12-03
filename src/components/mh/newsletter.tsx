@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MemberName } from "./ui";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { MediaPreview } from "@/components/mh/media-preview";
 
 /** Subscription status card: works for every demo account, persisted with the store. */
 export function NewsletterSubscription({ className }: { className?: string }) {
@@ -112,11 +113,11 @@ function NewsletterBlockArticle({ newsletter, index }: { newsletter: Newsletter;
     case "image":
       return (
         <figure key={key} className="my-6">
-          <img
+          <MediaPreview
             src={block.src}
             alt={block.caption ?? ""}
-            loading="lazy"
-            className="max-h-112 w-full rounded-lg object-cover"
+            className="max-h-112 w-full rounded-lg"
+            mediaClassName="max-h-112 object-cover"
           />
           {block.caption && (
             <figcaption className="mt-2 text-xs text-muted-foreground">{block.caption}</figcaption>
@@ -163,14 +164,15 @@ export function NewsletterArticle({
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="relative">
-        <img
+        <MediaPreview
           src={newsletter.cover}
-          alt=""
+          alt={newsletter.title}
           fetchPriority={latest ? "high" : "auto"}
-          className="h-52 w-full object-cover sm:h-72"
+          loading={latest ? "eager" : "lazy"}
+          className="h-52 w-full sm:h-72"
         />
-        <div className="absolute inset-0 bg-veil" />
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+        <div className="pointer-events-none absolute inset-0 bg-veil" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {latest && (
               <span className="rounded-full bg-gold px-2.5 py-0.5 font-bold uppercase tracking-wider text-primary-foreground">
@@ -213,20 +215,20 @@ export function NewsletterArticle({
 export function NewsletterCard({ newsletter }: { newsletter: Newsletter }) {
   const { t, state } = useStore();
   return (
-    <Link
-      to="/newsletters/$id"
-      params={{ id: newsletter.id }}
-      className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/60"
-    >
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/60">
       <div className="overflow-hidden">
-        <img
+        <MediaPreview
           src={newsletter.cover}
-          alt=""
-          loading="lazy"
-          className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          alt={newsletter.title}
+          className="h-36 w-full"
+          mediaClassName="transition-transform duration-500 group-hover:scale-105"
         />
       </div>
-      <div className="flex flex-1 flex-col p-4">
+      <Link
+        to="/newsletters/$id"
+        params={{ id: newsletter.id }}
+        className="flex flex-1 flex-col p-4"
+      >
         <div className="text-xs uppercase tracking-wider text-primary">
           {t("news.issue", { n: newsletter.issue })} · {fmtDate(newsletter.date, state.lang)}
         </div>
@@ -235,7 +237,7 @@ export function NewsletterCard({ newsletter }: { newsletter: Newsletter }) {
         <span className="mt-3 inline-flex items-center gap-1 text-sm text-primary">
           {t("news.read")} <ArrowRight className="size-4" />
         </span>
-      </div>
-    </Link>
+      </Link>
+    </article>
   );
 }

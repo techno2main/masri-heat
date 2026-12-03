@@ -1,7 +1,6 @@
 import { EmojiPicker } from "@/components/mh/emoji-picker";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "@tanstack/react-router";
 import { ImagePlus, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
@@ -22,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
 import { useGalleryTaxonomy } from "@/lib/use-gallery-taxonomy";
 import { GalleryTaxonomyManager } from "@/components/mh/gallery-taxonomy-manager";
+import { closeGalleryTaxonomyManager } from "@/lib/gallery-taxonomy-ui";
 
 export const Route = createFileRoute("/wall")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -39,7 +39,6 @@ function Wall() {
   const taxonomy = useGalleryTaxonomy("agora");
   const confirm = useConfirmAction();
   const search = Route.useSearch();
-  const { hash } = useLocation();
   const cat = search.cat ?? "all";
   const navigate = Route.useNavigate();
   const [text, setText] = useState("");
@@ -83,24 +82,6 @@ function Wall() {
       active = false;
     };
   }, [search.post, state.posts]);
-  useEffect(() => {
-    if (!hash || state.posts.length === 0) return;
-    const target = document.getElementById(hash);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (!target) return;
-    target.classList.add("ring-2", "ring-primary", "shadow-[0_0_30px_hsl(var(--primary)/0.28)]");
-    const timer = window.setTimeout(
-      () =>
-        target.classList.remove(
-          "ring-2",
-          "ring-primary",
-          "shadow-[0_0_30px_hsl(var(--primary)/0.28)]",
-        ),
-      3500,
-    );
-    return () => window.clearTimeout(timer);
-  }, [hash, state.posts]);
-
   const visiblePosts =
     focusedPost && !posts.some((post) => post.id === focusedPost.id)
       ? [...posts, focusedPost].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -237,7 +218,10 @@ function Wall() {
         {(["all", ...taxonomy.categories.map((category) => category.slug)] as const).map((c) => (
           <button
             key={c}
-            onClick={() => navigate({ to: ".", search: { cat: c } })}
+            onClick={() => {
+              closeGalleryTaxonomyManager();
+              navigate({ to: ".", search: { cat: c } });
+            }}
             className={cn(
               "shrink-0 rounded-full border px-3 py-1 text-sm transition-colors",
               cat === c

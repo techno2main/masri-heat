@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { MediaPreview } from "@/components/mh/media-preview";
 
 const CATS = ["apparel", "jewelry", "music", "digital"] as const;
 
@@ -27,17 +28,15 @@ export const Route = createFileRoute("/shop")({
   component: Shop,
 });
 
-function ProductCard({ p }: { p: Product }) {
+function ProductCard({ p, target = false }: { p: Product; target?: boolean }) {
   const { t, state, refresh } = useStore();
   const confirm = useConfirmAction();
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
-      <img
-        src={p.image}
-        alt={p.name}
-        loading="lazy"
-        className="aspect-square w-full object-cover"
-      />
+    <article
+      id={target ? `product-${p.id}` : undefined}
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow"
+    >
+      <MediaPreview src={p.image} alt={p.name} className="aspect-square w-full" />
       <div className="flex flex-1 flex-col p-4">
         <div className="text-xs uppercase tracking-wider text-accent">
           {p.digital ? t("shop.digital") : t("shop.physical")}
@@ -107,7 +106,11 @@ function Shop() {
               ) : (
                 cartItems.map(({ i, p }) => (
                   <div key={i} className="flex items-center gap-3">
-                    <img src={p.image} alt="" className="size-14 rounded-md object-cover" />
+                    <MediaPreview
+                      src={p.image}
+                      alt={p.name}
+                      className="size-14 shrink-0 rounded-md"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{p.name}</div>
                       <div className="text-sm text-primary">{fmtMoney(p.price, state.lang)}</div>
@@ -174,7 +177,7 @@ function Shop() {
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {list.map((p) => (
-          <ProductCard key={p.id} p={p} />
+          <ProductCard key={p.id} p={p} target />
         ))}
       </div>
     </div>
