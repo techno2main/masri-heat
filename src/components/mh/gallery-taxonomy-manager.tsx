@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Save, Trash2 } from "lucide-react";
+import { Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, apiErrorText } from "@/lib/api/client";
 import { useStore } from "@/lib/store-context";
@@ -21,6 +21,30 @@ function slugify(value: string) {
     .slice(0, 40);
 }
 
+const TAXONOMY_ROW_COLUMNS = "md:grid-cols-[repeat(3,minmax(0,1fr))_13.5rem]";
+
+function TaxonomyColumnHeaders({ collection = false }: { collection?: boolean }) {
+  const { t } = useStore();
+  return (
+    <>
+      <div
+        className={`grid gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary ${TAXONOMY_ROW_COLUMNS}`}
+      >
+        <span>{t("gallery.nameEn")}</span>
+        <span>{t("gallery.nameFr")}</span>
+        <span>{t("gallery.slug")}</span>
+        <span className="md:text-right">{t("gallery.actions")}</span>
+      </div>
+      {collection && (
+        <div className="grid gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary sm:grid-cols-2">
+          <span>{t("gallery.descriptionEn")}</span>
+          <span>{t("gallery.descriptionFr")}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
 function TaxonomyEditor({
   section,
   kind,
@@ -34,6 +58,7 @@ function TaxonomyEditor({
 }) {
   const { t } = useStore();
   const [slug, setSlug] = useState(value?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(false);
   const [title, setTitle] = useState(value?.title ?? "");
   const [titleFr, setTitleFr] = useState(value?.titleFr ?? "");
   const [description, setDescription] = useState(
@@ -52,6 +77,7 @@ function TaxonomyEditor({
       await api.post(`/gallery/${kind}`, {
         section,
         slug: key,
+        ...(value && !collection ? { previousSlug: value.slug } : {}),
         title: title.trim(),
         titleFr: titleFr.trim(),
         ...(collection ? { description, descriptionFr } : {}),
@@ -67,7 +93,9 @@ function TaxonomyEditor({
   const remove = async () => {
     setBusy(true);
     try {
-      await api.delete(`/gallery/${kind}/${encodeURIComponent(slug)}?section=${section}`);
+      await api.delete(
+        `/gallery/${kind}/${encodeURIComponent(value?.slug ?? slug)}?section=${section}`,
+      );
       toast.success(t("gallery.taxonomyDeleted"));
       onChanged();
     } catch (error) {
@@ -77,18 +105,24 @@ function TaxonomyEditor({
     }
   };
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
-      <div className="grid gap-2 sm:grid-cols-3">
-        <Input
-          disabled={Boolean(value)}
-          value={slug}
-          onChange={(e) => setSlug(e.target.value)}
-          placeholder={t("gallery.slug")}
-          aria-label={t("gallery.slug")}
-        />
+    <div
+      className={`space-y-2 rounded-lg border p-3 ${
+        value ? "border-border" : "border-primary/40 bg-primary/5"
+      }`}
+    >
+      {!value && (
+        <p className="flex items-center gap-2 text-sm font-semibold text-primary">
+          <Plus aria-hidden="true" className="size-4" />
+          {t(collection ? "gallery.addCollection" : "gallery.addCategory")}
+        </p>
+      )}
+      <div className={`grid gap-2 ${TAXONOMY_ROW_COLUMNS}`}>
         <Input
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (!slugEdited && (!collection || !value)) setSlug(slugify(e.target.value));
+          }}
           placeholder={t("gallery.nameEn")}
           aria-label={t("gallery.nameEn")}
         />
@@ -98,6 +132,32 @@ function TaxonomyEditor({
           placeholder={t("gallery.nameFr")}
           aria-label={t("gallery.nameFr")}
         />
+        <Input
+          disabled={collection}
+          value={slug}
+          onChange={(e) => {
+            setSlug(e.target.value);
+            setSlugEdited(Boolean(e.target.value.trim()));
+          }}
+          placeholder={t("gallery.slug")}
+          aria-label={t("gallery.slug")}
+        />
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <Button
+            size="sm"
+            disabled={busy || !title.trim() || !titleFr.trim()}
+            onClick={() => void save()}
+          >
+            {value ? <Save className="size-4" /> : <Plus className="size-4" />}
+            {t(value ? "common.save" : "gallery.add")}
+          </Button>
+          {value && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => void remove()}>
+              <Trash2 className="size-4" />
+              {t("common.delete")}
+            </Button>
+          )}
+        </div>
       </div>
       {collection && (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -115,22 +175,6 @@ function TaxonomyEditor({
           />
         </div>
       )}
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          disabled={busy || !title.trim() || !titleFr.trim()}
-          onClick={() => void save()}
-        >
-          <Save className="size-4" />
-          {t("common.save")}
-        </Button>
-        {value && (
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => void remove()}>
-            <Trash2 className="size-4" />
-            {t("common.delete")}
-          </Button>
-        )}
-      </div>
     </div>
   );
 }
@@ -150,13 +194,17 @@ export function GalleryTaxonomyManager({
 }) {
   const { t } = useStore();
   return (
-    <details className="mb-8 rounded-xl border border-primary/30 bg-card p-5">
+    <details
+      data-gallery-taxonomy-manager
+      className="mb-8 rounded-xl border border-primary/30 bg-card p-5"
+    >
       <summary className="cursor-pointer font-display text-xl font-semibold text-gold">
         {t("gallery.manageTaxonomy")}
       </summary>
       <div className={`mt-4 grid gap-6 ${showCollections ? "lg:grid-cols-2" : ""}`}>
         <section className="space-y-3">
           <h3 className="font-semibold">{t("gallery.categories")}</h3>
+          <TaxonomyColumnHeaders />
           <TaxonomyEditor section={section} kind="categories" onChanged={onChanged} />
           {categories.map((category) => (
             <TaxonomyEditor
@@ -171,6 +219,7 @@ export function GalleryTaxonomyManager({
         {showCollections && (
           <section className="space-y-3">
             <h3 className="font-semibold">{t("gallery.collections")}</h3>
+            <TaxonomyColumnHeaders collection />
             <TaxonomyEditor section={section} kind="collections" onChanged={onChanged} />
             {collections.map((collection) => (
               <TaxonomyEditor

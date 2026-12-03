@@ -158,12 +158,21 @@ final class ContentController
     {
         $context = Guard::requireRole($request, ['admin', 'ellene']);
         Csrf::assertValid($request, $context['session']);
-        $body = self::body($request, ['section', 'slug', 'title', 'titleFr']);
+        $body = self::body($request, ['section', 'slug', 'previousSlug', 'title', 'titleFr']);
         $section = $body['section'] ?? null;
         if (!is_string($section) || !in_array($section, ['agora', 'gallery', 'sanctuary'], true)) Response::error('validation_failed', 'The gallery section is invalid.', 422, [], $request->requestId);
         $slug = self::optionalSlug($body['slug'] ?? null, $request);
         if ($slug === null) Response::error('validation_failed', 'A category slug is required.', 422, [], $request->requestId);
-        Gallery::saveCategory($section, $slug, self::text($body['title'] ?? null, 'English category title', 1, 120, $request), self::text($body['titleFr'] ?? null, 'French category title', 1, 120, $request));
+        $previousSlug = self::optionalSlug($body['previousSlug'] ?? null, $request);
+        $result = Gallery::saveCategory(
+            $section,
+            $slug,
+            self::text($body['title'] ?? null, 'English category title', 1, 120, $request),
+            self::text($body['titleFr'] ?? null, 'French category title', 1, 120, $request),
+            $previousSlug,
+        );
+        if ($result === 'not_found') Response::error('not_found', 'The category no longer exists.', 404, [], $request->requestId);
+        if ($result === 'taken') Response::error('category_slug_taken', 'This category ID is already in use.', 409, [], $request->requestId);
         Response::json(['data' => ['slug' => $slug]], 200, $request->requestId);
     }
 

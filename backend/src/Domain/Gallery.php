@@ -39,13 +39,64 @@ final class Gallery
         return ['categories' => $categories->fetchAll(PDO::FETCH_ASSOC), 'collections' => $collectionRows];
     }
 
-    public static function saveCategory(string $section, string $slug, string $title, string $titleFr): void
+    public static function saveCategory(
+        string $section,
+        string $slug,
+        string $title,
+        string $titleFr,
+        ?string $previousSlug = null,
+    ): string
     {
+        $pdo = Connection::pdo();
+        if ($previousSlug !== null) {
+            $pdo->beginTransaction();
+            try {
+                $existing = $pdo->prepare(
+                    'SELECT 1 FROM content_categories WHERE section = :section AND slug = :slug FOR UPDATE',
+                );
+                $existing->execute(['section' => $section, 'slug' => $previousSlug]);
+                if ($existing->fetchColumn() === false) {
+                    $pdo->rollBack();
+                    return 'not_found';
+                }
+
+                if ($previousSlug !== $slug) {
+                    $duplicate = $pdo->prepare(
+                        'SELECT 1 FROM content_categories WHERE section = :section AND slug = :slug LIMIT 1',
+                    );
+                    $duplicate->execute(['section' => $section, 'slug' => $slug]);
+                    if ($duplicate->fetchColumn() !== false) {
+                        $pdo->rollBack();
+                        return 'taken';
+                    }
+                }
+
+                $query = $pdo->prepare(
+                    'UPDATE content_categories SET slug = :slug, title_en = :title, title_fr = :title_fr '
+                    . 'WHERE section = :section AND slug = :previous_slug',
+                );
+                $query->execute([
+                    'section' => $section,
+                    'slug' => $slug,
+                    'previous_slug' => $previousSlug,
+                    'title' => $title,
+                    'title_fr' => $titleFr,
+                ]);
+                // The taxonomy foreign keys cascade this stable ID change to posts and creations.
+                $pdo->commit();
+                return 'saved';
+            } catch (Throwable $error) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $error;
+            }
+        }
+
         $query = Connection::pdo()->prepare(
             'INSERT INTO content_categories (section, slug, title_en, title_fr) VALUES (:section, :slug, :title, :title_fr) '
             . 'ON DUPLICATE KEY UPDATE title_en = VALUES(title_en), title_fr = VALUES(title_fr)',
         );
         $query->execute(['section' => $section, 'slug' => $slug, 'title' => $title, 'title_fr' => $titleFr]);
+        return 'saved';
     }
 
     public static function deleteCategory(string $section, string $slug): bool
