@@ -379,7 +379,7 @@ function ExclusiveRubricCard({
             ref={track}
             onScroll={updateActive}
             role="region"
-            className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scrollbar-none [&::-webkit-scrollbar]:hidden"
             aria-label={title}
           >
             {items.map((item) => {
@@ -396,7 +396,7 @@ function ExclusiveRubricCard({
                       type={playable ? "video" : "image"}
                       poster={playable ? item.image : undefined}
                       alt={item.title}
-                      className="aspect-[4/3] w-full"
+                      className="aspect-4/3 w-full"
                       mediaClassName="object-cover"
                     />
                     {!isPremium && (
@@ -414,7 +414,7 @@ function ExclusiveRubricCard({
                     <h4 className="line-clamp-2 min-h-10 text-sm font-semibold sm:text-base">
                       {item.title}
                     </h4>
-                    <p className="mt-1 line-clamp-3 min-h-[3.75rem] text-xs text-muted-foreground sm:text-sm">
+                    <p className="mt-1 line-clamp-3 min-h-15 text-xs text-muted-foreground sm:text-sm">
                       {item.description}
                     </p>
                   </div>
@@ -430,7 +430,7 @@ function ExclusiveRubricCard({
           </footer>
         </>
       ) : (
-        <p className="flex aspect-[4/3] items-center justify-center px-4 text-center text-sm text-muted-foreground">
+        <p className="flex aspect-4/3 items-center justify-center px-4 text-center text-sm text-muted-foreground">
           {t("ellene.rubric.empty")}
         </p>
       )}
