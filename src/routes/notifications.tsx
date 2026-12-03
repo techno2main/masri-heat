@@ -103,7 +103,7 @@ function Notifications() {
         "/events": "nav.events",
         "/admin": "nav.admin",
         "/ellene": "nav.ellene",
-        "/sanctuary": "nav.sanctuary",
+        "/sanctuary": "nav.ellene",
         "/membership": "nav.membership",
         "/shop": "nav.shop",
         "/oracle": "nav.oracle",

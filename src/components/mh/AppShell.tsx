@@ -5,7 +5,6 @@ import {
   ArrowUp,
   Bell,
   Calendar,
-  Clapperboard,
   ClipboardList,
   Crown,
   Gem,
@@ -47,7 +46,6 @@ type NavItem = {
     | "/events"
     | "/newsletters"
     | "/ellene"
-    | "/sanctuary"
     | "/gallery"
     | "/oracle"
     | "/shop"
@@ -69,7 +67,6 @@ const NAV: NavItem[] = [
   { to: "/notifications", key: "nav.notifications", icon: Bell },
   { to: "/membership", key: "nav.membership", icon: Gem },
   { to: "/ellene", key: "nav.ellene", icon: Crown },
-  { to: "/sanctuary", key: "nav.sanctuary", icon: Clapperboard },
 ];
 const PUBLIC = ["/login", "/join", "/reset-password"];
 

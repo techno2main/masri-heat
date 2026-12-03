@@ -9,7 +9,7 @@ use PDO;
 
 final class Stats
 {
-    private const HOME_TAB_IDS = ['wall', 'ellene', 'sanctuary', 'newsletters', 'members', 'events', 'gallery', 'shop', 'oracle', 'membership'];
+    private const HOME_TAB_IDS = ['wall', 'ellene', 'newsletters', 'members', 'events', 'gallery', 'shop', 'oracle', 'membership'];
 
     public static function homeTabs(): array
     {
@@ -17,13 +17,21 @@ final class Stats
         $statement->execute(['setting_key' => 'home_tabs']);
         $value = $statement->fetchColumn();
         $tabs = is_string($value) ? json_decode($value, true) : null;
-        if (!is_array($tabs) || !array_is_list($tabs)) return ['wall', 'ellene', 'sanctuary'];
-        return array_values(array_slice(array_unique(array_filter($tabs, static fn ($tab): bool => is_string($tab) && in_array($tab, self::HOME_TAB_IDS, true))), 0, 5));
+        if (!is_array($tabs) || !array_is_list($tabs)) return ['wall', 'ellene'];
+        $tabs = array_map(
+            static fn (string $tab): string => $tab === 'sanctuary' ? 'ellene' : $tab,
+            array_filter($tabs, static fn ($tab): bool => is_string($tab)),
+        );
+        return array_values(array_slice(array_unique(array_filter($tabs, static fn ($tab): bool => in_array($tab, self::HOME_TAB_IDS, true))), 0, 5));
     }
 
     public static function saveHomeTabs(array $tabs): array
     {
-        $tabs = array_values(array_unique($tabs));
+        $tabs = array_map(
+            static fn (string $tab): string => $tab === 'sanctuary' ? 'ellene' : $tab,
+            array_filter($tabs, static fn ($tab): bool => is_string($tab)),
+        );
+        $tabs = array_values(array_unique(array_filter($tabs, static fn ($tab): bool => in_array($tab, self::HOME_TAB_IDS, true))));
         $statement = Connection::pdo()->prepare('INSERT INTO settings (setting_key, value) VALUES (:setting_key, :value) ON DUPLICATE KEY UPDATE value = VALUES(value)');
         $statement->execute(['setting_key' => 'home_tabs', 'value' => json_encode($tabs, JSON_THROW_ON_ERROR)]);
         return $tabs;

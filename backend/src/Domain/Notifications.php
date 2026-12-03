@@ -175,7 +175,7 @@ final class Notifications
             $actorId,
             'premium',
             $actorName . ' published new Premium content: ' . $title,
-            '/sanctuary',
+            '/ellene',
             'premium_item',
             $itemId,
         );
@@ -304,7 +304,7 @@ final class Notifications
                         ? '/wall?post=' . rawurlencode($row['comment_post_public_id']) . '#comment-' . $row['comment_public_id']
                         : '/wall?unavailable=1',
                     'announcement' => is_string($row['announcement_public_id']) ? '/ellene#announcement-' . $row['announcement_public_id'] : '/ellene?unavailable=1',
-                    'premium_item' => is_string($row['premium_public_id']) ? '/sanctuary#premium-' . $row['premium_public_id'] : '/sanctuary?unavailable=1',
+                    'premium_item' => is_string($row['premium_public_id']) ? '/ellene#premium-' . $row['premium_public_id'] : '/ellene?unavailable=1',
                     default => (string) $row['link'],
                 },
                 'subjectType' => $row['subject_type'] === null ? null : (string) $row['subject_type'],

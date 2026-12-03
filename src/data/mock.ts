@@ -576,7 +576,7 @@ export const NOTIFICATIONS: NotificationItem[] = [
     kind: "premium",
     text: "New in the Sanctuary: Behind the Gold, Part I",
     createdAt: "2026-11-27T18:00:00Z",
-    link: "/sanctuary",
+    link: "/ellene",
   },
   {
     id: "n6",
@@ -932,7 +932,7 @@ export const NEWSLETTERS: Newsletter[] = [
           "Available in the Sanctuary for every Premium member",
         ],
       },
-      { kind: "link", label: "Watch in the Sanctuary", to: "/sanctuary" },
+      { kind: "link", label: "Watch in the Secret Chamber", to: "/ellene" },
       { kind: "heading", text: "Winter collection, first stitch" },
       {
         kind: "paragraph",

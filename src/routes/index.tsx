@@ -67,7 +67,6 @@ function Home() {
               const links = {
                 wall: { to: "/wall", key: "nav.wall" },
                 ellene: { to: "/ellene", key: "nav.ellene" },
-                sanctuary: { to: "/sanctuary", key: "nav.sanctuary" },
                 newsletters: { to: "/newsletters", key: "nav.newsletters" },
                 members: { to: "/members", key: "nav.members" },
                 events: { to: "/events", key: "nav.events" },
@@ -270,7 +269,7 @@ function Home() {
       <section>
         <SectionTitle
           action={
-            <Link to="/sanctuary" className="text-sm text-muted-foreground hover:text-primary">
+            <Link to="/ellene" className="text-sm text-muted-foreground hover:text-primary">
               {t("common.seeAll")}
             </Link>
           }
@@ -281,7 +280,7 @@ function Home() {
           {state.premium.slice(0, 3).map((p) => (
             <Link
               key={p.id}
-              to="/sanctuary"
+              to="/ellene"
               className="relative overflow-hidden rounded-xl border border-border"
             >
               <img

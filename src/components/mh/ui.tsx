@@ -6,7 +6,6 @@ import {
   Bell,
   Calendar,
   Crop,
-  Clapperboard,
   ClipboardList,
   Crown,
   Gem,
@@ -148,11 +147,9 @@ export function PageHeader({
                         ? Bell
                         : pathname === "/ellene"
                           ? Crown
-                          : pathname === "/sanctuary"
-                            ? Clapperboard
-                            : pathname.startsWith("/admin")
-                              ? Shield
-                              : null;
+                          : pathname.startsWith("/admin")
+                            ? Shield
+                            : null;
   if (image) {
     return (
       <section className="relative mb-8 overflow-hidden rounded-xl gold-frame">

@@ -824,7 +824,6 @@ function Admin() {
                 [
                   ["wall", "nav.wall"],
                   ["ellene", "nav.ellene"],
-                  ["sanctuary", "nav.sanctuary"],
                   ["newsletters", "nav.newsletters"],
                   ["members", "nav.members"],
                   ["events", "nav.events"],

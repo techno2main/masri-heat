@@ -36,7 +36,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "A private, invitation-only community around Ellene Masri: music, AI art, events and the Sanctuary.",
+          "A private, invitation-only community around Ellene Masri: music, AI art, events and exclusive content.",
       },
       { name: "author", content: "MASRI HEAT" },
       { property: "og:title", content: "MASRI HEAT" },

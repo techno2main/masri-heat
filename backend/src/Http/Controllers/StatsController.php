@@ -38,6 +38,7 @@ final class StatsController
         if ($request->jsonError !== null || !is_array($request->json) || array_is_list($request->json) || !isset($request->json['tabs']) || !is_array($request->json['tabs']) || !array_is_list($request->json['tabs'])) {
             Response::error('validation_failed', 'A list of home tabs is required.', 422, [], $request->requestId);
         }
+        // Accept the retired ID during the transition; Stats canonicalizes it to "ellene".
         $allowed = ['wall', 'ellene', 'sanctuary', 'newsletters', 'members', 'events', 'gallery', 'shop', 'oracle', 'membership'];
         $tabs = $request->json['tabs'];
         if (count($tabs) > 5 || count(array_unique($tabs)) !== count($tabs) || array_filter($tabs, static fn ($tab): bool => !is_string($tab) || !in_array($tab, $allowed, true)) !== []) {

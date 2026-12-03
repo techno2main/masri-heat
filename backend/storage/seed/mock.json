@@ -631,7 +631,7 @@
             "kind": "premium",
             "text": "New in the Sanctuary: Behind the Gold, Part I",
             "createdAt": "2026-11-27T18:00:00Z",
-            "link": "/sanctuary"
+            "link": "/ellene"
         },
         {
             "id": "n6",
@@ -998,8 +998,8 @@
                 },
                 {
                     "kind": "link",
-                    "label": "Watch in the Sanctuary",
-                    "to": "/sanctuary"
+                    "label": "Watch in the Secret Chamber",
+                    "to": "/ellene"
                 },
                 {
                     "kind": "heading",

@@ -96,7 +96,7 @@ const initial = (): State => ({
   gallery: [],
   sanctuaryCreations: [],
   premium: [],
-  homeTabs: ["wall", "ellene", "sanctuary"],
+  homeTabs: ["wall", "ellene"],
   products: [],
   newsletters: [],
   notifications: [],
@@ -233,7 +233,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         gallery: gallery.data,
         sanctuaryCreations: sanctuaryCreations.data,
         premium: premiumItems,
-        homeTabs: home.homeTabs ?? ["wall", "ellene", "sanctuary"],
+        homeTabs: [
+          ...new Set(
+            (home.homeTabs ?? ["wall", "ellene"]).map((tab) =>
+              tab === "sanctuary" ? "ellene" : tab,
+            ),
+          ),
+        ],
         products: productsWithNumbers,
         cart: cart.items.flatMap((item) =>
           Array.from({ length: item.quantity }, () => item.product.id),
