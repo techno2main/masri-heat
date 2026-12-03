@@ -704,6 +704,8 @@ export const PREMIUM: PremiumItem[] = [
   {
     id: "s1",
     kind: "video",
+    rubric: "creations",
+    mediaType: "image",
     title: "Behind the Gold, Part I",
     image: IMG.elleneStage,
     duration: "18:42",
@@ -712,6 +714,8 @@ export const PREMIUM: PremiumItem[] = [
   {
     id: "s2",
     kind: "bts",
+    rubric: "behind_the_scenes",
+    mediaType: "image",
     title: "Rehearsal Diaries",
     image: IMG.eventLive,
     duration: "09:15",
@@ -720,6 +724,8 @@ export const PREMIUM: PremiumItem[] = [
   {
     id: "s3",
     kind: "creation",
+    rubric: "creations",
+    mediaType: "image",
     title: "The Sealed Door: Full Series",
     image: IMG.sanctuary,
     description: "Demo: a 12-piece AI art series in full resolution.",
@@ -727,6 +733,8 @@ export const PREMIUM: PremiumItem[] = [
   {
     id: "s4",
     kind: "announcement",
+    rubric: "announcements",
+    mediaType: "image",
     title: "Members-first ticket window",
     image: IMG.templeHero,
     description: "Demo: premium members get early access to future event tickets.",
@@ -734,6 +742,8 @@ export const PREMIUM: PremiumItem[] = [
   {
     id: "s5",
     kind: "collection",
+    rubric: "creations",
+    mediaType: "image",
     title: "Digital Pantheon Wallpapers",
     image: IMG.queen,
     description: "Demo: phone and desktop wallpapers from the Pantheon collection.",
@@ -741,6 +751,8 @@ export const PREMIUM: PremiumItem[] = [
   {
     id: "s6",
     kind: "video",
+    rubric: "creations",
+    mediaType: "image",
     title: "Acoustic Session in the Hall",
     image: IMG.pyramidCity,
     duration: "24:03",

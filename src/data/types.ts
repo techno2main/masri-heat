@@ -64,6 +64,9 @@ export type Announcement = {
   body: string;
   date: string;
   image?: string;
+  mediaId?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "image" | "video";
   kind: "news" | "announcement" | "photo" | "video";
 };
 
@@ -153,6 +156,12 @@ export type PremiumItem = {
   id: string;
   title: string;
   kind: "video" | "bts" | "creation" | "announcement" | "collection";
+  rubric?: "announcements" | "behind_the_scenes" | "creations";
+  mediaType?: "image" | "video";
+  mediaUrl?: string;
+  mediaId?: string | null;
+  assetId?: string | null;
+  status?: "draft" | "published" | "archived";
   image: string;
   duration?: string;
   description: string;

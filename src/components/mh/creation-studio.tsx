@@ -24,11 +24,13 @@ export function CreationForm({
   categories,
   collections,
   onSubmitted,
+  collapsible = false,
 }: {
   section: CreationSection;
   categories: GalleryCategory[];
   collections: GalleryCollection[];
   onSubmitted: () => void;
+  collapsible?: boolean;
 }) {
   const { t, state } = useStore();
   const [title, setTitle] = useState("");
@@ -40,6 +42,7 @@ export function CreationForm({
   const [mediaType, setMediaType] = useState<"image" | "video">("image");
   const [preview, setPreview] = useState("");
   const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(!collapsible);
 
   useEffect(() => {
     if (!categories.some((item) => item.slug === category)) setCategory(categories[0]?.slug ?? "");
@@ -94,6 +97,7 @@ export function CreationForm({
       setFile(null);
       setCollection("none");
       onSubmitted();
+      if (collapsible) setOpen(false);
       toast.success(t("creation.submitted"));
     } catch (error) {
       toast.error(apiErrorText(t, error));
@@ -102,9 +106,26 @@ export function CreationForm({
     }
   };
 
+  if (collapsible && !open) {
+    return (
+      <div className="my-8">
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+          <ImagePlus /> {t("creation.post")}
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <section className="mb-8 rounded-xl border border-primary/30 bg-card p-5">
-      <h2 className="mb-1 font-display text-xl font-semibold text-gold">{t("creation.share")}</h2>
+      <div className="mb-1 flex items-start justify-between gap-3">
+        <h2 className="font-display text-xl font-semibold text-gold">{t("creation.share")}</h2>
+        {collapsible && (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+            <X /> {t("common.close")}
+          </Button>
+        )}
+      </div>
       <p className="mb-4 text-sm text-muted-foreground">{t("creation.reviewNotice")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Input
