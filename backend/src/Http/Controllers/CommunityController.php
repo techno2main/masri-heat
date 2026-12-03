@@ -107,7 +107,7 @@ final class CommunityController
     {Guard::requireActiveMember($r);Response::json(['data'=>Announcements::published()],200,$r->requestId);}
     public static function saveAnnouncement(Request $r,array $p=[]): never
     {
-        $c=Guard::requireRole($r,['ellene']);Csrf::assertValid($r,$c['session']);$id=$p['id']??null;
+        $c=Guard::requireRole($r,['admin','ellene']);Csrf::assertValid($r,$c['session']);$id=$p['id']??null;
         $b=self::body($r,['kind','title','body','mediaId','publishedOn','status']);if(is_string($id)){$existing=Announcements::editable($id);if($existing===null){Response::error('announcement_not_found','The announcement was not found.',404,[],$r->requestId);}$b=array_replace($existing,$b);}$kind=$b['kind']??null;
         if(!is_string($kind)||!in_array($kind,['news','announcement','photo','video'],true)){Response::error('validation_failed','The announcement kind is invalid.',422,[],$r->requestId);}
         $title=self::text($b['title']??null,'title',1,160,$r);$body=self::text($b['body']??null,'body',1,20000,$r);
@@ -119,7 +119,7 @@ final class CommunityController
         Response::json(['data'=>$item],$id===null?201:200,$r->requestId);
     }
     public static function archiveAnnouncement(Request $r,array $p=[]): never
-    {$c=Guard::requireRole($r,['ellene']);Csrf::assertValid($r,$c['session']);if(!Announcements::archive(self::id($p,$r),(int)$c['member']['id'])){Response::error('announcement_not_found','The announcement was not found.',404,[],$r->requestId);}Response::noContent($r->requestId);}
+    {$c=Guard::requireRole($r,['admin','ellene']);Csrf::assertValid($r,$c['session']);if(!Announcements::archive(self::id($p,$r),(int)$c['member']['id'])){Response::error('announcement_not_found','The announcement was not found.',404,[],$r->requestId);}Response::noContent($r->requestId);}
 
     private static function body(Request $r,array $allowed): array
     {if($r->jsonError!==null){Response::error('invalid_json','The request body must contain valid JSON.',400,[],$r->requestId);}if(!is_array($r->json)||($r->json!==[]&&array_is_list($r->json))){Response::error('validation_failed','A JSON object is required.',422,[],$r->requestId);}$unknown=array_diff(array_map('strval',array_keys($r->json)),$allowed);if($unknown!==[]){Response::error('validation_failed','The request contains unsupported fields.',422,['unknownFields'=>array_values($unknown)],$r->requestId);}return $r->json;}

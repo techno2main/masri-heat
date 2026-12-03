@@ -223,6 +223,30 @@ final class ContentController
     }
 
     /** @param array<string, string> $parameters */
+    public static function updateSanctuaryItem(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['title', 'description', 'tool', 'category', 'collection']);
+        $category = self::optionalSlug($body['category'] ?? null, $request);
+        if ($category === null) Response::error('validation_failed', 'A category is required.', 422, [], $request->requestId);
+        $collection = self::optionalSlug($body['collection'] ?? null, $request);
+        try {
+            $saved = Gallery::updateSanctuaryItem(self::pathId($parameters, $request), [
+                'title' => self::text($body['title'] ?? null, 'title', 1, 160, $request),
+                'description' => self::text($body['description'] ?? null, 'description', 1, 5000, $request),
+                'tool' => self::optionalText($body['tool'] ?? '', 'tool', 120, $request),
+                'category' => $category,
+                'collection' => $collection,
+            ], (int) $context['member']['id']);
+        } catch (InvalidArgumentException $error) {
+            Response::error('validation_failed', $error->getMessage(), 422, [], $request->requestId);
+        }
+        if (!$saved) Response::error('not_found', 'The published creation was not found.', 404, [], $request->requestId);
+        Response::json(['data' => ['saved' => true]], 200, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
     public static function gallery(Request $request, array $parameters = []): never
     {
         Guard::requireActiveMember($request);
@@ -335,6 +359,62 @@ final class ContentController
     {
         Guard::requireRole($request, ['premium', 'admin', 'ellene']);
         Response::json(['data' => Premium::published()], 200, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
+    public static function manageablePremiumItems(Request $request, array $parameters = []): never
+    {
+        Guard::requireRole($request, ['admin', 'ellene']);
+        Response::json(['data' => Premium::manageable()], 200, $request->requestId);
+    }
+
+    /** @param array<string, string> $parameters */
+    public static function savePremiumItem(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $pathId = $parameters['id'] ?? null;
+        $body = self::body($request, [
+            'title', 'description', 'rubric', 'mediaId', 'assetId', 'duration', 'status',
+        ]);
+        $title = self::text($body['title'] ?? null, 'title', 1, 160, $request);
+        $description = self::text($body['description'] ?? null, 'description', 1, 10000, $request);
+        $rubric = $body['rubric'] ?? null;
+        if (!is_string($rubric) || !in_array($rubric, ['announcements', 'behind_the_scenes', 'creations'], true)) {
+            Response::error('validation_failed', 'The content rubric is invalid.', 422, [], $request->requestId);
+        }
+        $status = $body['status'] ?? 'published';
+        if (!is_string($status) || !in_array($status, ['draft', 'published', 'archived'], true)) {
+            Response::error('validation_failed', 'The content status is invalid.', 422, [], $request->requestId);
+        }
+        $duration = null;
+        if (isset($body['duration']) && $body['duration'] !== '') {
+            if (!is_string($body['duration']) || preg_match('/\A([0-9]{1,4}):([0-5][0-9])\z/D', $body['duration'], $parts) !== 1) {
+                Response::error('validation_failed', 'The duration must use minutes:seconds.', 422, [], $request->requestId);
+            }
+            $duration = (int) $parts[1] * 60 + (int) $parts[2];
+        }
+        try {
+            $item = Premium::save(
+                is_string($pathId) ? self::pathId($parameters, $request) : null,
+                [
+                    'title' => $title,
+                    'description' => $description,
+                    'rubric' => $rubric,
+                    'mediaId' => self::optionalPublicId($body['mediaId'] ?? null, 'mediaId', $request),
+                    'assetId' => self::optionalPublicId($body['assetId'] ?? null, 'assetId', $request),
+                    'durationSeconds' => $duration,
+                    'status' => $status,
+                ],
+                (int) $context['member']['id'],
+            );
+        } catch (\InvalidArgumentException $error) {
+            Response::error('validation_failed', $error->getMessage(), 422, [], $request->requestId);
+        }
+        if ($item === []) {
+            Response::error('premium_item_not_found', 'The premium item was not found.', 404, [], $request->requestId);
+        }
+        Response::json(['data' => $item], $pathId === null ? 201 : 200, $request->requestId);
     }
 
     /** @param array<string, mixed> $body

@@ -22,8 +22,11 @@ final class Announcements
     /** @return list<array<string,mixed>> */
     public static function published(): array
     {
-        $q=Connection::pdo()->query("SELECT a.public_id,a.kind,a.title,a.body,a.published_on,m.public_id AS media_id FROM announcements a LEFT JOIN media_assets m ON m.id=a.media_id WHERE a.status='published' ORDER BY a.published_on DESC,a.id DESC");
+        $q=Connection::pdo()->query("SELECT a.public_id,a.kind,a.title,a.body,a.published_on,m.public_id AS media_id,m.mime_type AS media_mime FROM announcements a LEFT JOIN media_assets m ON m.id=a.media_id WHERE a.status='published' ORDER BY a.published_on DESC,a.id DESC");
         return array_map(static fn(array $r):array=>['id'=>$r['public_id'],'kind'=>$r['kind'],'title'=>$r['title'],'body'=>$r['body'],'date'=>$r['published_on'],
+            'mediaId'=>is_string($r['media_id'])?$r['media_id']:null,
+            'mediaType'=>is_string($r['media_mime'])&&str_starts_with($r['media_mime'],'video/')?'video':'image',
+            'mediaUrl'=>is_string($r['media_id'])?'/api/v1/media/'.$r['media_id']:null,
             'image'=>is_string($r['media_id'])?'/api/v1/media/'.$r['media_id']:null],$q->fetchAll());
     }
 

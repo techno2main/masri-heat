@@ -154,6 +154,63 @@ final class Gallery
         }
     }
 
+    /** @param array<string, mixed> $data */
+    public static function updateSanctuaryItem(string $publicId, array $data, int $actorId): bool
+    {
+        $pdo = Connection::pdo();
+        $pdo->beginTransaction();
+        try {
+            $query = $pdo->prepare(
+                "SELECT id FROM gallery_items WHERE public_id = :public_id AND section = 'sanctuary' AND status = 'published' FOR UPDATE",
+            );
+            $query->execute(['public_id' => $publicId]);
+            $itemId = $query->fetchColumn();
+            if ($itemId === false) {
+                $pdo->rollBack();
+                return false;
+            }
+            $category = $pdo->prepare(
+                "SELECT 1 FROM content_categories WHERE section = 'sanctuary' AND slug = :slug LIMIT 1",
+            );
+            $category->execute(['slug' => $data['category']]);
+            if ($category->fetchColumn() === false) {
+                throw new \InvalidArgumentException('The sanctuary category is invalid.');
+            }
+            $collectionId = null;
+            if ($data['collection'] !== null) {
+                $collection = $pdo->prepare(
+                    "SELECT id FROM collections WHERE section = 'sanctuary' AND slug = :slug LIMIT 1",
+                );
+                $collection->execute(['slug' => $data['collection']]);
+                $value = $collection->fetchColumn();
+                if ($value === false) throw new \InvalidArgumentException('The sanctuary collection was not found.');
+                $collectionId = (int) $value;
+            }
+            $update = $pdo->prepare(
+                'UPDATE gallery_items SET title = :title, description = :description, tool = :tool, '
+                . 'category = :category, collection_id = :collection_id WHERE id = :id',
+            );
+            $update->execute([
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'tool' => $data['tool'],
+                'category' => $data['category'],
+                'collection_id' => $collectionId,
+                'id' => (int) $itemId,
+            ]);
+            $audit = $pdo->prepare(
+                'INSERT INTO audit_log (actor_id, action, target_type, target_id) '
+                . "VALUES (:actor, 'gallery.update', 'gallery_item', :target)",
+            );
+            $audit->execute(['actor' => $actorId, 'target' => (int) $itemId]);
+            $pdo->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $exception;
+        }
+    }
+
     /** @return array{items: list<array<string, mixed>>, total: int} */
     public static function search(?string $category, ?string $collection, ?string $mediaType, int $page, int $perPage, string $section = 'gallery'): array
     {
