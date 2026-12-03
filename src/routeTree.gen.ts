@@ -19,6 +19,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OracleRouteImport } from './routes/oracle'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SanctuaryRouteImport } from './routes/sanctuary'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as WallRouteImport } from './routes/wall'
@@ -77,6 +78,11 @@ const OracleRoute = OracleRouteImport.update({
   path: '/oracle',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SanctuaryRoute = SanctuaryRouteImport.update({
   id: '/sanctuary',
   path: '/sanctuary',
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/membership': typeof MembershipRoute
   '/notifications': typeof NotificationsRoute
   '/oracle': typeof OracleRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sanctuary': typeof SanctuaryRoute
   '/shop': typeof ShopRoute
   '/wall': typeof WallRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/membership': typeof MembershipRoute
   '/notifications': typeof NotificationsRoute
   '/oracle': typeof OracleRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sanctuary': typeof SanctuaryRoute
   '/shop': typeof ShopRoute
   '/wall': typeof WallRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   '/membership': typeof MembershipRoute
   '/notifications': typeof NotificationsRoute
   '/oracle': typeof OracleRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sanctuary': typeof SanctuaryRoute
   '/shop': typeof ShopRoute
   '/wall': typeof WallRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/membership'
     | '/notifications'
     | '/oracle'
+    | '/reset-password'
     | '/sanctuary'
     | '/shop'
     | '/wall'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/membership'
     | '/notifications'
     | '/oracle'
+    | '/reset-password'
     | '/sanctuary'
     | '/shop'
     | '/wall'
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | '/membership'
     | '/notifications'
     | '/oracle'
+    | '/reset-password'
     | '/sanctuary'
     | '/shop'
     | '/wall'
@@ -242,6 +254,7 @@ export interface RootRouteChildren {
   MembershipRoute: typeof MembershipRoute
   NotificationsRoute: typeof NotificationsRoute
   OracleRoute: typeof OracleRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SanctuaryRoute: typeof SanctuaryRoute
   ShopRoute: typeof ShopRoute
   WallRoute: typeof WallRoute
@@ -323,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OracleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sanctuary': {
       id: '/sanctuary'
       path: '/sanctuary'
@@ -386,6 +406,7 @@ const rootRouteChildren: RootRouteChildren = {
   MembershipRoute: MembershipRoute,
   NotificationsRoute: NotificationsRoute,
   OracleRoute: OracleRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SanctuaryRoute: SanctuaryRoute,
   ShopRoute: ShopRoute,
   WallRoute: WallRoute,

@@ -30,6 +30,22 @@ final class AdminController
         Response::json(['data' => $result['members'], 'meta' => ['page' => $page, 'perPage' => $perPage, 'total' => $result['total'], 'totalPages' => (int) ceil($result['total'] / $perPage)]], 200, $request->requestId);
     }
 
+    public static function createMember(Request $request, array $parameters = []): never
+    {
+        $context = Guard::requireRole($request, ['admin', 'ellene']);
+        Csrf::assertValid($request, $context['session']);
+        $body = self::body($request, ['name', 'email', 'country']);
+        $name = $body['name'] ?? null;
+        $email = $body['email'] ?? null;
+        $country = $body['country'] ?? null;
+        if (!is_string($name) || trim($name) === '' || mb_strlen(trim($name), 'UTF-8') > 50 || preg_match('/[\x00-\x1F\x7F]/', $name) === 1) Response::error('validation_failed', 'A valid display name is required.', 422, [], $request->requestId);
+        if (!is_string($email) || strlen(trim($email)) > 190 || filter_var(trim($email), FILTER_VALIDATE_EMAIL) === false) Response::error('validation_failed', 'A valid email address is required.', 422, [], $request->requestId);
+        if (!is_string($country) || trim($country) === '' || mb_strlen(trim($country), 'UTF-8') > 60 || preg_match('/[\x00-\x1F\x7F]/', $country) === 1) Response::error('validation_failed', 'A valid country is required.', 422, [], $request->requestId);
+        $result = Admin::createMember(trim($name), strtolower(trim($email)), trim($country), (int) $context['member']['id'], (string) ($request->ip ?? ''));
+        if ($result === 'email_taken') Response::error('member_email_taken', 'This email address is already associated with an account.', 409, [], $request->requestId);
+        Response::json(['data' => $result], 201, $request->requestId);
+    }
+
     public static function member(Request $request, array $parameters = []): never
     {
         Guard::requireRole($request, ['admin', 'ellene']);

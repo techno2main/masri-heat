@@ -1,9 +1,21 @@
 import { languages } from "@/i18n/languages";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ShieldAlert } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type WheelEvent } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Ban,
+  CircleCheck,
+  KeyRound,
+  Pencil,
+  RotateCcw,
+  ShieldAlert,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
+import { scrollToAndHighlight } from "@/lib/use-hash-highlight";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, fmtDateTime, fmtMoney, pageHead } from "@/lib/format";
 import type { EventItem, Invitation, Member, Poll, Post } from "@/data/types";
@@ -12,14 +24,24 @@ import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
 import { MemberEditDialog, type AdminMember } from "@/components/mh/member-edit-dialog";
 import { EventEditDialog } from "@/components/mh/event-edit-dialog";
+import { MediaPreview } from "@/components/mh/media-preview";
 import { EventDateTimeField } from "@/components/mh/event-date-time-field";
+import { LanguageManagerPanel } from "@/components/mh/language-manager-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PendingBadge } from "@/components/mh/pending-badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -56,6 +78,18 @@ function Admin() {
   const [editingPoll, setEditingPoll] = useState<Poll | null>(null);
   const [official, setOfficial] = useState({ title: "", body: "" });
   const [activeTab, setActiveTab] = useState(role === "ellene" ? "official" : "members");
+  const [inviteHelpOpen, setInviteHelpOpen] = useState(false);
+  const [addMemberStep, setAddMemberStep] = useState<"choose" | "create" | "created">("choose");
+  const [newMember, setNewMember] = useState({ name: "", email: "", country: "" });
+  const [setupLink, setSetupLink] = useState("");
+  const [creatingMember, setCreatingMember] = useState(false);
+  const [previewTabIndex, setPreviewTabIndex] = useState(0);
+  const [hoveredTabIndex, setHoveredTabIndex] = useState(-1);
+  const [hoveredArrowDirection, setHoveredArrowDirection] = useState<-1 | 1 | null>(null);
+  const [tabMenuOpen, setTabMenuOpen] = useState(false);
+  const tabTouchStart = useRef<{ x: number; y: number } | null>(null);
+  const [homeTabs, setHomeTabs] = useState(state.homeTabs);
+  useEffect(() => setHomeTabs(state.homeTabs), [state.homeTabs]);
   useEffect(() => {
     if (
       [
@@ -68,6 +102,8 @@ function Admin() {
         "stats",
         "shop",
         "plans",
+        "languages",
+        "home",
         "official",
       ].includes(search.tab)
     ) {
@@ -75,9 +111,10 @@ function Admin() {
     }
   }, [search.tab]);
   useEffect(() => {
-    if (!search.member || adminMembers.length === 0) return;
+    if (!search.member || adminMembers.length === 0) return undefined;
     const target = document.getElementById(`admin-member-${search.member}`);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (target) return scrollToAndHighlight(target);
+    return undefined;
   }, [adminMembers, search.member]);
   const loadAdmin = useCallback(async () => {
     const [memberList, badges] = await Promise.all([
@@ -94,6 +131,96 @@ function Admin() {
     void Promise.all([refresh(), loadAdmin()]);
     toast.success(t("admin.saved"));
   };
+  const moveHomeTab = (id: string, direction: -1 | 1) => {
+    setHomeTabs((current) => {
+      const from = current.indexOf(id);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= current.length) return current;
+      const next = [...current];
+      const [tab] = next.splice(from, 1);
+      if (!tab) return current;
+      next.splice(to, 0, tab);
+      return next;
+    });
+  };
+  const adminTabs = [
+    ["members", "admin.members"],
+    ["moderation", "admin.moderation"],
+    ["events", "admin.events"],
+    ["polls", "admin.polls"],
+    ["invitations", "admin.invitations"],
+    ["audit", "admin.audit"],
+    ["stats", "admin.stats"],
+    ["shop", "admin.shop"],
+    ["plans", "admin.premiumPlans"],
+    ["languages", "admin.languagesTab"],
+    ["home", "admin.homeTabs"],
+    ...(role === "ellene" ? [["official", "admin.ellenePanel"]] : []),
+  ] as const;
+  const longestAdminTabLabel = adminTabs
+    .map(([, key]) => t(key as TranslationKey).toLocaleUpperCase())
+    .reduce((longest, label) => (label.length > longest.length ? label : longest), "");
+  const adminTabMenuMinWidth = `calc(${Math.ceil(longestAdminTabLabel.length * 1.1)}ch + 3rem)`;
+  const activeTabIndex = Math.max(
+    0,
+    adminTabs.findIndex(([value]) => value === activeTab),
+  );
+  const navDisplayIndex = tabMenuOpen ? previewTabIndex : activeTabIndex;
+  const previousAdminTab = adminTabs[navDisplayIndex - 1];
+  const nextAdminTab =
+    adminTabs[navDisplayIndex + 1] ??
+    (navDisplayIndex === adminTabs.length - 1 ? adminTabs[0] : undefined);
+  const changeAdminTabBy = (direction: -1 | 1) => {
+    const next =
+      direction === 1 && activeTabIndex === adminTabs.length - 1
+        ? 0
+        : Math.max(0, Math.min(adminTabs.length - 1, activeTabIndex + direction));
+    const tab = adminTabs[next];
+    if (tab) setActiveTab(tab[0]);
+  };
+  const previewTabFromScroll = (event: WheelEvent<HTMLDivElement>) => {
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    const content = event.currentTarget;
+    window.requestAnimationFrame(() => {
+      const viewport = content.querySelector<HTMLElement>("[data-radix-select-viewport]");
+      if (!viewport) return;
+      const middle = viewport.getBoundingClientRect().top + viewport.clientHeight / 2;
+      const options = [...viewport.querySelectorAll<HTMLElement>('[role="option"]')];
+      const selectedIndex = options.findIndex((option) => {
+        const bounds = option.getBoundingClientRect();
+        return middle >= bounds.top && middle <= bounds.bottom;
+      });
+      if (selectedIndex >= 0) setPreviewTabIndex(selectedIndex);
+    });
+  };
+  const createMember = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (creatingMember) return;
+    setCreatingMember(true);
+    try {
+      const result = await api.post<{ member: AdminMember; resetToken: string }>("/admin/members", {
+        name: newMember.name.trim(),
+        email: newMember.email.trim(),
+        country: newMember.country.trim(),
+      });
+      setAdminMembers((current) =>
+        [...current, result.member].sort((a, b) => {
+          const order = (member: AdminMember) =>
+            member.role === "ellene" ? 0 : member.role === "admin" ? 1 : 2;
+          return order(a) - order(b) || a.displayName.localeCompare(b.displayName);
+        }),
+      );
+      setSetupLink(
+        `${window.location.origin}/reset-password?token=${encodeURIComponent(result.resetToken)}`,
+      );
+      setAddMemberStep("created");
+      toast.success(t("admin.memberCreated"));
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    } finally {
+      setCreatingMember(false);
+    }
+  };
 
   if (!isAdmin)
     return (
@@ -105,44 +232,182 @@ function Admin() {
 
   return (
     <div>
-      <PageHeader title={t("admin.title")} subtitle={t("admin.subtitle")} />
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-4 flex h-auto flex-wrap">
-          <TabsTrigger value="members">{t("admin.members")}</TabsTrigger>
-          <TabsTrigger value="moderation">
-            {t("admin.moderation")} <PendingBadge count={state.sectionCounts["adminModeration"]} />
-          </TabsTrigger>
-          <TabsTrigger value="events">{t("admin.events")}</TabsTrigger>
-          <TabsTrigger value="polls">{t("admin.polls")}</TabsTrigger>
-          <TabsTrigger value="invitations">{t("admin.invitations")}</TabsTrigger>
-          <TabsTrigger value="audit">{t("admin.audit")}</TabsTrigger>
-          <TabsTrigger value="stats">{t("admin.stats")}</TabsTrigger>
-          <TabsTrigger value="shop">
-            {t("admin.shop")} <PendingBadge count={state.sectionCounts["adminOrders"]} />
-          </TabsTrigger>
-          <TabsTrigger value="plans">{t("admin.premiumPlans")}</TabsTrigger>
-          {role === "ellene" && (
-            <TabsTrigger value="official">{t("admin.ellenePanel")}</TabsTrigger>
-          )}
-        </TabsList>
-
-        <TabsContent value="members">
-          <AccessRules role={role} t={t} />
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card p-4">
-            <p className="text-sm text-muted-foreground">{t("admin.inviteMemberHelp")}</p>
-            <Button type="button" onClick={() => setActiveTab("invitations")}>
-              {t("admin.inviteMember")}
-            </Button>
+      <PageHeader
+        title={t("admin.title")}
+        subtitle={t("admin.subtitle")}
+        onTitleClick={() => {
+          setActiveTab(adminTabs[0][0]);
+          setPreviewTabIndex(0);
+          setTabMenuOpen(false);
+        }}
+      />
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          if (touch) tabTouchStart.current = { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchEnd={(event) => {
+          const start = tabTouchStart.current;
+          const touch = event.changedTouches[0];
+          tabTouchStart.current = null;
+          if (!start || !touch) return;
+          const dx = touch.clientX - start.x;
+          const dy = touch.clientY - start.y;
+          if (Math.abs(dx) >= 70 && Math.abs(dy) < 50) changeAdminTabBy(dx < 0 ? 1 : -1);
+        }}
+      >
+        <div className="sticky top-16 z-20 -mx-4 mb-4 flex items-center gap-2 border-y border-border bg-background/95 px-4 py-2 shadow-lg backdrop-blur-md">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <Select
+              value={activeTab}
+              onOpenChange={(open) => {
+                setTabMenuOpen(open);
+                if (open) setPreviewTabIndex(activeTabIndex);
+                else setHoveredTabIndex(-1);
+              }}
+              onValueChange={(value) => {
+                setActiveTab(value);
+                setPreviewTabIndex(
+                  Math.max(
+                    0,
+                    adminTabs.findIndex(([tab]) => tab === value),
+                  ),
+                );
+              }}
+            >
+              <SelectTrigger className="h-7 w-max min-w-0 border-accent bg-accent px-2 text-[10px] font-semibold uppercase text-accent-foreground hover:bg-accent sm:h-9 sm:px-3 sm:text-sm">
+                <SelectValue />
+                <span
+                  aria-hidden="true"
+                  className="invisible h-0 whitespace-nowrap text-[10px] uppercase sm:text-sm"
+                >
+                  {longestAdminTabLabel}
+                </span>
+              </SelectTrigger>
+              <SelectContent
+                className="text-[10px] sm:text-sm"
+                style={{ minWidth: adminTabMenuMinWidth }}
+                onWheel={previewTabFromScroll}
+              >
+                {adminTabs.map(([value, key], index) => (
+                  <SelectItem
+                    key={value}
+                    value={value}
+                    className={`text-[10px] uppercase sm:text-sm ${value === activeTab || hoveredTabIndex === index ? "bg-accent text-accent-foreground focus:bg-accent focus:text-accent-foreground" : ""}`}
+                    onFocus={() => {
+                      if (window.matchMedia("(min-width: 1024px)").matches)
+                        setPreviewTabIndex(index);
+                    }}
+                    onPointerMove={() => {
+                      if (window.matchMedia("(min-width: 1024px)").matches) {
+                        setPreviewTabIndex(index);
+                        setHoveredTabIndex(index);
+                      }
+                    }}
+                  >
+                    {t(key as TranslationKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              {navDisplayIndex + 1}/{adminTabs.length}
+            </span>
           </div>
+          <div className="flex min-w-0 flex-1 justify-center">
+            {activeTab === "members" && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-7 shrink-0 border-primary/40 px-1.5 text-primary sm:h-9 sm:px-3"
+                aria-label={t("admin.add")}
+                title={t("admin.add")}
+                onClick={() => {
+                  setAddMemberStep("choose");
+                  setInviteHelpOpen(true);
+                }}
+              >
+                <UserPlus className="size-3.5 sm:size-4 lg:mr-2" />
+                <span className="hidden lg:inline">{t("admin.add")}</span>
+              </Button>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {previousAdminTab && (
+              <button
+                type="button"
+                className={`hidden h-8 max-w-24 cursor-pointer items-center truncate rounded-md border px-2 text-right text-xs uppercase transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:inline-flex sm:h-9 lg:max-w-36 ${hoveredArrowDirection === -1 ? "border-input bg-accent text-accent-foreground" : "border-transparent text-muted-foreground"}`}
+                aria-label={t("admin.previousTab")}
+                onMouseEnter={() => setHoveredArrowDirection(-1)}
+                onMouseLeave={() => setHoveredArrowDirection(null)}
+                onFocus={() => setHoveredArrowDirection(-1)}
+                onBlur={() => setHoveredArrowDirection(null)}
+                onClick={() => changeAdminTabBy(-1)}
+              >
+                {t(previousAdminTab[1] as TranslationKey)}
+              </button>
+            )}
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="size-7 shrink-0 sm:size-9"
+              disabled={activeTabIndex === 0}
+              aria-label={t("admin.previousTab")}
+              onMouseEnter={() => setHoveredArrowDirection(-1)}
+              onMouseLeave={() => setHoveredArrowDirection(null)}
+              onClick={() => changeAdminTabBy(-1)}
+            >
+              <ArrowUp className="-rotate-90" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="size-7 shrink-0 sm:size-9"
+              aria-label={t(
+                activeTabIndex === adminTabs.length - 1 ? "admin.firstTab" : "admin.nextTab",
+              )}
+              onMouseEnter={() => setHoveredArrowDirection(1)}
+              onMouseLeave={() => setHoveredArrowDirection(null)}
+              onClick={() => changeAdminTabBy(1)}
+            >
+              {activeTabIndex === adminTabs.length - 1 ? (
+                <RotateCcw />
+              ) : (
+                <ArrowDown className="-rotate-90" />
+              )}
+            </Button>
+            {nextAdminTab && (
+              <button
+                type="button"
+                className={`hidden h-8 max-w-24 cursor-pointer items-center truncate rounded-md border px-2 text-xs uppercase transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:inline-flex sm:h-9 lg:max-w-36 ${hoveredArrowDirection === 1 ? "border-input bg-accent text-accent-foreground" : "border-transparent text-muted-foreground"}`}
+                aria-label={t(
+                  navDisplayIndex === adminTabs.length - 1 ? "admin.firstTab" : "admin.nextTab",
+                )}
+                onMouseEnter={() => setHoveredArrowDirection(1)}
+                onMouseLeave={() => setHoveredArrowDirection(null)}
+                onFocus={() => setHoveredArrowDirection(1)}
+                onBlur={() => setHoveredArrowDirection(null)}
+                onClick={() => changeAdminTabBy(1)}
+              >
+                {t(nextAdminTab[1] as TranslationKey)}
+              </button>
+            )}
+          </div>
+        </div>{" "}
+        <TabsContent value="members">
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {adminMembers.map((m) => {
               const inactive = m.status !== "active";
-              const staffProtected = role === "ellene" && m.role === "admin";
+              const isStaff = m.role === "admin" || m.role === "ellene";
               return (
                 <li
                   key={m.id}
                   id={`admin-member-${m.id}`}
-                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors sm:flex ${search.member === m.id ? "rounded-lg ring-2 ring-primary bg-primary/10" : ""}`}
+                  className={`flex min-w-0 items-center gap-2 px-3 py-3 transition-colors sm:gap-4 sm:px-4 ${search.member === m.id ? "rounded-lg ring-2 ring-primary bg-primary/10" : ""}`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Avatar member={m} size="sm" />
@@ -158,47 +423,61 @@ function Admin() {
                       <div className="text-xs text-muted-foreground">{t(`role.${m.role}`)}</div>
                     </div>
                   </div>
-                  {m.role !== "ellene" && m.id !== me?.id && !staffProtected && (
-                    <div className="grid w-56 grid-cols-3 items-center gap-1">
+                  {(isStaff ? m.id === me?.id : m.id !== me?.id) && (
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
                       <Button
-                        size="sm"
+                        size="icon"
                         variant="ghost"
-                        className="w-full justify-center px-1"
+                        className="size-8"
+                        aria-label={t("admin.access")}
+                        title={t("admin.access")}
                         onClick={() => setEditingMember(m)}
                       >
-                        {t("admin.access")}
+                        <Pencil className="size-4" />
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="w-full justify-center px-1"
-                        onClick={async () => {
-                          if (!(await confirm())) return;
-                          void api
-                            .patch(`/admin/members/${m.id}`, {
-                              status: inactive ? "active" : "suspended",
-                            })
-                            .then(done)
-                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                        }}
-                      >
-                        {inactive ? t("admin.activate") : t("admin.suspend")}
-                      </Button>
-                      {m.status !== "removed" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="w-full justify-center px-1 text-destructive"
-                          onClick={async () => {
-                            if (!(await confirm({ destructive: true }))) return;
-                            void api
-                              .patch(`/admin/members/${m.id}`, { status: "removed" })
-                              .then(done)
-                              .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                          }}
-                        >
-                          {t("admin.remove")}
-                        </Button>
+                      {!isStaff && (
+                        <>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-8"
+                            aria-label={inactive ? t("admin.activate") : t("admin.suspend")}
+                            title={inactive ? t("admin.activate") : t("admin.suspend")}
+                            onClick={async () => {
+                              if (!(await confirm())) return;
+                              void api
+                                .patch(`/admin/members/${m.id}`, {
+                                  status: inactive ? "active" : "suspended",
+                                })
+                                .then(done)
+                                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                            }}
+                          >
+                            {inactive ? (
+                              <CircleCheck className="size-4" />
+                            ) : (
+                              <Ban className="size-4" />
+                            )}
+                          </Button>
+                          {m.status !== "removed" && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="size-8 text-destructive"
+                              aria-label={t("admin.remove")}
+                              title={t("admin.remove")}
+                              onClick={async () => {
+                                if (!(await confirm({ destructive: true }))) return;
+                                void api
+                                  .patch(`/admin/members/${m.id}`, { status: "removed" })
+                                  .then(done)
+                                  .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                              }}
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          )}
+                        </>
                       )}
                     </div>
                   )}
@@ -207,7 +486,6 @@ function Admin() {
             })}
           </ul>
         </TabsContent>
-
         <TabsContent value="moderation">
           <ModerationPanel
             t={t}
@@ -218,7 +496,6 @@ function Admin() {
             pendingOnly={search.status === "pending"}
           />
         </TabsContent>
-
         <TabsContent value="events">
           <form
             className="mb-6 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
@@ -284,7 +561,7 @@ function Admin() {
                         {t("admin.eventRsvpCount", { count: e.attendees })}
                       </span>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={() => setEditingEvent(e)}>
                         {Date.parse(e.date) > Date.now() &&
                         e.status !== "completed" &&
@@ -322,7 +599,6 @@ function Admin() {
               ))}
           </ul>
         </TabsContent>
-
         <TabsContent value="polls">
           <form
             className="mb-6 space-y-3 rounded-xl border border-border bg-card p-4"
@@ -517,27 +793,119 @@ function Admin() {
             })}
           </ul>
         </TabsContent>
-
         <TabsContent value="invitations">
           <InvitationsPanel t={t} lang={state.lang} />
         </TabsContent>
-
         <TabsContent value="audit">
           <AuditPanel t={t} lang={state.lang} />
         </TabsContent>
-
         <TabsContent value="stats">
           <AdminStatsPanel t={t} lang={state.lang} />
         </TabsContent>
-
         <TabsContent value="shop">
           <AdminShopPanel t={t} lang={state.lang} focusOrderId={search.order} />
         </TabsContent>
-
         <TabsContent value="plans">
           <AdminPlansPanel t={t} lang={state.lang} />
         </TabsContent>
-
+        <TabsContent value="languages">
+          <LanguageManagerPanel />
+        </TabsContent>
+        <TabsContent value="home">
+          <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+            <div>
+              <h2 className="font-display text-xl font-semibold text-gold">
+                {t("admin.homeTabs")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("admin.homeTabsHelp")}</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {(
+                [
+                  ["wall", "nav.wall"],
+                  ["ellene", "nav.ellene"],
+                  ["sanctuary", "nav.sanctuary"],
+                  ["newsletters", "nav.newsletters"],
+                  ["members", "nav.members"],
+                  ["events", "nav.events"],
+                  ["gallery", "nav.gallery"],
+                  ["shop", "nav.shop"],
+                  ["oracle", "nav.oracle"],
+                  ["membership", "nav.membership"],
+                ] as const
+              ).map(([id, label]) => {
+                const index = homeTabs.indexOf(id);
+                const selected = index >= 0;
+                return (
+                  <div
+                    key={id}
+                    className="flex min-w-0 items-center gap-2 rounded-lg border border-border p-3"
+                  >
+                    <label className="flex min-w-0 flex-1 items-center gap-2">
+                      <Checkbox
+                        checked={selected}
+                        disabled={!selected && homeTabs.length >= 5}
+                        onCheckedChange={(checked) =>
+                          setHomeTabs((current) =>
+                            checked
+                              ? current.length < 5
+                                ? [...current, id]
+                                : current
+                              : current.filter((tab) => tab !== id),
+                          )
+                        }
+                        aria-label={t(label)}
+                      />
+                      <span className="min-w-0 flex-1 truncate font-medium">{t(label)}</span>
+                    </label>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        disabled={!selected || index === 0}
+                        aria-label={t("admin.homeTabMoveUp")}
+                        onClick={() => moveHomeTab(id, -1)}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        disabled={!selected || index === homeTabs.length - 1}
+                        aria-label={t("admin.homeTabMoveDown")}
+                        onClick={() => moveHomeTab(id, 1)}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <span className="w-12 text-right text-xs text-muted-foreground">
+                        {selected ? t("admin.homeTabShown") : t("admin.homeTabHidden")}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={() =>
+                  void api
+                    .patch<string[]>("/admin/home-tabs", { tabs: homeTabs })
+                    .then((saved) => {
+                      setHomeTabs(saved);
+                      void refresh();
+                      toast.success(t("admin.saved"));
+                    })
+                    .catch((error: unknown) => toast.error(apiErrorText(t, error)))
+                }
+              >
+                {t("admin.saveHomeTabs")}
+              </Button>
+            </div>
+          </section>
+        </TabsContent>
         {role === "ellene" && (
           <TabsContent value="official">
             <form
@@ -585,6 +953,131 @@ function Admin() {
           </TabsContent>
         )}
       </Tabs>
+      <Dialog
+        open={inviteHelpOpen}
+        onOpenChange={(open) => {
+          setInviteHelpOpen(open);
+          if (!open) {
+            setAddMemberStep("choose");
+            setNewMember({ name: "", email: "", country: "" });
+            setSetupLink("");
+          }
+        }}
+      >
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {addMemberStep === "choose"
+                ? t("admin.addMemberTitle")
+                : addMemberStep === "create"
+                  ? t("admin.createMember")
+                  : t("admin.memberCreated")}
+            </DialogTitle>
+            <DialogDescription>
+              {addMemberStep === "choose"
+                ? t("admin.addMemberDescription")
+                : addMemberStep === "create"
+                  ? t("admin.createMemberHelp")
+                  : t("admin.setupLinkExpires")}
+            </DialogDescription>
+          </DialogHeader>
+          {addMemberStep === "choose" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button
+                variant="outline"
+                className="h-auto min-h-20 justify-start whitespace-normal p-4 text-left"
+                onClick={() => {
+                  setInviteHelpOpen(false);
+                  setActiveTab("invitations");
+                }}
+              >
+                <UserPlus className="mr-3 size-5 shrink-0" />
+                <span>{t("admin.inviteMember")}</span>
+              </Button>
+              <Button
+                className="h-auto min-h-20 justify-start whitespace-normal p-4 text-left"
+                onClick={() => setAddMemberStep("create")}
+              >
+                <Pencil className="mr-3 size-5 shrink-0" />
+                <span>{t("admin.createMember")}</span>
+              </Button>
+            </div>
+          )}
+          {addMemberStep === "create" && (
+            <form className="space-y-4" onSubmit={(event) => void createMember(event)}>
+              <div className="space-y-2">
+                <Label htmlFor="new-member-name">{t("join.name")}</Label>
+                <Input
+                  id="new-member-name"
+                  autoComplete="name"
+                  maxLength={50}
+                  required
+                  value={newMember.name}
+                  onChange={(event) => setNewMember({ ...newMember, name: event.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-member-email">{t("join.email")}</Label>
+                <Input
+                  id="new-member-email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={190}
+                  required
+                  value={newMember.email}
+                  onChange={(event) => setNewMember({ ...newMember, email: event.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-member-country">{t("join.country")}</Label>
+                <Input
+                  id="new-member-country"
+                  maxLength={60}
+                  required
+                  value={newMember.country}
+                  onChange={(event) => setNewMember({ ...newMember, country: event.target.value })}
+                />
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setAddMemberStep("choose")}>
+                  {t("common.cancel")}
+                </Button>
+                <Button type="submit" disabled={creatingMember}>
+                  {creatingMember ? t("common.loading") : t("admin.createMember")}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+          {addMemberStep === "created" && (
+            <div className="space-y-3">
+              <Label htmlFor="member-setup-link">{t("admin.setupLink")}</Label>
+              <Input
+                id="member-setup-link"
+                readOnly
+                value={setupLink}
+                onFocus={(event) => event.target.select()}
+              />
+              <Button
+                className="w-full"
+                onClick={() => {
+                  void navigator.clipboard.writeText(setupLink).then(
+                    () => toast.success(t("admin.setupLinkCopied")),
+                    () => toast.error(t("error.server")),
+                  );
+                }}
+              >
+                <KeyRound className="mr-2 size-4" />
+                {t("admin.copySetupLink")}
+              </Button>
+            </div>
+          )}
+          {addMemberStep === "created" && (
+            <DialogFooter>
+              <Button onClick={() => setInviteHelpOpen(false)}>{t("common.close")}</Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
       <EventEditDialog
         event={editingEvent}
         readOnly={
@@ -602,6 +1095,7 @@ function Admin() {
           member={editingMember}
           badgeCatalog={badgeCatalog}
           actorRole={role}
+          staffSelf={editingMember.id === me?.id}
           mode="admin"
           open
           onOpenChange={(nextOpen) => {
@@ -629,7 +1123,7 @@ type AdminPlan = {
   isActive: boolean;
 };
 
-function AdminPlansPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+function AdminPlansPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: string }) {
   const confirm = useConfirmAction();
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [editing, setEditing] = useState<AdminPlan | null>(null);
@@ -805,7 +1299,7 @@ function AdminShopPanel({
   focusOrderId,
 }: {
   t: (key: TranslationKey) => string;
-  lang: "en" | "fr";
+  lang: string;
   focusOrderId: string;
 }) {
   const { refresh } = useStore();
@@ -842,9 +1336,10 @@ function AdminShopPanel({
     void load().catch((reason: unknown) => setError(apiErrorText(t, reason)));
   }, [load, t]);
   useEffect(() => {
-    if (!focusOrderId || orders.length === 0) return;
+    if (!focusOrderId || orders.length === 0) return undefined;
     const target = document.getElementById(`admin-order-${focusOrderId}`);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (target) return scrollToAndHighlight(target);
+    return undefined;
   }, [focusOrderId, orders]);
   const submitProduct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1180,7 +1675,7 @@ function InvitationsPanel({
   lang,
 }: {
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
-  lang: "en" | "fr";
+  lang: string;
 }) {
   const confirm = useConfirmAction();
   const perPage = 10;
@@ -1530,7 +2025,7 @@ type AdminStats = {
   currency: string;
 };
 
-function AuditPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+function AuditPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: string }) {
   const perPage = 10;
   const emptyFilters = { actor: "", action: "", target_type: "", from: "", to: "" };
   const [page, setPage] = useState(1);
@@ -1701,7 +2196,7 @@ function AuditPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en
   );
 }
 
-function AdminStatsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: "en" | "fr" }) {
+function AdminStatsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang: string }) {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -1741,7 +2236,7 @@ function AdminStatsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang
       </div>
     );
 
-  const revenue = new Intl.NumberFormat(languages[lang].locale, {
+  const revenue = new Intl.NumberFormat(languages[lang]?.locale ?? lang, {
     style: "currency",
     currency: stats.currency,
   }).format(Number(stats.simulatedRevenueThisMonth));
@@ -1778,36 +2273,6 @@ function AdminStatsPanel({ t, lang }: { t: (key: TranslationKey) => string; lang
       </div>
       <p className="text-xs text-muted-foreground">{t("admin.statsUpdatedOnLoad")}</p>
     </div>
-  );
-}
-
-function AccessRules({ role, t }: { role: string; t: (key: TranslationKey) => string }) {
-  const statuses = ["active", "suspended", "removed"] as const;
-  return (
-    <section className="mb-5 overflow-x-auto rounded-xl border border-border bg-card p-4">
-      <h3 className="mb-2 font-semibold">{t("admin.accessMatrix.title")}</h3>
-      <p className="mb-3 text-sm text-muted-foreground">
-        {t(role === "ellene" ? "admin.accessMatrix.artist" : "admin.accessMatrix.admin")}
-      </p>
-      <table className="w-full min-w-155 border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-border">
-            <th className="p-2">{t("admin.accessMatrix.status")}</th>
-            <th className="p-2">{t("role.admin")}</th>
-            <th className="p-2">{t("role.ellene")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {statuses.map((status) => (
-            <tr key={status} className="border-b border-border last:border-0">
-              <th className="p-2 font-medium">{t(`admin.status.${status}` as TranslationKey)}</th>
-              <td className="p-2">{t(`admin.accessMatrix.admin.${status}` as TranslationKey)}</td>
-              <td className="p-2">{t(`admin.accessMatrix.artist.${status}` as TranslationKey)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
   );
 }
 
@@ -1907,9 +2372,10 @@ function ModerationPanel({
     void load();
   }, [load, reload]);
   useEffect(() => {
-    if (!focusId) return;
+    if (!focusId) return undefined;
     const target = document.getElementById(`admin-moderation-${focusId}`);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (target) return scrollToAndHighlight(target);
+    return undefined;
   }, [comments, focusId, kind, posts]);
 
   const toggleHistory = async (entity: "posts" | "comments", id: string) => {
@@ -2209,7 +2675,12 @@ function ModerationPanel({
               {historyBlock("posts", post.id)}
               <p className="whitespace-pre-wrap text-sm">{post.text}</p>
               {post.image && (
-                <img className="max-h-56 rounded-lg object-contain" src={post.image} alt="" />
+                <MediaPreview
+                  src={post.mediaType === "video" ? (post.mediaUrl ?? post.image) : post.image}
+                  type={post.mediaType ?? "image"}
+                  alt={post.text.slice(0, 100)}
+                  className="max-h-56 rounded-lg"
+                />
               )}
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                 {reasonField(post.id)}

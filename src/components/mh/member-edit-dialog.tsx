@@ -35,6 +35,7 @@ type MemberEditDialogProps = {
   member: AdminMember;
   badgeCatalog: string[];
   actorRole: "admin" | "ellene";
+  staffSelf?: boolean;
   mode: "profile" | "admin";
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -47,6 +48,7 @@ export function MemberEditDialog({
   member,
   badgeCatalog,
   actorRole,
+  staffSelf = false,
   mode,
   open,
   onOpenChange,
@@ -150,7 +152,7 @@ export function MemberEditDialog({
         </DialogHeader>
 
         <div className="space-y-5">
-          {adminMode && (
+          {adminMode && !staffSelf && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t("admin.role")}</Label>
@@ -233,7 +235,7 @@ export function MemberEditDialog({
             </div>
           </div>
 
-          {isElleneActor && (
+          {isElleneActor && !staffSelf && (
             <div className="space-y-2 rounded-md border p-3">
               <p>
                 {t(`role.${member.role}`)} · {subscriptionText}
