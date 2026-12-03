@@ -43,7 +43,7 @@ export function EventDateTimeField({
             >
               <CalendarDays />
               {selected
-                ? new Intl.DateTimeFormat(languages[state.lang].locale, {
+                ? new Intl.DateTimeFormat(languages[state.lang]?.locale ?? state.lang, {
                     dateStyle: "medium",
                   }).format(selected)
                 : t("events.chooseDate")}

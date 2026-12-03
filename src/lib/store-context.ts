@@ -41,6 +41,7 @@ export type State = {
   unreadNotifications: number;
   newsletterSubscribers: number;
   premiumPlans: { monthly: number; annual: number; monthlyActive: boolean; annualActive: boolean };
+  homeTabs: string[];
 };
 
 export type StoreContextValue = {
@@ -49,6 +50,7 @@ export type StoreContextValue = {
   applyRsvp: (accountId: string, id: string, result: Pick<EventItem, "rsvp" | "attendees">) => void;
   update: (fn: (s: State) => State) => void;
   refresh: () => Promise<void>;
+  refreshNotificationCounts: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (input: {

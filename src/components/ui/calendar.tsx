@@ -3,8 +3,8 @@
 import { fr } from "react-day-picker/locale/fr";
 import { enUS } from "react-day-picker/locale/en-US";
 import { useStore } from "@/lib/store-context";
-import { languages, type Language } from "@/i18n/languages";
-const calendarLocales = { fr, en: enUS } satisfies Record<Language, typeof fr>;
+import { languages } from "@/i18n/languages";
+const calendarLocales: Record<string, typeof fr> = { fr, en: enUS };
 import * as React from "react";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
@@ -32,7 +32,7 @@ function Calendar({
 
   return (
     <DayPicker
-      locale={calendarLocales[lang]}
+      locale={calendarLocales[lang] ?? enUS}
       lang={lang}
       showOutsideDays={showOutsideDays}
       className={cn(
@@ -44,7 +44,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString(languages[lang].locale, { month: "short" }),
+          date.toLocaleString(languages[lang]?.locale ?? lang, { month: "short" }),
         ...formatters,
       }}
       classNames={{

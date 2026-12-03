@@ -1,4 +1,4 @@
-import { languages, type Language } from "../i18n/languages.ts";
+import { translate, type Language } from "../i18n/languages.ts";
 
 export const errorCodes = [
   400,
@@ -25,13 +25,13 @@ export function pageCode(status: number): PageError {
 
 // Every value interpolated here comes from the fixed catalogue and project translations.
 export function errorCard(code: PageError, lang: Language) {
-  const words = languages[lang].words;
+  const word = (key: string) => escapeHtml(translate(lang, key));
   const retry = typeof code !== "number" || code >= 500 || code === 408 || code === 429;
   const action =
     code === 401
-      ? '<a href="/login">' + words["errorPage.login"] + "</a>"
+      ? '<a href="/login">' + word("errorPage.login") + "</a>"
       : retry && code !== "startup"
-        ? '<a href="">' + words["errorPage.retry"] + "</a>"
+        ? '<a href="">' + word("errorPage.retry") + "</a>"
         : "";
   return (
     '<main class="mh-fault" lang="' +
@@ -39,15 +39,28 @@ export function errorCard(code: PageError, lang: Language) {
     '"><article><header><span aria-hidden="true">☥</span> MASRI HEAT</header>' +
     (typeof code === "number" ? "<small>HTTP " + code + "</small>" : "") +
     "<h1>" +
-    words[`errorPage.${code}.title`] +
+    word(`errorPage.${code}.title`) +
     "</h1><p>" +
-    words[`errorPage.${code}.text`] +
+    word(`errorPage.${code}.text`) +
     "</p><nav>" +
     action +
     '<a href="/">' +
-    words["errorPage.home"] +
+    word("errorPage.home") +
     "</a></nav></article></main>"
   );
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character] ?? character;
+  });
 }
 
 export const errorStyle = `
@@ -60,9 +73,10 @@ export const errorStyle = `
 `;
 
 export function renderErrorPage(code: PageError = 500) {
+  const frenchTitle = escapeHtml(translate("fr", `errorPage.${code}.title`));
   return (
     '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MASRI HEAT · ' +
-    languages.fr.words[`errorPage.${code}.title`] +
+    frenchTitle +
     "</title><style>body{margin:0;background:#17100a}" +
     errorStyle +
     '.mh-lang{position:absolute;top:.5rem;right:.8rem;background:#19120d;color:#ffe8b6;padding:.5rem}#en{display:none}#en:target{display:block}#en:target~#fr{display:none}</style></head><body><div id="en" lang="en"><a class="mh-lang" href="#fr" lang="fr">Français</a>' +

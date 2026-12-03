@@ -5,7 +5,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useLocation } from "@tanstack/react-router";
 import { APP_CONFIG, type Role } from "@/config/app";
 import type { TranslationKey } from "@/i18n/en";
-import { languages, preferredLanguage, languageStorageKey } from "@/i18n/languages";
+import {
+  preferredLanguage,
+  languageStorageKey,
+  languageConfigStorageKey,
+  translationStorageKey,
+  translationModifiedStorageKey,
+  getLanguageCodes,
+  configureLanguageRegistry,
+  getLanguageRegistrySnapshot,
+  translate,
+} from "@/i18n/languages";
 import type {
   Announcement,
   EventItem,
@@ -30,7 +40,44 @@ type HomePayload = {
   events: EventItem[];
   gallery: GalleryItem[];
   premium: PremiumItem[];
+  homeTabs?: string[];
 };
+
+function readLocalJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readLocalString(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function loadLanguageRegistry() {
+  configureLanguageRegistry({
+    settings: readLocalJson(languageConfigStorageKey, {}),
+    translations: readLocalJson(translationStorageKey, {}),
+    modified: readLocalJson(translationModifiedStorageKey, {}),
+  });
+}
+
+function persistLanguageRegistry() {
+  try {
+    const snapshot = getLanguageRegistrySnapshot();
+    localStorage.setItem(languageConfigStorageKey, JSON.stringify(snapshot.settings));
+    localStorage.setItem(translationStorageKey, JSON.stringify(snapshot.translations));
+    localStorage.setItem(translationModifiedStorageKey, JSON.stringify(snapshot.modified));
+  } catch {
+    /* Storage is optional in the demo. */
+  }
+}
 
 const initial = (): State => ({
   lang: APP_CONFIG.defaultLanguage,
@@ -49,6 +96,7 @@ const initial = (): State => ({
   gallery: [],
   sanctuaryCreations: [],
   premium: [],
+  homeTabs: ["wall", "ellene", "sanctuary"],
   products: [],
   newsletters: [],
   notifications: [],
@@ -185,6 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         gallery: gallery.data,
         sanctuaryCreations: sanctuaryCreations.data,
         premium: premiumItems,
+        homeTabs: home.homeTabs ?? ["wall", "ellene", "sanctuary"],
         products: productsWithNumbers,
         cart: cart.items.flatMap((item) =>
           Array.from({ length: item.quantity }, () => item.product.id),
@@ -227,9 +276,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setHydrated(true);
     }
   }, []);
+  const refreshNotificationCounts = useCallback(async () => {
+    const response = await api.getPage<NotificationItem>("/notifications?per_page=1");
+    setState((current) => ({
+      ...current,
+      unreadNotifications: Number(response.meta?.["unread"] ?? 0),
+      sectionCounts: (response.meta?.["sections"] ?? {}) as Record<string, number>,
+    }));
+  }, []);
 
   useEffect(() => {
-    const savedLanguage = preferredLanguage();
+    loadLanguageRegistry();
+    const savedLanguage = preferredLanguage(readLocalString(languageStorageKey));
     setState((current) => ({ ...current, lang: savedLanguage }));
     if (isPublicRoute) {
       setHydrated(true);
@@ -237,6 +295,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     void refresh().catch(() => undefined);
   }, [isPublicRoute, refresh]);
+
+  useEffect(() => {
+    const refreshLanguageConfig = (event: Event) => {
+      if (event.type === "storage") loadLanguageRegistry();
+      else persistLanguageRegistry();
+      const activeCodes = new Set(getLanguageCodes());
+      // Force consumers of translated strings and the language toggle to refresh.
+      setState((current) => ({
+        ...current,
+        lang: activeCodes.has(current.lang) ? current.lang : preferredLanguage(),
+      }));
+    };
+    window.addEventListener("mh-language-config-changed", refreshLanguageConfig);
+    window.addEventListener("storage", refreshLanguageConfig);
+    return () => {
+      window.removeEventListener("mh-language-config-changed", refreshLanguageConfig);
+      window.removeEventListener("storage", refreshLanguageConfig);
+    };
+  }, []);
 
   useEffect(() => {
     if (hydrated) {
@@ -293,7 +370,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const me = state.accountId ? (getMember(state.accountId) ?? null) : null;
     const role: Role = me?.role ?? "visitor";
     const t = (key: TranslationKey, vars?: Record<string, string | number>) => {
-      let text = languages[state.lang].words[key] ?? key;
+      let text = translate(state.lang, key);
       if (vars)
         for (const [name, replacement] of Object.entries(vars))
           text = text.replace(`{${name}}`, String(replacement));
@@ -305,6 +382,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       applyRsvp,
       update,
       refresh,
+      refreshNotificationCounts,
       login,
       logout,
       register,
@@ -317,7 +395,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       isPremium: role === "premium" || role === "admin" || role === "ellene",
       isAdmin: role === "admin" || role === "ellene",
     };
-  }, [state, hydrated, applyRsvp, update, refresh, login, logout, register, verifyInvitation]);
+  }, [
+    state,
+    hydrated,
+    applyRsvp,
+    update,
+    refresh,
+    refreshNotificationCounts,
+    login,
+    logout,
+    register,
+    verifyInvitation,
+  ]);
 
   if (failure && !isPublicRoute) return <ErrorScreen code={failure} language={state.lang} />;
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
