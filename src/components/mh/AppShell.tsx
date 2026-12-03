@@ -2,6 +2,7 @@ import { needsEventResponse } from "@/lib/events";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  ArrowUp,
   Bell,
   Calendar,
   Clapperboard,
@@ -36,6 +37,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useHashHighlight } from "@/lib/use-hash-highlight";
 
 type NavItem = {
   to:
@@ -69,7 +71,32 @@ const NAV: NavItem[] = [
   { to: "/ellene", key: "nav.ellene", icon: Crown },
   { to: "/sanctuary", key: "nav.sanctuary", icon: Clapperboard },
 ];
-const PUBLIC = ["/login", "/join"];
+const PUBLIC = ["/login", "/join", "/reset-password"];
+
+function BackToTop() {
+  const { t } = useStore();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => setVisible(window.scrollY > 420);
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    return () => window.removeEventListener("scroll", updateVisibility);
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      aria-label={t("common.backToTop")}
+      title={t("common.backToTop")}
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      className="fixed bottom-20 right-4 z-20 inline-flex size-11 items-center justify-center rounded-full border border-primary/30 bg-background/90 text-primary shadow-lg backdrop-blur transition hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:bottom-6"
+    >
+      <ArrowUp className="size-5" />
+    </button>
+  );
+}
 
 function Logo() {
   return (
@@ -164,15 +191,25 @@ function NavLinks({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { hydrated, me, t, state, isPremium } = useStore();
-  const { pathname } = useLocation();
+  const { hydrated, me, t, state, isPremium, isAdmin, refreshNotificationCounts } = useStore();
+  const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  useHashHighlight(hash, true, pathname);
   const unread = state.unreadNotifications;
+  const pendingEventCount =
+    state.events.length > 0
+      ? state.events.filter((event) => needsEventResponse(event, isPremium)).length
+      : Number(state.sectionCounts["/events"] ?? 0);
+  const pendingAdminCount = isAdmin
+    ? Number(state.sectionCounts["adminModeration"] ?? 0) +
+      Number(state.sectionCounts["adminOrders"] ?? 0)
+    : 0;
+  const decreeCount = unread + pendingEventCount + pendingAdminCount;
   const counts: Record<string, number> = {
     ...state.sectionCounts,
-    "/events": state.events.filter((event) => needsEventResponse(event, isPremium)).length,
-    "/notifications": unread,
+    "/events": pendingEventCount,
+    "/notifications": decreeCount,
     "/shop": (state.sectionCounts["/shop"] ?? 0) + state.cart.length,
     "/oracle":
       (state.sectionCounts["/oracle"] ?? 0) +
@@ -184,6 +221,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (hydrated && !me && !isPublic) navigate({ to: "/login", replace: true });
   }, [hydrated, me, isPublic, navigate]);
+
+  useEffect(() => {
+    if (!hydrated || !me) return;
+    const sync = () => {
+      if (document.visibilityState === "visible")
+        void refreshNotificationCounts().catch(() => undefined);
+    };
+    const timer = window.setInterval(sync, 20_000);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [hydrated, me, refreshNotificationCounts]);
 
   useEffect(() => {
     const isMediaTarget = (target: EventTarget | null) =>
@@ -207,7 +260,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  if (isPublic) return <div className="min-h-screen">{children}</div>;
+  if (isPublic)
+    return (
+      <div className="min-h-screen">
+        {children}
+        <BackToTop />
+      </div>
+    );
   if (!hydrated || !me) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -240,14 +299,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label={t("nav.notifications")}
           >
             <Bell className="size-5" />
-            {unread > 0 && (
-              <span className="absolute right-1 top-1 size-2 rounded-full bg-primary" />
-            )}
+            <span className="absolute -right-1 -top-1">
+              <PendingBadge count={decreeCount} />
+            </span>
           </Link>
           <AccountMenu />
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>
       </div>
+      <BackToTop />
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background/95 backdrop-blur-md lg:hidden">
         {bottom.map(({ to, key, icon: Icon }) => (
           <Link
