@@ -25,6 +25,7 @@ import { useStore } from "@/lib/store-context";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, genderMark } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { badgeLabel } from "@/lib/badges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { TranslationKey } from "@/i18n/en";
@@ -54,12 +55,14 @@ export function MemberName({ member }: { member: Pick<Member, "displayName" | "g
 export function Avatar({
   member,
   size = "md",
-  preview = false,
+  preview = true,
 }: {
   member: Pick<Member, "displayName" | "hue" | "official" | "avatar">;
   size?: "sm" | "md" | "lg" | "xl";
   preview?: boolean;
 }) {
+  const t = useStore((store) => store.t);
+  const [previewOpen, setPreviewOpen] = useState(false);
   // Display names may carry LIVE-style emoji decorations: keep letters and digits for initials.
   const words = member.displayName
     .replace(/[^\p{L}\p{N}\s_-]/gu, " ")
@@ -74,39 +77,74 @@ export function Avatar({
     xl: "size-24 text-2xl",
   }[size];
   return (
-    <span
-      className={cn(
-        "relative inline-flex shrink-0 items-center justify-center rounded-full font-display font-bold ring-1 ring-primary/40",
-        dim,
-        member.official && "ring-2 ring-primary",
-      )}
-      style={{
-        background: `oklch(0.3 0.08 ${member.hue})`,
-        color: `oklch(0.92 0.08 ${member.hue})`,
-      }}
-    >
-      {member.avatar ? (
-        <>
-          <img
-            src={member.avatar}
-            alt=""
-            draggable={false}
-            className="size-full rounded-full object-cover"
-          />
-          {preview && (
-            <MediaPreview
+    <>
+      <span
+        className={cn(
+          "relative inline-flex shrink-0 items-center justify-center rounded-full font-display font-bold ring-1 ring-primary/40",
+          dim,
+          member.official && "ring-2 ring-primary",
+        )}
+        style={{
+          background: `oklch(0.3 0.08 ${member.hue})`,
+          color: `oklch(0.92 0.08 ${member.hue})`,
+        }}
+      >
+        {member.avatar ? (
+          <>
+            <img
               src={member.avatar}
-              alt={member.displayName}
-              triggerOnly
-              compactIcon
-              className="absolute inset-0 size-full rounded-full bg-transparent"
+              alt=""
+              draggable={false}
+              className="size-full rounded-full object-cover"
             />
-          )}
-        </>
-      ) : (
-        initials
+            {preview && (
+              <MediaPreview
+                src={member.avatar}
+                alt={member.displayName}
+                triggerOnly
+                hideIcon
+                stopClickPropagation
+                className="absolute inset-0 size-full rounded-full bg-transparent"
+              />
+            )}
+          </>
+        ) : (
+          <>
+            {initials}
+            {preview && (
+              <button
+                type="button"
+                className="absolute inset-0 z-10 rounded-full bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`${t("media.openFull")}: ${member.displayName}`}
+                title={`${t("media.openFull")}: ${member.displayName}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setPreviewOpen(true);
+                }}
+              />
+            )}
+          </>
+        )}
+      </span>
+      {preview && !member.avatar && previewOpen && (
+        <Dialog open onOpenChange={setPreviewOpen}>
+          <DialogContent className="w-fit max-w-[calc(100vw-2rem)] border-border bg-background/95 p-5">
+            <DialogTitle className="sr-only">{member.displayName}</DialogTitle>
+            <div
+              className="flex size-44 max-h-[60dvh] max-w-[60dvh] items-center justify-center rounded-full font-display text-6xl font-bold ring-2 ring-primary/50"
+              style={{
+                background: `oklch(0.3 0.08 ${member.hue})`,
+                color: `oklch(0.92 0.08 ${member.hue})`,
+              }}
+              aria-hidden="true"
+            >
+              {initials}
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
-    </span>
+    </>
   );
 }
 
@@ -214,35 +252,76 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-export function RoleBadge({ member }: { member: Member }) {
-  const { t } = useStore();
-  if (member.role === "member") return null;
+export function RoleBadge({
+  member,
+  showMemberRole = false,
+}: {
+  member: Member;
+  showMemberRole?: boolean;
+}) {
+  const { t, lang, badgeCatalog } = useStore((store) => ({
+    t: store.t,
+    lang: store.state.lang,
+    badgeCatalog: store.state.badgeCatalog,
+  }));
+  const badgeRole =
+    member.role === "admin" || member.role === "ellene"
+      ? member.role
+      : member.role === "premium" || member.premiumSubscription || member.premiumOverride
+        ? "premium"
+        : "member";
+  const architectIsActive = badgeCatalog.some(
+    (badge) => badge.code === "architect" && badge.active,
+  );
+  if (badgeRole === "member" && !showMemberRole) return null;
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-        member.role === "ellene"
+        badgeRole === "ellene"
           ? "bg-gold text-primary-foreground"
-          : "border border-primary/50 text-primary",
+          : badgeRole === "admin"
+            ? "border border-sky-500/60 text-sky-300"
+            : badgeRole === "premium"
+              ? "border border-primary/50 text-primary"
+              : "border border-border text-muted-foreground",
       )}
     >
-      {member.role === "ellene" && <BadgeCheck className="size-3" />}
-      {t(`role.${member.role}`)}
+      {badgeRole === "ellene" && <BadgeCheck className="size-3" />}
+      {badgeRole === "admin" &&
+      member.username.toLowerCase() === "tys8njackson" &&
+      architectIsActive
+        ? badgeLabel("architect", lang, badgeCatalog, t)
+        : t(`role.${badgeRole}`)}
     </span>
   );
 }
 
 export function BadgeChip({ id }: { id: string }) {
-  const { t } = useStore();
+  const { t, lang, badgeCatalog } = useStore((store) => ({
+    t: store.t,
+    lang: store.state.lang,
+    badgeCatalog: store.state.badgeCatalog,
+  }));
+  const badge = badgeCatalog.find((item) => item.code === id);
+  if (badge && !badge.active) return null;
   return (
     <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs text-accent">
-      {t(`badge.${id}` as TranslationKey)}
+      {badgeLabel(id, lang, badgeCatalog, t)}
     </span>
   );
 }
 
 export function PostCard({ post }: { post: Post }) {
-  const { getMember, state, refresh, update, t, me } = useStore();
+  const { getMember, reactedIds, lang, refresh, update, t, me } = useStore((store) => ({
+    getMember: store.getMember,
+    reactedIds: store.state.reacted,
+    lang: store.state.lang,
+    refresh: store.refresh,
+    update: store.update,
+    t: store.t,
+    me: store.me,
+  }));
   const confirm = useConfirmAction();
   const { hash } = useLocation();
   const author = getMember(post.authorId);
@@ -258,7 +337,7 @@ export function PostCard({ post }: { post: Post }) {
   const dragStart = useRef<{ pointerX: number; pointerY: number; x: number; y: number } | null>(
     null,
   );
-  const reacted = state.reacted.includes(post.id);
+  const reacted = reactedIds.includes(post.id);
   useEffect(() => {
     if (
       hash.startsWith("comment-") &&
@@ -345,8 +424,8 @@ export function PostCard({ post }: { post: Post }) {
             <RoleBadge member={author} />
           </div>
           <div className="text-xs text-muted-foreground">
-            @{author.username} · {fmtDate(post.createdAt, state.lang)} ·{" "}
-            {state.lang === "fr"
+            @{author.username} · {fmtDate(post.createdAt, lang)} ·{" "}
+            {lang === "fr"
               ? (post.categoryTitleFr ?? post.category)
               : (post.categoryTitle ?? post.category)}
           </div>

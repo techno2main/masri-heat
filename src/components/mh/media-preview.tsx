@@ -17,6 +17,8 @@ export function MediaPreview({
   fetchPriority = "auto",
   triggerOnly = false,
   compactIcon = false,
+  hideIcon = false,
+  stopClickPropagation = false,
 }: {
   src: string;
   type?: "image" | "video";
@@ -30,8 +32,10 @@ export function MediaPreview({
   fetchPriority?: "high" | "low" | "auto";
   triggerOnly?: boolean;
   compactIcon?: boolean;
+  hideIcon?: boolean;
+  stopClickPropagation?: boolean;
 }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const [open, setOpen] = useState(false);
   const video = type === "video";
   const label = alt ? `${t("media.openFull")}: ${alt}` : t("media.openFull");
@@ -43,14 +47,20 @@ export function MediaPreview({
         className={cn("group relative block overflow-hidden", className)}
         aria-label={label}
         title={label}
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          if (stopClickPropagation) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          setOpen(true);
+        }}
       >
         {triggerOnly ? null : video && !poster ? (
           <video
             src={src}
             muted
             playsInline
-            preload="metadata"
+            preload="none"
             aria-hidden="true"
             className={cn("block h-full w-full object-cover", mediaClassName)}
           />
@@ -81,39 +91,43 @@ export function MediaPreview({
             </span>
           </span>
         )}
-        <span
-          className={cn(
-            "absolute right-2 top-2 rounded-full bg-background/85 text-foreground shadow-md transition-colors group-hover:bg-primary group-hover:text-primary-foreground",
-            compactIcon ? "p-1 [&_svg]:size-3" : "p-2",
-          )}
-          aria-hidden="true"
-        >
-          <Search className="size-4" />
-        </span>
+        {!hideIcon && !(triggerOnly && compactIcon) && (
+          <span
+            className={cn(
+              "absolute right-2 top-2 rounded-full bg-background/85 text-foreground shadow-md transition-colors group-hover:bg-primary group-hover:text-primary-foreground",
+              compactIcon ? "p-1 [&_svg]:size-3" : "p-2",
+            )}
+            aria-hidden="true"
+          >
+            <Search className="size-4" />
+          </span>
+        )}
       </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-[96vw] border-border bg-background/95 p-3 sm:max-w-[96vw]">
-          <DialogTitle className="sr-only">{alt || t("media.title")}</DialogTitle>
-          {video ? (
-            <video
-              src={src}
-              poster={poster}
-              controls
-              controlsList="nodownload"
-              playsInline
-              autoPlay
-              className="mx-auto max-h-[78dvh] max-w-full rounded-md object-contain"
-            />
-          ) : (
-            <img
-              src={src}
-              alt={alt}
-              draggable={false}
-              className="mx-auto max-h-[78dvh] max-w-full rounded-md object-contain"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {open && (
+        <Dialog open onOpenChange={setOpen}>
+          <DialogContent className="w-[calc(100vw-1.5rem)] max-w-[96vw] border-border bg-background/95 p-3 sm:max-w-[96vw]">
+            <DialogTitle className="sr-only">{alt || t("media.title")}</DialogTitle>
+            {video ? (
+              <video
+                src={src}
+                poster={poster}
+                controls
+                controlsList="nodownload"
+                playsInline
+                autoPlay
+                className="mx-auto max-h-[78dvh] max-w-full rounded-md object-contain"
+              />
+            ) : (
+              <img
+                src={src}
+                alt={alt}
+                draggable={false}
+                className="mx-auto max-h-[78dvh] max-w-full rounded-md object-contain"
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

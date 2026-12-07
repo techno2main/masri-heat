@@ -56,9 +56,21 @@ async function uploadCrop(canvas: HTMLCanvasElement, name: string) {
 
 function Profile() {
   const { id } = Route.useParams();
-  const { t, getMember, state, me, refresh, isAdmin, role } = useStore();
+  const { t, members, posts, activeBadgeCatalog, lang, me, refresh, isAdmin, role } = useStore(
+    (store) => ({
+      t: store.t,
+      members: store.members,
+      posts: store.state.posts,
+      activeBadgeCatalog: store.state.badgeCatalog,
+      lang: store.state.lang,
+      me: store.me,
+      refresh: store.refresh,
+      isAdmin: store.isAdmin,
+      role: store.role,
+    }),
+  );
   const confirm = useConfirmAction();
-  const m = getMember(id);
+  const m = members.find((member) => member.id === id);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ displayName: "", username: "", bio: "", country: "" });
@@ -79,10 +91,18 @@ function Profile() {
         </Link>
       </div>
     );
-  const posts = state.posts.filter((p) => p.authorId === m.id);
+  const memberPosts = posts.filter((p) => p.authorId === m.id);
+  const activeBadgeCodes = new Set(
+    activeBadgeCatalog.filter((badge) => badge.active).map((badge) => badge.code),
+  );
+  const profileBadges = m.badges.filter(
+    (badge) =>
+      (activeBadgeCatalog.length === 0 || activeBadgeCodes.has(badge)) &&
+      !(m.username.toLowerCase() === "tys8njackson" && badge === "architect"),
+  );
   const isMe = me?.id === m.id;
   const canEditOther =
-    isAdmin && !isMe && m.role !== "ellene" && !(role === "ellene" && m.role === "admin");
+    isAdmin && !isMe && (role === "admin" ? true : m.role !== "ellene" && m.role !== "admin");
   const openStaffEditor = async () => {
     setLoadingStaffEdit(true);
     try {
@@ -172,29 +192,42 @@ function Profile() {
           </h1>
           <RoleBadge member={m} />
         </div>
-        <div className="text-sm text-muted-foreground">@{m.username}</div>
+        <div className="text-xs text-muted-foreground sm:text-sm">@{m.username}</div>
         <p className="mt-3 text-foreground/90">{m.bio}</p>
-        <dl className="mt-4 grid gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-xs text-muted-foreground">{t("profile.country")}</dt>
-            <dd>{m.country}</dd>
+        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-3 text-xs sm:gap-3 sm:p-4 sm:text-sm">
+          <div className="min-w-0">
+            <dt className="text-[10px] text-muted-foreground sm:text-xs">{t("profile.country")}</dt>
+            <dd className="wrap-break-word">{m.country}</dd>
           </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">{t("profile.joined")}</dt>
-            <dd>{fmtDate(m.joinedAt, state.lang)}</dd>
+          <div className="min-w-0">
+            <dt className="text-[10px] text-muted-foreground sm:text-xs">{t("profile.joined")}</dt>
+            <dd>{fmtDate(m.joinedAt, lang)}</dd>
           </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">{t("profile.posts")}</dt>
+          <div className="min-w-0">
+            <dt className="text-[10px] text-muted-foreground sm:text-xs">{t("profile.posts")}</dt>
             <dd>{m.postsCount + 0}</dd>
           </div>
         </dl>
-        {m.badges.length > 0 && (
+        {(profileBadges.length > 0 || (isMe && isAdmin)) && (
           <div className="mt-4">
-            <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
-              {t("profile.badges")}
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                {t("profile.badges")}
+              </div>
+              {isMe && isAdmin && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={loadingStaffEdit}
+                  onClick={() => void openStaffEditor()}
+                >
+                  <Pencil /> {t("profile.editBadges")}
+                </Button>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
-              {m.badges.map((b) => (
+              {profileBadges.map((b) => (
                 <BadgeChip key={b} id={b} />
               ))}
             </div>
@@ -208,11 +241,11 @@ function Profile() {
         )}
         <div className="mt-8">
           <SectionTitle>{t("profile.activity")}</SectionTitle>
-          {posts.length === 0 ? (
+          {memberPosts.length === 0 ? (
             <p className="text-muted-foreground">{t("profile.noActivity")}</p>
           ) : (
             <div className="space-y-4">
-              {posts.map((p) => (
+              {memberPosts.map((p) => (
                 <PostCard key={p.id} post={p} />
               ))}
             </div>
@@ -265,7 +298,7 @@ function Profile() {
             </div>
             <ProfileImage
               current={m.avatar ?? null}
-              fallback={<Avatar member={m} size="lg" />}
+              fallback={<Avatar member={m} size="lg" preview={false} />}
               kind="avatar"
               onChange={setAvatar}
               onBusy={setLoadingAvatar}

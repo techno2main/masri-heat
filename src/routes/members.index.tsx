@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Search, Star } from "lucide-react";
 import { Avatar, MemberName, PageHeader, RoleBadge } from "@/components/mh/ui";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
@@ -12,14 +12,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { BADGE_CODES, type Member } from "@/data/types";
+import type { Member } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import { useStore } from "@/lib/store-context";
 import { cn } from "@/lib/utils";
 import { MediaPreview } from "@/components/mh/media-preview";
+import { badgeLabel } from "@/lib/badges";
 import { Input } from "@/components/ui/input";
+import { withMemberAvatar } from "@/data/member-avatars";
 
 export const Route = createFileRoute("/members/")({
   head: () => pageHead("The Dynasty", "The members directory of the MASRI HEAT community."),
@@ -34,12 +36,17 @@ function uniqueMembers(rows: Member[]): Member[] {
 }
 
 function Members() {
-  const { t, members, me, state } = useStore();
+  const { t, members, me, lang, accountId, badgeCatalog, update } = useStore((store) => ({
+    t: store.t,
+    members: store.members,
+    me: store.me,
+    lang: store.state.lang,
+    accountId: store.state.accountId,
+    badgeCatalog: store.state.badgeCatalog,
+    update: store.update,
+  }));
   const confirm = useConfirmAction();
-  const [directory, setDirectory] = useState<Member[]>(() => uniqueMembers(members));
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const directory = useMemo(() => uniqueMembers(members.map(withMemberAvatar)), [members]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<DirectoryFilter>("all");
   const [sort, setSort] = useState<DirectorySort>("name");
@@ -49,50 +56,25 @@ function Members() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [favoriteError, setFavoriteError] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setLoadError(false);
-
-    void (async () => {
-      try {
-        const firstPage = await api.getPage<Member>("/members?per_page=50&page=1");
-        const pageCount = Number(firstPage.meta?.["totalPages"] ?? 1);
-        const otherPages = await Promise.all(
-          Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
-            api.getPage<Member>(`/members?per_page=50&page=${index + 2}`),
-          ),
-        );
-        const rows = [...firstPage.data, ...otherPages.flatMap((page) => page.data)];
-        if (active) setDirectory(uniqueMembers(rows));
-      } catch {
-        if (active) setLoadError(true);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [retry]);
-
   const countries = useMemo(
     () => [...new Set(directory.map((member) => member.country).filter(Boolean))].sort(),
     [directory],
   );
   const badges = useMemo(() => {
     const memberSpecificCodes = directory.flatMap((member) => member.badges);
-    return [...new Set([...BADGE_CODES, ...memberSpecificCodes])].sort((left, right) =>
-      t(`badge.${left}` as TranslationKey).localeCompare(
-        t(`badge.${right}` as TranslationKey),
-        state.lang,
+    const availableCodes = badgeCatalog.length
+      ? badgeCatalog.filter((item) => item.active).map((item) => item.code)
+      : memberSpecificCodes;
+    return [...new Set([...availableCodes])].sort((left, right) =>
+      badgeLabel(left, lang, badgeCatalog, t).localeCompare(
+        badgeLabel(right, lang, badgeCatalog, t),
+        lang,
       ),
     );
-  }, [directory, state.lang, t]);
+  }, [badgeCatalog, directory, lang, t]);
 
   const visibleMembers = useMemo(() => {
-    const collator = new Intl.Collator(state.lang, { sensitivity: "base", numeric: true });
+    const collator = new Intl.Collator(lang, { sensitivity: "base", numeric: true });
     const compare = (left: Member, right: Member) => {
       if (sort === "oldest") {
         const dateOrder = left.joinedAt.localeCompare(right.joinedAt);
@@ -105,12 +87,12 @@ function Members() {
       }
       return collator.compare(left.displayName, right.displayName);
     };
-    const normalizedQuery = query.trim().toLocaleLowerCase(state.lang);
+    const normalizedQuery = query.trim().toLocaleLowerCase(lang);
     const matches = directory.filter((member) => {
       if (
         normalizedQuery &&
         !`${member.displayName} ${member.username} ${member.country}`
-          .toLocaleLowerCase(state.lang)
+          .toLocaleLowerCase(lang)
           .includes(normalizedQuery)
       )
         return false;
@@ -124,7 +106,7 @@ function Members() {
       return true;
     });
 
-    const currentMember = directory.find((member) => member.id === state.accountId) ?? me;
+    const currentMember = directory.find((member) => member.id === accountId) ?? me;
     const self =
       currentMember && !["ellene", "admin"].includes(currentMember.role) ? [currentMember] : [];
     const remaining = matches;
@@ -142,7 +124,7 @@ function Members() {
     const others = remaining.filter((member) => !orderedIds.has(member.id)).sort(compare);
 
     return [...artist, ...admins, ...self, ...favorites, ...others];
-  }, [badge, country, directory, filter, me, query, role, sort, state.accountId, state.lang]);
+  }, [accountId, badge, country, directory, filter, lang, me, query, role, sort]);
 
   const clearFilters = () => {
     setQuery("");
@@ -166,9 +148,12 @@ function Members() {
       const path = `/members/${encodeURIComponent(member.id)}/favorite`;
       if (adding) await api.put(path);
       else await api.delete(path);
-      setDirectory((current) =>
-        current.map((item) => (item.id === member.id ? { ...item, isFavorite: adding } : item)),
-      );
+      update((current) => ({
+        ...current,
+        membersData: current.membersData.map((item) =>
+          item.id === member.id ? { ...item, isFavorite: adding } : item,
+        ),
+      }));
     } catch (error) {
       setFavoriteError(true);
       console.error("Unable to update member favorite", apiErrorText(t, error));
@@ -266,7 +251,7 @@ function Members() {
               <SelectItem value="all">{t("members.badgeFilter")}</SelectItem>
               {badges.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {t(`badge.${value}` as TranslationKey)}
+                  {badgeLabel(value, lang, badgeCatalog, t)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -291,27 +276,12 @@ function Members() {
           {t("members.favoriteError")}
         </p>
       )}
-      {loadError && (
-        <div
-          role="alert"
-          className="mb-4 flex items-center justify-between gap-4 rounded-lg border border-destructive/40 p-4"
-        >
-          <p className="text-sm text-destructive">{t("members.loadError")}</p>
-          <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}>
-            {t("members.retry")}
-          </Button>
-        </div>
-      )}
-      {loading && directory.length === 0 ? (
-        <p role="status" className="py-10 text-center text-muted-foreground">
-          {t("common.loading")}
-        </p>
-      ) : visibleMembers.length === 0 ? (
+      {visibleMembers.length === 0 ? (
         <p className="py-10 text-center text-muted-foreground">{t("members.empty")}</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visibleMembers.map((member) => {
-            const isSelf = member.id === (state.accountId ?? me?.id);
+            const isSelf = member.id === (accountId ?? me?.id);
             const isArtist = member.role === "ellene";
             const isAdmin = member.role === "admin";
             return (
@@ -331,6 +301,7 @@ function Members() {
                     alt=""
                     className="h-20 w-full opacity-70 transition-opacity group-hover:opacity-100"
                     mediaClassName="object-cover"
+                    hideIcon
                   />
                   <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                     {isSelf && (
@@ -375,7 +346,7 @@ function Members() {
                     <span className="font-semibold">
                       <MemberName member={member} />
                     </span>
-                    <RoleBadge member={member} />
+                    <RoleBadge member={member} showMemberRole />
                   </div>
                   <div className="text-xs text-muted-foreground">
                     @{member.username} · {member.country}
