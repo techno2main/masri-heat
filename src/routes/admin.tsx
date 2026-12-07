@@ -19,6 +19,7 @@ import { scrollToAndHighlight } from "@/lib/use-hash-highlight";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, fmtDateTime, fmtMoney, pageHead } from "@/lib/format";
 import type { EventItem, Invitation, Member, Poll, Post } from "@/data/types";
+import { withMemberAvatar } from "@/data/member-avatars";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName, PageHeader } from "@/components/mh/ui";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
@@ -27,6 +28,7 @@ import { EventEditDialog } from "@/components/mh/event-edit-dialog";
 import { MediaPreview } from "@/components/mh/media-preview";
 import { EventDateTimeField } from "@/components/mh/event-date-time-field";
 import { LanguageManagerPanel } from "@/components/mh/language-manager-panel";
+import { BadgeManagerPanel } from "@/components/mh/badge-manager-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,8 +67,39 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
+const ADMIN_LAST_TAB_KEY = "masri-heat-admin-last-tab";
+const ADMIN_TAB_IDS = [
+  "members",
+  "moderation",
+  "events",
+  "polls",
+  "invitations",
+  "audit",
+  "stats",
+  "shop",
+  "plans",
+  "languages",
+  "home",
+  "badges",
+  "official",
+];
+
 function Admin() {
-  const { t, isAdmin, role, state, refresh, getMember, me } = useStore();
+  const { t, isAdmin, role, lang, homeTabChoices, events, polls, refresh, getMember, me } =
+    useStore((store) => ({
+      t: store.t,
+      isAdmin: store.isAdmin,
+      role: store.role,
+      lang: store.state.lang,
+      homeTabChoices: store.state.homeTabs,
+      events: store.state.events,
+      polls: store.state.polls,
+      refresh: store.refresh,
+      getMember: store.getMember,
+      me: store.me,
+    }));
+  const translateRef = useRef(t);
+  translateRef.current = t;
   const search = Route.useSearch();
   const confirm = useConfirmAction();
   const [adminMembers, setAdminMembers] = useState<AdminMember[]>([]);
@@ -77,19 +110,36 @@ function Admin() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [editingPoll, setEditingPoll] = useState<Poll | null>(null);
   const [official, setOfficial] = useState({ title: "", body: "" });
-  const [activeTab, setActiveTab] = useState(role === "ellene" ? "official" : "members");
+  const [activeTab, setActiveTab] = useState(() => {
+    const defaultTab = role === "ellene" ? "official" : "members";
+    if (typeof window === "undefined") return defaultTab;
+    try {
+      const lastTab = window.localStorage.getItem(ADMIN_LAST_TAB_KEY);
+      if (
+        lastTab &&
+        ADMIN_TAB_IDS.includes(lastTab) &&
+        (lastTab !== "official" || role === "ellene")
+      ) {
+        return lastTab;
+      }
+    } catch {
+      // Storage is optional; use the role-specific default.
+    }
+    return defaultTab;
+  });
   const [inviteHelpOpen, setInviteHelpOpen] = useState(false);
   const [addMemberStep, setAddMemberStep] = useState<"choose" | "create" | "created">("choose");
   const [newMember, setNewMember] = useState({ name: "", email: "", country: "" });
   const [setupLink, setSetupLink] = useState("");
   const [creatingMember, setCreatingMember] = useState(false);
-  const [previewTabIndex, setPreviewTabIndex] = useState(0);
-  const [hoveredTabIndex, setHoveredTabIndex] = useState(-1);
-  const [hoveredArrowDirection, setHoveredArrowDirection] = useState<-1 | 1 | null>(null);
+  const previewTabIndex = useRef(0);
+  const previewPositionRef = useRef<HTMLSpanElement>(null);
+  const previousTitleRef = useRef<HTMLButtonElement>(null);
+  const nextTitleRef = useRef<HTMLButtonElement>(null);
   const [tabMenuOpen, setTabMenuOpen] = useState(false);
   const tabTouchStart = useRef<{ x: number; y: number } | null>(null);
-  const [homeTabs, setHomeTabs] = useState(state.homeTabs);
-  useEffect(() => setHomeTabs(state.homeTabs), [state.homeTabs]);
+  const [homeTabs, setHomeTabs] = useState(homeTabChoices);
+  useEffect(() => setHomeTabs(homeTabChoices), [homeTabChoices]);
   useEffect(() => {
     if (
       [
@@ -104,6 +154,7 @@ function Admin() {
         "plans",
         "languages",
         "home",
+        "badges",
         "official",
       ].includes(search.tab)
     ) {
@@ -111,18 +162,28 @@ function Admin() {
     }
   }, [search.tab]);
   useEffect(() => {
+    if (!ADMIN_TAB_IDS.includes(activeTab) || (activeTab === "official" && role !== "ellene"))
+      return;
+    try {
+      window.localStorage.setItem(ADMIN_LAST_TAB_KEY, activeTab);
+    } catch {
+      // Storage is optional.
+    }
+  }, [activeTab, role]);
+  useEffect(() => {
     if (!search.member || adminMembers.length === 0) return undefined;
     const target = document.getElementById(`admin-member-${search.member}`);
     if (target) return scrollToAndHighlight(target);
     return undefined;
   }, [adminMembers, search.member]);
   const loadAdmin = useCallback(async () => {
-    const [memberList, badges] = await Promise.all([
-      api.getPage<AdminMember>("/admin/members?per_page=100"),
-      api.get<string[]>("/admin/badges"),
-    ]);
-    setAdminMembers(memberList.data);
-    setBadgeCatalog(badges);
+    const badgesRequest = api
+      .get<string[]>("/admin/badges")
+      .then(setBadgeCatalog)
+      .catch((error: unknown) => toast.error(apiErrorText(translateRef.current, error)));
+    const memberList = await api.getPage<AdminMember>("/admin/members?per_page=100");
+    setAdminMembers(memberList.data.map(withMemberAvatar));
+    await badgesRequest;
   }, []);
   useEffect(() => {
     if (isAdmin) void loadAdmin();
@@ -155,6 +216,7 @@ function Admin() {
     ["plans", "admin.premiumPlans"],
     ["languages", "admin.languagesTab"],
     ["home", "admin.homeTabs"],
+    ["badges", "admin.badgeManager"],
     ...(role === "ellene" ? [["official", "admin.ellenePanel"]] : []),
   ] as const;
   const longestAdminTabLabel = adminTabs
@@ -165,18 +227,44 @@ function Admin() {
     0,
     adminTabs.findIndex(([value]) => value === activeTab),
   );
-  const navDisplayIndex = tabMenuOpen ? previewTabIndex : activeTabIndex;
+  const navDisplayIndex = tabMenuOpen ? previewTabIndex.current : activeTabIndex;
   const previousAdminTab = adminTabs[navDisplayIndex - 1];
   const nextAdminTab =
     adminTabs[navDisplayIndex + 1] ??
     (navDisplayIndex === adminTabs.length - 1 ? adminTabs[0] : undefined);
+  const updateNavPreview = (index: number) => {
+    const nextIndex = Math.max(0, Math.min(adminTabs.length - 1, index));
+    if (previewTabIndex.current === nextIndex) return;
+    previewTabIndex.current = nextIndex;
+    const previous = adminTabs[nextIndex - 1];
+    const next =
+      adminTabs[nextIndex + 1] ?? (nextIndex === adminTabs.length - 1 ? adminTabs[0] : undefined);
+    if (previewPositionRef.current)
+      previewPositionRef.current.textContent = `${nextIndex + 1}/${adminTabs.length}`;
+    if (previousTitleRef.current) {
+      previousTitleRef.current.textContent = previous ? t(previous[1] as TranslationKey) : "";
+      previousTitleRef.current.classList.toggle("invisible", !previous);
+      previousTitleRef.current.tabIndex = previous ? 0 : -1;
+      previousTitleRef.current.setAttribute("aria-hidden", String(!previous));
+    }
+    if (nextTitleRef.current) {
+      nextTitleRef.current.textContent = next ? t(next[1] as TranslationKey) : "";
+      nextTitleRef.current.setAttribute(
+        "aria-label",
+        t(nextIndex === adminTabs.length - 1 ? "admin.firstTab" : "admin.nextTab"),
+      );
+    }
+  };
   const changeAdminTabBy = (direction: -1 | 1) => {
     const next =
       direction === 1 && activeTabIndex === adminTabs.length - 1
         ? 0
         : Math.max(0, Math.min(adminTabs.length - 1, activeTabIndex + direction));
     const tab = adminTabs[next];
-    if (tab) setActiveTab(tab[0]);
+    if (tab) {
+      setActiveTab(tab[0]);
+      updateNavPreview(next);
+    }
   };
   const previewTabFromScroll = (event: WheelEvent<HTMLDivElement>) => {
     if (!window.matchMedia("(min-width: 1024px)").matches) return;
@@ -190,7 +278,7 @@ function Admin() {
         const bounds = option.getBoundingClientRect();
         return middle >= bounds.top && middle <= bounds.bottom;
       });
-      if (selectedIndex >= 0) setPreviewTabIndex(selectedIndex);
+      if (selectedIndex >= 0) updateNavPreview(selectedIndex);
     });
   };
   const createMember = async (event: FormEvent<HTMLFormElement>) => {
@@ -237,7 +325,7 @@ function Admin() {
         subtitle={t("admin.subtitle")}
         onTitleClick={() => {
           setActiveTab(adminTabs[0][0]);
-          setPreviewTabIndex(0);
+          updateNavPreview(0);
           setTabMenuOpen(false);
         }}
       />
@@ -264,12 +352,11 @@ function Admin() {
               value={activeTab}
               onOpenChange={(open) => {
                 setTabMenuOpen(open);
-                if (open) setPreviewTabIndex(activeTabIndex);
-                else setHoveredTabIndex(-1);
+                if (open) updateNavPreview(activeTabIndex);
               }}
               onValueChange={(value) => {
                 setActiveTab(value);
-                setPreviewTabIndex(
+                updateNavPreview(
                   Math.max(
                     0,
                     adminTabs.findIndex(([tab]) => tab === value),
@@ -295,15 +382,13 @@ function Admin() {
                   <SelectItem
                     key={value}
                     value={value}
-                    className={`text-[10px] uppercase sm:text-sm ${value === activeTab || hoveredTabIndex === index ? "bg-accent text-accent-foreground focus:bg-accent focus:text-accent-foreground" : ""}`}
+                    className={`text-[10px] uppercase transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground sm:text-sm ${value === activeTab ? "bg-accent text-accent-foreground" : ""}`}
                     onFocus={() => {
-                      if (window.matchMedia("(min-width: 1024px)").matches)
-                        setPreviewTabIndex(index);
+                      if (window.matchMedia("(min-width: 1024px)").matches) updateNavPreview(index);
                     }}
                     onPointerMove={() => {
                       if (window.matchMedia("(min-width: 1024px)").matches) {
-                        setPreviewTabIndex(index);
-                        setHoveredTabIndex(index);
+                        updateNavPreview(index);
                       }
                     }}
                   >
@@ -312,7 +397,10 @@ function Admin() {
                 ))}
               </SelectContent>
             </Select>
-            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            <span
+              ref={previewPositionRef}
+              className="shrink-0 text-xs tabular-nums text-muted-foreground"
+            >
               {navDisplayIndex + 1}/{adminTabs.length}
             </span>
           </div>
@@ -335,20 +423,17 @@ function Admin() {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            {previousAdminTab && (
-              <button
-                type="button"
-                className={`hidden h-8 max-w-24 cursor-pointer items-center truncate rounded-md border px-2 text-right text-xs uppercase transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:inline-flex sm:h-9 lg:max-w-36 ${hoveredArrowDirection === -1 ? "border-input bg-accent text-accent-foreground" : "border-transparent text-muted-foreground"}`}
-                aria-label={t("admin.previousTab")}
-                onMouseEnter={() => setHoveredArrowDirection(-1)}
-                onMouseLeave={() => setHoveredArrowDirection(null)}
-                onFocus={() => setHoveredArrowDirection(-1)}
-                onBlur={() => setHoveredArrowDirection(null)}
-                onClick={() => changeAdminTabBy(-1)}
-              >
-                {t(previousAdminTab[1] as TranslationKey)}
-              </button>
-            )}
+            <button
+              ref={previousTitleRef}
+              type="button"
+              className={`hidden h-8 max-w-24 cursor-pointer items-center truncate rounded-md border border-transparent px-2 text-right text-xs uppercase text-muted-foreground transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:inline-flex sm:h-9 lg:max-w-36 ${previousAdminTab ? "" : "invisible"}`}
+              aria-label={t("admin.previousTab")}
+              tabIndex={previousAdminTab ? 0 : -1}
+              aria-hidden={!previousAdminTab}
+              onClick={() => changeAdminTabBy(-1)}
+            >
+              {previousAdminTab ? t(previousAdminTab[1] as TranslationKey) : ""}
+            </button>
             <Button
               type="button"
               size="icon"
@@ -356,8 +441,6 @@ function Admin() {
               className="size-7 shrink-0 sm:size-9"
               disabled={activeTabIndex === 0}
               aria-label={t("admin.previousTab")}
-              onMouseEnter={() => setHoveredArrowDirection(-1)}
-              onMouseLeave={() => setHoveredArrowDirection(null)}
               onClick={() => changeAdminTabBy(-1)}
             >
               <ArrowUp className="-rotate-90" />
@@ -370,8 +453,6 @@ function Admin() {
               aria-label={t(
                 activeTabIndex === adminTabs.length - 1 ? "admin.firstTab" : "admin.nextTab",
               )}
-              onMouseEnter={() => setHoveredArrowDirection(1)}
-              onMouseLeave={() => setHoveredArrowDirection(null)}
               onClick={() => changeAdminTabBy(1)}
             >
               {activeTabIndex === adminTabs.length - 1 ? (
@@ -380,198 +461,396 @@ function Admin() {
                 <ArrowDown className="-rotate-90" />
               )}
             </Button>
-            {nextAdminTab && (
-              <button
-                type="button"
-                className={`hidden h-8 max-w-24 cursor-pointer items-center truncate rounded-md border px-2 text-xs uppercase transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:inline-flex sm:h-9 lg:max-w-36 ${hoveredArrowDirection === 1 ? "border-input bg-accent text-accent-foreground" : "border-transparent text-muted-foreground"}`}
-                aria-label={t(
-                  navDisplayIndex === adminTabs.length - 1 ? "admin.firstTab" : "admin.nextTab",
-                )}
-                onMouseEnter={() => setHoveredArrowDirection(1)}
-                onMouseLeave={() => setHoveredArrowDirection(null)}
-                onFocus={() => setHoveredArrowDirection(1)}
-                onBlur={() => setHoveredArrowDirection(null)}
-                onClick={() => changeAdminTabBy(1)}
-              >
-                {t(nextAdminTab[1] as TranslationKey)}
-              </button>
-            )}
+            <button
+              ref={nextTitleRef}
+              type="button"
+              className="hidden h-8 max-w-24 cursor-pointer items-center truncate rounded-md border border-transparent px-2 text-xs uppercase text-muted-foreground transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:inline-flex sm:h-9 lg:max-w-36"
+              aria-label={t(
+                navDisplayIndex === adminTabs.length - 1 ? "admin.firstTab" : "admin.nextTab",
+              )}
+              onClick={() => changeAdminTabBy(1)}
+            >
+              {nextAdminTab ? t(nextAdminTab[1] as TranslationKey) : ""}
+            </button>
           </div>
         </div>{" "}
-        <TabsContent value="members">
-          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-            {adminMembers.map((m) => {
-              const inactive = m.status !== "active";
-              const isStaff = m.role === "admin" || m.role === "ellene";
-              return (
-                <li
-                  key={m.id}
-                  id={`admin-member-${m.id}`}
-                  className={`flex min-w-0 items-center gap-2 px-3 py-3 transition-colors sm:gap-4 sm:px-4 ${search.member === m.id ? "rounded-lg ring-2 ring-primary bg-primary/10" : ""}`}
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <Avatar member={m} size="sm" />
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">
-                        <MemberName member={m} />{" "}
-                        {inactive && (
-                          <span className="text-xs text-destructive">
-                            · {t(`admin.status.${m.status}` as TranslationKey)}
-                          </span>
-                        )}
+        {activeTab === "members" && (
+          <TabsContent value="members">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+              {adminMembers.map((m) => {
+                const inactive = m.status !== "active";
+                const isStaff = m.role === "admin" || m.role === "ellene";
+                return (
+                  <li
+                    key={m.id}
+                    id={`admin-member-${m.id}`}
+                    className={`flex min-w-0 items-center gap-2 px-3 py-3 transition-colors sm:gap-4 sm:px-4 ${search.member === m.id ? "rounded-lg ring-2 ring-primary bg-primary/10" : ""}`}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <Avatar member={m} size="sm" />
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium">
+                          <MemberName member={m} />
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          @{m.username}
+                          {inactive && (
+                            <span className="text-destructive">
+                              {` (${t(`admin.status.${m.status}` as TranslationKey)})`}
+                            </span>
+                          )}
+                          {` · ${t(`role.${m.role}`)}`}
+                        </div>
                       </div>
-                      <div className="text-xs text-muted-foreground">{t(`role.${m.role}`)}</div>
                     </div>
-                  </div>
-                  {(isStaff ? m.id === me?.id : m.id !== me?.id) && (
-                    <div className="ml-auto flex shrink-0 items-center gap-1">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="size-8"
-                        aria-label={t("admin.access")}
-                        title={t("admin.access")}
-                        onClick={() => setEditingMember(m)}
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                      {!isStaff && (
-                        <>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-8"
-                            aria-label={inactive ? t("admin.activate") : t("admin.suspend")}
-                            title={inactive ? t("admin.activate") : t("admin.suspend")}
-                            onClick={async () => {
-                              if (!(await confirm())) return;
-                              void api
-                                .patch(`/admin/members/${m.id}`, {
-                                  status: inactive ? "active" : "suspended",
-                                })
-                                .then(done)
-                                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                            }}
-                          >
-                            {inactive ? (
-                              <CircleCheck className="size-4" />
-                            ) : (
-                              <Ban className="size-4" />
-                            )}
-                          </Button>
-                          {m.status !== "removed" && (
+                    {(isStaff ? m.id === me?.id : m.id !== me?.id) && (
+                      <div className="ml-auto flex shrink-0 items-center gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-8"
+                          aria-label={t("admin.access")}
+                          title={t("admin.access")}
+                          onClick={() => setEditingMember(m)}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        {!isStaff && (
+                          <>
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="size-8 text-destructive"
-                              aria-label={t("admin.remove")}
-                              title={t("admin.remove")}
+                              className="size-8"
+                              aria-label={inactive ? t("admin.activate") : t("admin.suspend")}
+                              title={inactive ? t("admin.activate") : t("admin.suspend")}
                               onClick={async () => {
-                                if (!(await confirm({ destructive: true }))) return;
+                                if (!(await confirm())) return;
                                 void api
-                                  .patch(`/admin/members/${m.id}`, { status: "removed" })
+                                  .patch(`/admin/members/${m.id}`, {
+                                    status: inactive ? "active" : "suspended",
+                                  })
                                   .then(done)
                                   .catch((error: unknown) => toast.error(apiErrorText(t, error)));
                               }}
                             >
-                              <Trash2 className="size-4" />
+                              {inactive ? (
+                                <CircleCheck className="size-4" />
+                              ) : (
+                                <Ban className="size-4" />
+                              )}
+                            </Button>
+                            {m.status !== "removed" && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8 text-destructive"
+                                aria-label={t("admin.remove")}
+                                title={t("admin.remove")}
+                                onClick={async () => {
+                                  if (!(await confirm({ destructive: true }))) return;
+                                  void api
+                                    .patch(`/admin/members/${m.id}`, { status: "removed" })
+                                    .then(done)
+                                    .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                                }}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </TabsContent>
+        )}
+        {activeTab === "moderation" && (
+          <TabsContent value="moderation">
+            <ModerationPanel
+              t={t}
+              lang={lang}
+              onChanged={done}
+              focusId={search.focus}
+              focusKind={search.kind}
+              pendingOnly={search.status === "pending"}
+            />
+          </TabsContent>
+        )}
+        {activeTab === "events" && (
+          <TabsContent value="events">
+            <form
+              className="mb-6 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!ev.title || !ev.date) return;
+                if (!(await confirm())) return;
+                void api
+                  .post("/events", {
+                    title: ev.title,
+                    description: ev.description || ev.title,
+                    startsAt: new Date(ev.date).toISOString(),
+                    durationMin: 60,
+                    kind: "community",
+                    mediaId: null,
+                    premiumOnly: false,
+                    status: "scheduled",
+                  })
+                  .then(() => {
+                    setEv({ title: "", date: "", description: "" });
+                    done();
+                  })
+                  .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+              }}
+            >
+              <div>
+                <Label htmlFor="evt">Title</Label>
+                <Input
+                  id="evt"
+                  value={ev.title}
+                  onChange={(e) => setEv({ ...ev, title: e.target.value })}
+                />
+              </div>
+              <EventDateTimeField
+                label={t("admin.eventDate")}
+                value={ev.date}
+                onChange={(date) => setEv({ ...ev, date })}
+              />
+              <div className="sm:col-span-2">
+                <Label htmlFor="evdesc">Description</Label>
+                <Textarea
+                  id="evdesc"
+                  value={ev.description}
+                  onChange={(e) => setEv({ ...ev, description: e.target.value })}
+                />
+              </div>
+              <Button type="submit" className="bg-gold sm:w-fit">
+                {t("admin.newEvent")}
+              </Button>
+            </form>
+            <ul className="space-y-2">
+              {[...events]
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .map((e) => (
+                  <li key={e.id} className="rounded-lg border border-border px-4 py-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="font-medium">{e.title}</span>
+                        <span className="ml-2 text-muted-foreground">
+                          {fmtDateTime(e.date, lang)}
+                        </span>
+                        <span className="ml-2 text-muted-foreground">
+                          {t("admin.eventRsvpCount", { count: e.attendees })}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" onClick={() => setEditingEvent(e)}>
+                          {Date.parse(e.date) > Date.now() &&
+                          e.status !== "completed" &&
+                          e.status !== "cancelled"
+                            ? t("admin.edit")
+                            : t("events.eventDetails")}
+                        </Button>
+                        {Date.parse(e.date) > Date.now() &&
+                          e.status !== "completed" &&
+                          e.status !== "cancelled" && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-destructive"
+                              onClick={async () => {
+                                if (
+                                  !(await confirm({
+                                    description: t("admin.confirmCancelEvent"),
+                                    destructive: true,
+                                  }))
+                                )
+                                  return;
+                                void api
+                                  .delete(`/events/${e.id}`)
+                                  .then(done)
+                                  .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                              }}
+                            >
+                              {t("admin.cancelEvent")}
                             </Button>
                           )}
-                        </>
-                      )}
+                      </div>
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </TabsContent>
-        <TabsContent value="moderation">
-          <ModerationPanel
-            t={t}
-            lang={state.lang}
-            onChanged={done}
-            focusId={search.focus}
-            focusKind={search.kind}
-            pendingOnly={search.status === "pending"}
-          />
-        </TabsContent>
-        <TabsContent value="events">
-          <form
-            className="mb-6 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!ev.title || !ev.date) return;
-              if (!(await confirm())) return;
-              void api
-                .post("/events", {
-                  title: ev.title,
-                  description: ev.description || ev.title,
-                  startsAt: new Date(ev.date).toISOString(),
-                  durationMin: 60,
-                  kind: "community",
-                  mediaId: null,
-                  premiumOnly: false,
-                  status: "scheduled",
-                })
-                .then(() => {
-                  setEv({ title: "", date: "", description: "" });
-                  done();
-                })
-                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-            }}
-          >
-            <div>
-              <Label htmlFor="evt">Title</Label>
-              <Input
-                id="evt"
-                value={ev.title}
-                onChange={(e) => setEv({ ...ev, title: e.target.value })}
-              />
-            </div>
-            <EventDateTimeField
-              label={t("admin.eventDate")}
-              value={ev.date}
-              onChange={(date) => setEv({ ...ev, date })}
-            />
-            <div className="sm:col-span-2">
-              <Label htmlFor="evdesc">Description</Label>
-              <Textarea
-                id="evdesc"
-                value={ev.description}
-                onChange={(e) => setEv({ ...ev, description: e.target.value })}
-              />
-            </div>
-            <Button type="submit" className="bg-gold sm:w-fit">
-              {t("admin.newEvent")}
-            </Button>
-          </form>
-          <ul className="space-y-2">
-            {[...state.events]
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map((e) => (
-                <li key={e.id} className="rounded-lg border border-border px-4 py-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <span className="font-medium">{e.title}</span>
-                      <span className="ml-2 text-muted-foreground">
-                        {fmtDateTime(e.date, state.lang)}
-                      </span>
-                      <span className="ml-2 text-muted-foreground">
-                        {t("admin.eventRsvpCount", { count: e.attendees })}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setEditingEvent(e)}>
-                        {Date.parse(e.date) > Date.now() &&
-                        e.status !== "completed" &&
-                        e.status !== "cancelled"
-                          ? t("admin.edit")
-                          : t("events.eventDetails")}
-                      </Button>
-                      {Date.parse(e.date) > Date.now() &&
-                        e.status !== "completed" &&
-                        e.status !== "cancelled" && (
+                  </li>
+                ))}
+            </ul>
+          </TabsContent>
+        )}
+        {activeTab === "polls" && (
+          <TabsContent value="polls">
+            <form
+              className="mb-6 space-y-3 rounded-xl border border-border bg-card p-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const opts = poll.options
+                  .split("\n")
+                  .map((o) => o.trim())
+                  .filter(Boolean);
+                if (!poll.question || opts.length < 2) return;
+                if (!(await confirm())) return;
+                void api
+                  .post("/polls", {
+                    question: poll.question,
+                    closesAt: new Date(Date.now() + 7 * 864e5).toISOString(),
+                    options: opts.map((label) => ({ label })),
+                    closed: false,
+                  })
+                  .then(() => {
+                    setPoll({ question: "", options: "" });
+                    done();
+                  })
+                  .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+              }}
+            >
+              <div>
+                <Label htmlFor="pq">Question</Label>
+                <Input
+                  id="pq"
+                  value={poll.question}
+                  onChange={(e) => setPoll({ ...poll, question: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="po">Options (1 / line)</Label>
+                <Textarea
+                  id="po"
+                  value={poll.options}
+                  onChange={(e) => setPoll({ ...poll, options: e.target.value })}
+                />
+              </div>
+              <Button type="submit" className="bg-gold">
+                {t("admin.newPoll")}
+              </Button>
+            </form>
+            <ul className="space-y-2">
+              {polls.map((p) => {
+                const votes = p.options.reduce((total, option) => total + option.votes, 0);
+                return (
+                  <li key={p.id} className="rounded-lg border border-border px-4 py-3 text-sm">
+                    {editingPoll?.id === p.id ? (
+                      <form
+                        className="grid gap-3"
+                        onSubmit={async (event) => {
+                          event.preventDefault();
+                          if (!editingPoll.question.trim() || !editingPoll.closesAt) return;
+                          if (
+                            votes === 0 &&
+                            editingPoll.options.filter((option) => option.label.trim()).length < 2
+                          ) {
+                            toast.error(t("error.validation"));
+                            return;
+                          }
+                          if (!(await confirm())) return;
+                          const body: {
+                            question: string;
+                            closesAt: string;
+                            options?: { label: string }[];
+                          } = {
+                            question: editingPoll.question,
+                            closesAt: new Date(editingPoll.closesAt).toISOString(),
+                          };
+                          if (votes === 0) {
+                            body.options = editingPoll.options
+                              .map((option) => option.label.trim())
+                              .filter(Boolean)
+                              .map((label) => ({ label }));
+                          }
+                          void api
+                            .patch(`/polls/${p.id}`, body)
+                            .then(() => {
+                              setEditingPoll(null);
+                              done();
+                            })
+                            .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                        }}
+                      >
+                        <Input
+                          aria-label={t("admin.pollQuestion")}
+                          value={editingPoll.question}
+                          onChange={(event) =>
+                            setEditingPoll({ ...editingPoll, question: event.target.value })
+                          }
+                        />
+                        <Input
+                          aria-label={t("admin.pollClosesAt")}
+                          type="datetime-local"
+                          value={toLocalDateTimeInput(editingPoll.closesAt)}
+                          onChange={(event) =>
+                            setEditingPoll({ ...editingPoll, closesAt: event.target.value })
+                          }
+                        />
+                        {votes === 0 ? (
+                          <Textarea
+                            aria-label={t("admin.pollOptionsEdit")}
+                            value={editingPoll.options.map((option) => option.label).join("\n")}
+                            onChange={(event) =>
+                              setEditingPoll({
+                                ...editingPoll,
+                                options: event.target.value.split("\n").map((label, index) => ({
+                                  id: String.fromCharCode(97 + index),
+                                  label,
+                                  votes: 0,
+                                })),
+                              })
+                            }
+                          />
+                        ) : (
+                          <p className="text-muted-foreground">
+                            {t("admin.pollOptionsLocked", { count: votes })}
+                          </p>
+                        )}
+                        <div className="flex gap-2">
+                          <Button type="submit" size="sm">
+                            {t("admin.saveChanges")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditingPoll(null)}
+                          >
+                            {t("admin.cancelEdit")}
+                          </Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="font-medium">{p.question}</span>
+                          <span className="ml-2 text-muted-foreground">
+                            {p.closed ? t("admin.pollClosed") : t("admin.pollOpen")}
+                          </span>
+                          <span className="ml-2 text-muted-foreground">
+                            {t("admin.pollVoteCount", { count: votes })}
+                          </span>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" onClick={() => setEditingPoll(p)}>
+                            {t("admin.edit")}
+                          </Button>
+                          {!p.closed && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={async () => {
+                                if (!(await confirm())) return;
+                                void api
+                                  .patch(`/polls/${p.id}`, { closed: true })
+                                  .then(done)
+                                  .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                              }}
+                            >
+                              {t("admin.closePoll")}
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="ghost"
@@ -579,333 +858,160 @@ function Admin() {
                             onClick={async () => {
                               if (
                                 !(await confirm({
-                                  description: t("admin.confirmCancelEvent"),
+                                  description: t("admin.confirmDeletePoll"),
                                   destructive: true,
                                 }))
                               )
                                 return;
                               void api
-                                .delete(`/events/${e.id}`)
+                                .delete(`/polls/${p.id}`)
                                 .then(done)
                                 .catch((error: unknown) => toast.error(apiErrorText(t, error)));
                             }}
                           >
-                            {t("admin.cancelEvent")}
+                            {t("admin.deletePoll")}
                           </Button>
-                        )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-          </ul>
-        </TabsContent>
-        <TabsContent value="polls">
-          <form
-            className="mb-6 space-y-3 rounded-xl border border-border bg-card p-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const opts = poll.options
-                .split("\n")
-                .map((o) => o.trim())
-                .filter(Boolean);
-              if (!poll.question || opts.length < 2) return;
-              if (!(await confirm())) return;
-              void api
-                .post("/polls", {
-                  question: poll.question,
-                  closesAt: new Date(Date.now() + 7 * 864e5).toISOString(),
-                  options: opts.map((label) => ({ label })),
-                  closed: false,
-                })
-                .then(() => {
-                  setPoll({ question: "", options: "" });
-                  done();
-                })
-                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-            }}
-          >
-            <div>
-              <Label htmlFor="pq">Question</Label>
-              <Input
-                id="pq"
-                value={poll.question}
-                onChange={(e) => setPoll({ ...poll, question: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label htmlFor="po">Options (1 / line)</Label>
-              <Textarea
-                id="po"
-                value={poll.options}
-                onChange={(e) => setPoll({ ...poll, options: e.target.value })}
-              />
-            </div>
-            <Button type="submit" className="bg-gold">
-              {t("admin.newPoll")}
-            </Button>
-          </form>
-          <ul className="space-y-2">
-            {state.polls.map((p) => {
-              const votes = p.options.reduce((total, option) => total + option.votes, 0);
-              return (
-                <li key={p.id} className="rounded-lg border border-border px-4 py-3 text-sm">
-                  {editingPoll?.id === p.id ? (
-                    <form
-                      className="grid gap-3"
-                      onSubmit={async (event) => {
-                        event.preventDefault();
-                        if (!editingPoll.question.trim() || !editingPoll.closesAt) return;
-                        if (
-                          votes === 0 &&
-                          editingPoll.options.filter((option) => option.label.trim()).length < 2
-                        ) {
-                          toast.error(t("error.validation"));
-                          return;
-                        }
-                        if (!(await confirm())) return;
-                        const body: {
-                          question: string;
-                          closesAt: string;
-                          options?: { label: string }[];
-                        } = {
-                          question: editingPoll.question,
-                          closesAt: new Date(editingPoll.closesAt).toISOString(),
-                        };
-                        if (votes === 0) {
-                          body.options = editingPoll.options
-                            .map((option) => option.label.trim())
-                            .filter(Boolean)
-                            .map((label) => ({ label }));
-                        }
-                        void api
-                          .patch(`/polls/${p.id}`, body)
-                          .then(() => {
-                            setEditingPoll(null);
-                            done();
-                          })
-                          .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                      }}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </TabsContent>
+        )}
+        {activeTab === "invitations" && (
+          <TabsContent value="invitations">
+            <InvitationsPanel t={t} lang={lang} />
+          </TabsContent>
+        )}
+        {activeTab === "audit" && (
+          <TabsContent value="audit">
+            <AuditPanel t={t} lang={lang} />
+          </TabsContent>
+        )}
+        {activeTab === "stats" && (
+          <TabsContent value="stats">
+            <AdminStatsPanel t={t} lang={lang} />
+          </TabsContent>
+        )}
+        {activeTab === "shop" && (
+          <TabsContent value="shop">
+            <AdminShopPanel t={t} lang={lang} focusOrderId={search.order} />
+          </TabsContent>
+        )}
+        {activeTab === "plans" && (
+          <TabsContent value="plans">
+            <AdminPlansPanel t={t} lang={lang} />
+          </TabsContent>
+        )}
+        {activeTab === "languages" && (
+          <TabsContent value="languages">
+            <LanguageManagerPanel />
+          </TabsContent>
+        )}
+        {activeTab === "badges" && (
+          <TabsContent value="badges">
+            <BadgeManagerPanel />
+          </TabsContent>
+        )}
+        {activeTab === "home" && (
+          <TabsContent value="home">
+            <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+              <div>
+                <h2 className="font-display text-xl font-semibold text-gold">
+                  {t("admin.homeTabs")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("admin.homeTabsHelp")}</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {(
+                  [
+                    ["wall", "nav.wall"],
+                    ["ellene", "nav.ellene"],
+                    ["newsletters", "nav.newsletters"],
+                    ["members", "nav.members"],
+                    ["events", "nav.events"],
+                    ["gallery", "nav.gallery"],
+                    ["shop", "nav.shop"],
+                    ["oracle", "nav.oracle"],
+                    ["membership", "nav.membership"],
+                  ] as const
+                ).map(([id, label]) => {
+                  const index = homeTabs.indexOf(id);
+                  const selected = index >= 0;
+                  return (
+                    <div
+                      key={id}
+                      className="flex min-w-0 items-center gap-2 rounded-lg border border-border p-3"
                     >
-                      <Input
-                        aria-label={t("admin.pollQuestion")}
-                        value={editingPoll.question}
-                        onChange={(event) =>
-                          setEditingPoll({ ...editingPoll, question: event.target.value })
-                        }
-                      />
-                      <Input
-                        aria-label={t("admin.pollClosesAt")}
-                        type="datetime-local"
-                        value={toLocalDateTimeInput(editingPoll.closesAt)}
-                        onChange={(event) =>
-                          setEditingPoll({ ...editingPoll, closesAt: event.target.value })
-                        }
-                      />
-                      {votes === 0 ? (
-                        <Textarea
-                          aria-label={t("admin.pollOptionsEdit")}
-                          value={editingPoll.options.map((option) => option.label).join("\n")}
-                          onChange={(event) =>
-                            setEditingPoll({
-                              ...editingPoll,
-                              options: event.target.value.split("\n").map((label, index) => ({
-                                id: String.fromCharCode(97 + index),
-                                label,
-                                votes: 0,
-                              })),
-                            })
+                      <label className="flex min-w-0 flex-1 items-center gap-2">
+                        <Checkbox
+                          checked={selected}
+                          disabled={!selected && homeTabs.length >= 5}
+                          onCheckedChange={(checked) =>
+                            setHomeTabs((current) =>
+                              checked
+                                ? current.length < 5
+                                  ? [...current, id]
+                                  : current
+                                : current.filter((tab) => tab !== id),
+                            )
                           }
+                          aria-label={t(label)}
                         />
-                      ) : (
-                        <p className="text-muted-foreground">
-                          {t("admin.pollOptionsLocked", { count: votes })}
-                        </p>
-                      )}
-                      <div className="flex gap-2">
-                        <Button type="submit" size="sm">
-                          {t("admin.saveChanges")}
+                        <span className="min-w-0 flex-1 truncate font-medium">{t(label)}</span>
+                      </label>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="outline"
+                          disabled={!selected || index === 0}
+                          aria-label={t("admin.homeTabMoveUp")}
+                          onClick={() => moveHomeTab(id, -1)}
+                        >
+                          <ArrowUp />
                         </Button>
                         <Button
                           type="button"
-                          size="sm"
+                          size="icon"
                           variant="outline"
-                          onClick={() => setEditingPoll(null)}
+                          disabled={!selected || index === homeTabs.length - 1}
+                          aria-label={t("admin.homeTabMoveDown")}
+                          onClick={() => moveHomeTab(id, 1)}
                         >
-                          {t("admin.cancelEdit")}
+                          <ArrowDown />
                         </Button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className="font-medium">{p.question}</span>
-                        <span className="ml-2 text-muted-foreground">
-                          {p.closed ? t("admin.pollClosed") : t("admin.pollOpen")}
-                        </span>
-                        <span className="ml-2 text-muted-foreground">
-                          {t("admin.pollVoteCount", { count: votes })}
+                        <span className="w-12 text-right text-xs text-muted-foreground">
+                          {selected ? t("admin.homeTabShown") : t("admin.homeTabHidden")}
                         </span>
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline" onClick={() => setEditingPoll(p)}>
-                          {t("admin.edit")}
-                        </Button>
-                        {!p.closed && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={async () => {
-                              if (!(await confirm())) return;
-                              void api
-                                .patch(`/polls/${p.id}`, { closed: true })
-                                .then(done)
-                                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                            }}
-                          >
-                            {t("admin.closePoll")}
-                          </Button>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive"
-                          onClick={async () => {
-                            if (
-                              !(await confirm({
-                                description: t("admin.confirmDeletePoll"),
-                                destructive: true,
-                              }))
-                            )
-                              return;
-                            void api
-                              .delete(`/polls/${p.id}`)
-                              .then(done)
-                              .catch((error: unknown) => toast.error(apiErrorText(t, error)));
-                          }}
-                        >
-                          {t("admin.deletePoll")}
-                        </Button>
-                      </div>
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </TabsContent>
-        <TabsContent value="invitations">
-          <InvitationsPanel t={t} lang={state.lang} />
-        </TabsContent>
-        <TabsContent value="audit">
-          <AuditPanel t={t} lang={state.lang} />
-        </TabsContent>
-        <TabsContent value="stats">
-          <AdminStatsPanel t={t} lang={state.lang} />
-        </TabsContent>
-        <TabsContent value="shop">
-          <AdminShopPanel t={t} lang={state.lang} focusOrderId={search.order} />
-        </TabsContent>
-        <TabsContent value="plans">
-          <AdminPlansPanel t={t} lang={state.lang} />
-        </TabsContent>
-        <TabsContent value="languages">
-          <LanguageManagerPanel />
-        </TabsContent>
-        <TabsContent value="home">
-          <section className="space-y-4 rounded-xl border border-border bg-card p-4">
-            <div>
-              <h2 className="font-display text-xl font-semibold text-gold">
-                {t("admin.homeTabs")}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">{t("admin.homeTabsHelp")}</p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {(
-                [
-                  ["wall", "nav.wall"],
-                  ["ellene", "nav.ellene"],
-                  ["newsletters", "nav.newsletters"],
-                  ["members", "nav.members"],
-                  ["events", "nav.events"],
-                  ["gallery", "nav.gallery"],
-                  ["shop", "nav.shop"],
-                  ["oracle", "nav.oracle"],
-                  ["membership", "nav.membership"],
-                ] as const
-              ).map(([id, label]) => {
-                const index = homeTabs.indexOf(id);
-                const selected = index >= 0;
-                return (
-                  <div
-                    key={id}
-                    className="flex min-w-0 items-center gap-2 rounded-lg border border-border p-3"
-                  >
-                    <label className="flex min-w-0 flex-1 items-center gap-2">
-                      <Checkbox
-                        checked={selected}
-                        disabled={!selected && homeTabs.length >= 5}
-                        onCheckedChange={(checked) =>
-                          setHomeTabs((current) =>
-                            checked
-                              ? current.length < 5
-                                ? [...current, id]
-                                : current
-                              : current.filter((tab) => tab !== id),
-                          )
-                        }
-                        aria-label={t(label)}
-                      />
-                      <span className="min-w-0 flex-1 truncate font-medium">{t(label)}</span>
-                    </label>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="outline"
-                        disabled={!selected || index === 0}
-                        aria-label={t("admin.homeTabMoveUp")}
-                        onClick={() => moveHomeTab(id, -1)}
-                      >
-                        <ArrowUp />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="outline"
-                        disabled={!selected || index === homeTabs.length - 1}
-                        aria-label={t("admin.homeTabMoveDown")}
-                        onClick={() => moveHomeTab(id, 1)}
-                      >
-                        <ArrowDown />
-                      </Button>
-                      <span className="w-12 text-right text-xs text-muted-foreground">
-                        {selected ? t("admin.homeTabShown") : t("admin.homeTabHidden")}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                onClick={() =>
-                  void api
-                    .patch<string[]>("/admin/home-tabs", { tabs: homeTabs })
-                    .then((saved) => {
-                      setHomeTabs(saved);
-                      void refresh();
-                      toast.success(t("admin.saved"));
-                    })
-                    .catch((error: unknown) => toast.error(apiErrorText(t, error)))
-                }
-              >
-                {t("admin.saveHomeTabs")}
-              </Button>
-            </div>
-          </section>
-        </TabsContent>
-        {role === "ellene" && (
+                  );
+                })}
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  onClick={() =>
+                    void api
+                      .patch<string[]>("/admin/home-tabs", { tabs: homeTabs })
+                      .then((saved) => {
+                        setHomeTabs(saved);
+                        void refresh();
+                        toast.success(t("admin.saved"));
+                      })
+                      .catch((error: unknown) => toast.error(apiErrorText(t, error)))
+                  }
+                >
+                  {t("admin.saveHomeTabs")}
+                </Button>
+              </div>
+            </section>
+          </TabsContent>
+        )}
+        {role === "ellene" && activeTab === "official" && (
           <TabsContent value="official">
             <form
               className="space-y-3 rounded-xl border border-primary/40 bg-card p-4"
@@ -1301,7 +1407,7 @@ function AdminShopPanel({
   lang: string;
   focusOrderId: string;
 }) {
-  const { refresh } = useStore();
+  const refresh = useStore((store) => store.refresh);
   const confirm = useConfirmAction();
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);

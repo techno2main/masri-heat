@@ -5,6 +5,7 @@ import type { TranslationKey } from "@/i18n/en";
 import { api, apiErrorText } from "@/lib/api/client";
 import { useStore } from "@/lib/store-context";
 import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { badgeLabel } from "@/lib/badges";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -54,7 +55,11 @@ export function MemberEditDialog({
   onOpenChange,
   onSaved,
 }: MemberEditDialogProps) {
-  const { t, state } = useStore();
+  const { t, lang, badgeLabels } = useStore((store) => ({
+    t: store.t,
+    lang: store.state.lang,
+    badgeLabels: store.state.badgeCatalog,
+  }));
   const confirm = useConfirmAction();
   const [badges, setBadges] = useState(member.badges);
   const [role, setRole] = useState<EditableRole>(member.role);
@@ -63,9 +68,10 @@ export function MemberEditDialog({
   const [saving, setSaving] = useState(false);
   const adminMode = mode === "admin";
   const isElleneActor = actorRole === "ellene";
+  const staffTarget = member.role === "admin" || member.role === "ellene";
   const paidUntil =
     member.premiumUntil && Date.parse(member.premiumUntil) > Date.now()
-      ? new Intl.DateTimeFormat(state.lang, {
+      ? new Intl.DateTimeFormat(lang, {
           year: "numeric",
           month: "long",
           day: "numeric",
@@ -152,7 +158,7 @@ export function MemberEditDialog({
         </DialogHeader>
 
         <div className="space-y-5">
-          {adminMode && !staffSelf && (
+          {adminMode && !staffSelf && !staffTarget && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t("admin.role")}</Label>
@@ -229,13 +235,13 @@ export function MemberEditDialog({
                       )
                     }
                   />
-                  {t(`badge.${badge}` as TranslationKey)}
+                  {badgeLabel(badge, lang, badgeLabels, t)}
                 </label>
               ))}
             </div>
           </div>
 
-          {isElleneActor && !staffSelf && (
+          {isElleneActor && !staffSelf && !staffTarget && (
             <div className="space-y-2 rounded-md border p-3">
               <p>
                 {t(`role.${member.role}`)} · {subscriptionText}
