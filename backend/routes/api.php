@@ -4,17 +4,30 @@ declare(strict_types=1);
 
 use App\Http\Request;
 use App\Http\Response;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MediaController;
-use App\Http\Controllers\PostController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\CommunityController;
-use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\BillingController;
-use App\Http\Controllers\AdminController;
+use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\GalleryTaxonomyController;
+use App\Http\Controllers\GalleryItemsController;
+use App\Http\Controllers\PremiumContentController;
+use App\Http\Controllers\AuthSessionController;
+use App\Http\Controllers\AuthRegistrationController;
+use App\Http\Controllers\AuthPasswordController;
+use App\Http\Controllers\AdminBadgeController;
+use App\Http\Controllers\AdminMemberController;
+use App\Http\Controllers\AdminModerationController;
+use App\Http\Controllers\AdminInvitationController;
+use App\Http\Controllers\AdminAuditController;
+use App\Http\Controllers\PostReadController;
+use App\Http\Controllers\PostMutationController;
+use App\Http\Controllers\PostCommentsController;
+use App\Http\Controllers\MemberDirectoryController;
+use App\Http\Controllers\MemberFavoriteController;
+use App\Http\Controllers\MemberProfileController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminShopController;
@@ -41,33 +54,33 @@ return [
             ], 200, $request->requestId);
         },
     ],
-    ['POST', '/auth/login', [AuthController::class, 'login']],
-    ['POST', '/auth/logout', [AuthController::class, 'logout']],
-    ['GET', '/auth/me', [AuthController::class, 'me']],
+    ['POST', '/auth/login', [AuthSessionController::class, 'login']],
+    ['POST', '/auth/logout', [AuthSessionController::class, 'logout']],
+    ['GET', '/auth/me', [AuthSessionController::class, 'me']],
     ['GET', '/me/export', [AccountController::class, 'export']],
     ['DELETE', '/me', [AccountController::class, 'destroy']],
-    ['POST', '/auth/invitation/verify', [AuthController::class, 'verifyInvitation']],
-    ['POST', '/auth/register', [AuthController::class, 'register']],
-    ['PATCH', '/auth/password', [AuthController::class, 'changePassword']],
-    ['POST', '/auth/password/forgot', [AuthController::class, 'forgotPassword']],
-    ['POST', '/auth/password/reset', [AuthController::class, 'resetPassword']],
+    ['POST', '/auth/invitation/verify', [AuthRegistrationController::class, 'verifyInvitation']],
+    ['POST', '/auth/register', [AuthRegistrationController::class, 'register']],
+    ['PATCH', '/auth/password', [AuthPasswordController::class, 'changePassword']],
+    ['POST', '/auth/password/forgot', [AuthPasswordController::class, 'forgotPassword']],
+    ['POST', '/auth/password/reset', [AuthPasswordController::class, 'resetPassword']],
     ['POST', '/media', [MediaController::class, 'store']],
     ['GET', '/media/{id}', [MediaController::class, 'show']],
-    ['GET', '/members', [MemberController::class, 'index']],
-    ['GET', '/members/{id}', [MemberController::class, 'show']],
-    ['PUT', '/members/{id}/favorite', [MemberController::class, 'favorite']],
-    ['DELETE', '/members/{id}/favorite', [MemberController::class, 'favorite']],
-    ['PATCH', '/members/me', [MemberController::class, 'updateMe']],
-    ['GET', '/posts', [PostController::class, 'index']],
-    ['POST', '/posts', [PostController::class, 'store']],
-    ['PATCH', '/posts/{id}/category', [PostController::class, 'updateCategory']],
-    ['PATCH', '/posts/{id}/framing', [PostController::class, 'updateFraming']],
-    ['GET', '/posts/{id}', [PostController::class, 'show']],
-    ['DELETE', '/posts/{id}', [PostController::class, 'destroy']],
-    ['POST', '/posts/{id}/reactions', [PostController::class, 'react']],
-    ['DELETE', '/posts/{id}/reactions', [PostController::class, 'react']],
-    ['GET', '/posts/{id}/comments', [PostController::class, 'comments']],
-    ['POST', '/posts/{id}/comments', [PostController::class, 'storeComment']],
+    ['GET', '/members', [MemberDirectoryController::class, 'index']],
+    ['GET', '/members/{id}', [MemberDirectoryController::class, 'show']],
+    ['PUT', '/members/{id}/favorite', [MemberFavoriteController::class, 'favorite']],
+    ['DELETE', '/members/{id}/favorite', [MemberFavoriteController::class, 'favorite']],
+    ['PATCH', '/members/me', [MemberProfileController::class, 'updateMe']],
+    ['GET', '/posts', [PostReadController::class, 'index']],
+    ['POST', '/posts', [PostMutationController::class, 'store']],
+    ['PATCH', '/posts/{id}/category', [PostMutationController::class, 'updateCategory']],
+    ['PATCH', '/posts/{id}/framing', [PostMutationController::class, 'updateFraming']],
+    ['GET', '/posts/{id}', [PostReadController::class, 'show']],
+    ['DELETE', '/posts/{id}', [PostMutationController::class, 'destroy']],
+    ['POST', '/posts/{id}/reactions', [PostMutationController::class, 'react']],
+    ['DELETE', '/posts/{id}/reactions', [PostMutationController::class, 'react']],
+    ['GET', '/posts/{id}/comments', [PostCommentsController::class, 'comments']],
+    ['POST', '/posts/{id}/comments', [PostCommentsController::class, 'storeComment']],
     ['DELETE', '/comments/{id}', [CommentController::class, 'destroy']],
     ['GET', '/notifications', [NotificationController::class, 'index']],
     ['POST', '/notifications/{id}/read', [NotificationController::class, 'markRead']],
@@ -83,29 +96,29 @@ return [
     ['POST', '/polls', [CommunityController::class, 'savePoll']],
     ['PATCH', '/polls/{id}', [CommunityController::class, 'savePoll']],
     ['DELETE', '/polls/{id}', [CommunityController::class, 'deletePoll']],
-    ['GET', '/newsletters', [ContentController::class, 'newsletters']],
-    ['GET', '/newsletters/{id}', [ContentController::class, 'newsletter']],
-    ['POST', '/newsletters', [ContentController::class, 'saveNewsletter']],
-    ['PATCH', '/newsletters/{id}', [ContentController::class, 'saveNewsletter']],
-    ['PUT', '/newsletters/subscription', [ContentController::class, 'subscribe']],
-    ['DELETE', '/newsletters/subscription', [ContentController::class, 'unsubscribe']],
-    ['GET', '/gallery/collections', [ContentController::class, 'collections']],
-    ['GET', '/gallery/taxonomy', [ContentController::class, 'galleryTaxonomy']],
-    ['POST', '/gallery/categories', [ContentController::class, 'saveGalleryCategory']],
-    ['DELETE', '/gallery/categories/{slug}', [ContentController::class, 'deleteGalleryCategory']],
-    ['POST', '/gallery/collections', [ContentController::class, 'saveGalleryCollection']],
-    ['DELETE', '/gallery/collections/{slug}', [ContentController::class, 'deleteGalleryCollection']],
-    ['PATCH', '/gallery/{id}/category', [ContentController::class, 'updateGalleryCategory']],
-    ['PATCH', '/gallery/{id}', [ContentController::class, 'updateSanctuaryItem']],
-    ['GET', '/gallery', [ContentController::class, 'gallery']],
-    ['GET', '/gallery/submissions', [ContentController::class, 'pendingGallery']],
-    ['POST', '/gallery', [ContentController::class, 'createGalleryItem']],
-    ['POST', '/gallery/{id}/moderation', [ContentController::class, 'moderateGallery']],
-    ['DELETE', '/gallery/{id}', [ContentController::class, 'deleteGalleryItem']],
-    ['GET', '/premium-items', [ContentController::class, 'premiumItems']],
-    ['GET', '/admin/premium-items', [ContentController::class, 'manageablePremiumItems']],
-    ['POST', '/admin/premium-items', [ContentController::class, 'savePremiumItem']],
-    ['PATCH', '/admin/premium-items/{id}', [ContentController::class, 'savePremiumItem']],
+    ['GET', '/newsletters', [NewsletterController::class, 'newsletters']],
+    ['GET', '/newsletters/{id}', [NewsletterController::class, 'newsletter']],
+    ['POST', '/newsletters', [NewsletterController::class, 'saveNewsletter']],
+    ['PATCH', '/newsletters/{id}', [NewsletterController::class, 'saveNewsletter']],
+    ['PUT', '/newsletters/subscription', [NewsletterController::class, 'subscribe']],
+    ['DELETE', '/newsletters/subscription', [NewsletterController::class, 'unsubscribe']],
+    ['GET', '/gallery/collections', [GalleryTaxonomyController::class, 'collections']],
+    ['GET', '/gallery/taxonomy', [GalleryTaxonomyController::class, 'galleryTaxonomy']],
+    ['POST', '/gallery/categories', [GalleryTaxonomyController::class, 'saveGalleryCategory']],
+    ['DELETE', '/gallery/categories/{slug}', [GalleryTaxonomyController::class, 'deleteGalleryCategory']],
+    ['POST', '/gallery/collections', [GalleryTaxonomyController::class, 'saveGalleryCollection']],
+    ['DELETE', '/gallery/collections/{slug}', [GalleryTaxonomyController::class, 'deleteGalleryCollection']],
+    ['PATCH', '/gallery/{id}/category', [GalleryTaxonomyController::class, 'updateGalleryCategory']],
+    ['PATCH', '/gallery/{id}', [GalleryItemsController::class, 'updateSanctuaryItem']],
+    ['GET', '/gallery', [GalleryItemsController::class, 'gallery']],
+    ['GET', '/gallery/submissions', [GalleryItemsController::class, 'pendingGallery']],
+    ['POST', '/gallery', [GalleryItemsController::class, 'createGalleryItem']],
+    ['POST', '/gallery/{id}/moderation', [GalleryItemsController::class, 'moderateGallery']],
+    ['DELETE', '/gallery/{id}', [GalleryItemsController::class, 'deleteGalleryItem']],
+    ['GET', '/premium-items', [PremiumContentController::class, 'premiumItems']],
+    ['GET', '/admin/premium-items', [PremiumContentController::class, 'manageablePremiumItems']],
+    ['POST', '/admin/premium-items', [PremiumContentController::class, 'savePremiumItem']],
+    ['PATCH', '/admin/premium-items/{id}', [PremiumContentController::class, 'savePremiumItem']],
     ['GET', '/products', [ShopController::class, 'products']],
     ['GET', '/products/{id}', [ShopController::class, 'product']],
     ['GET', '/cart', [ShopController::class, 'cart']],
@@ -121,27 +134,27 @@ return [
     ['GET', '/subscriptions/me', [BillingController::class, 'current']],
     ['DELETE', '/subscriptions/me', [BillingController::class, 'cancel']],
     ['GET', '/purchases', [BillingController::class, 'purchases']],
-    ['GET', '/admin/members', [AdminController::class, 'members']],
-    ['POST', '/admin/members', [AdminController::class, 'createMember']],
-    ['GET', '/admin/members/{id}', [AdminController::class, 'member']],
-    ['GET', '/admin/badges', [AdminController::class, 'badges']],
-    ['GET', '/badges', [AdminController::class, 'badgeLabels']],
-    ['GET', '/admin/badge-catalog', [AdminController::class, 'badgeCatalog']],
-    ['POST', '/admin/badge-catalog', [AdminController::class, 'createBadge']],
-    ['PATCH', '/admin/badge-catalog/{code}', [AdminController::class, 'updateBadge']],
-    ['DELETE', '/admin/badge-catalog/{code}', [AdminController::class, 'deleteBadge']],
-    ['PATCH', '/admin/members/{id}', [AdminController::class, 'updateMember']],
-    ['GET', '/admin/moderation/posts', [AdminController::class, 'moderationPosts']],
-    ['POST', '/admin/posts/{id}/moderate', [AdminController::class, 'moderatePost']],
-    ['GET', '/admin/moderation/comments', [AdminController::class, 'moderationComments']],
-    ['GET', '/admin/moderation/history', [AdminController::class, 'moderationHistory']],
-    ['POST', '/admin/comments/{id}/moderate', [AdminController::class, 'moderateComment']],
-    ['GET', '/admin/invitations', [AdminController::class, 'invitations']],
-    ['POST', '/admin/invitations', [AdminController::class, 'createInvitation']],
-    ['POST', '/admin/invitations/{id}/sent', [AdminController::class, 'markInvitationSent']],
-    ['POST', '/admin/invitations/{id}/remind', [AdminController::class, 'markInvitationReminded']],
-    ['DELETE', '/admin/invitations/{id}', [AdminController::class, 'revokeInvitation']],
-    ['GET', '/admin/audit', [AdminController::class, 'audit']],
+    ['GET', '/admin/members', [AdminMemberController::class, 'members']],
+    ['POST', '/admin/members', [AdminMemberController::class, 'createMember']],
+    ['GET', '/admin/members/{id}', [AdminMemberController::class, 'member']],
+    ['GET', '/admin/badges', [AdminBadgeController::class, 'badges']],
+    ['GET', '/badges', [AdminBadgeController::class, 'badgeLabels']],
+    ['GET', '/admin/badge-catalog', [AdminBadgeController::class, 'badgeCatalog']],
+    ['POST', '/admin/badge-catalog', [AdminBadgeController::class, 'createBadge']],
+    ['PATCH', '/admin/badge-catalog/{code}', [AdminBadgeController::class, 'updateBadge']],
+    ['DELETE', '/admin/badge-catalog/{code}', [AdminBadgeController::class, 'deleteBadge']],
+    ['PATCH', '/admin/members/{id}', [AdminMemberController::class, 'updateMember']],
+    ['GET', '/admin/moderation/posts', [AdminModerationController::class, 'moderationPosts']],
+    ['POST', '/admin/posts/{id}/moderate', [AdminModerationController::class, 'moderatePost']],
+    ['GET', '/admin/moderation/comments', [AdminModerationController::class, 'moderationComments']],
+    ['GET', '/admin/moderation/history', [AdminModerationController::class, 'moderationHistory']],
+    ['POST', '/admin/comments/{id}/moderate', [AdminModerationController::class, 'moderateComment']],
+    ['GET', '/admin/invitations', [AdminInvitationController::class, 'invitations']],
+    ['POST', '/admin/invitations', [AdminInvitationController::class, 'createInvitation']],
+    ['POST', '/admin/invitations/{id}/sent', [AdminInvitationController::class, 'markInvitationSent']],
+    ['POST', '/admin/invitations/{id}/remind', [AdminInvitationController::class, 'markInvitationReminded']],
+    ['DELETE', '/admin/invitations/{id}', [AdminInvitationController::class, 'revokeInvitation']],
+    ['GET', '/admin/audit', [AdminAuditController::class, 'audit']],
     ['GET', '/admin/stats', [StatsController::class, 'admin']],
     ['PATCH', '/admin/home-tabs', [StatsController::class, 'saveHomeTabs']],
     ['GET', '/admin/products', [AdminShopController::class, 'products']],
