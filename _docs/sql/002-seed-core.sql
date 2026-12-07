@@ -16,16 +16,18 @@ SET time_zone = '+00:00';
 -- -----------------------------------------------------------------------------
 -- 1. Badges (codes = clés i18n badge.<code>)
 -- -----------------------------------------------------------------------------
-INSERT INTO badges (code, sort_order) VALUES
-  ('official', 10),
-  ('founder', 20),
-  ('moderator', 30),
-  ('early', 40),
-  ('live_regular', 50),
-  ('artist', 60),
-  ('creator', 70),
-  ('scholar', 80),
-  ('translator', 90);
+INSERT INTO badges (code, label_en, label_fr, label_es, sort_order) VALUES
+  ('artist', 'Artist', 'Artiste', 'Artista', 1),
+  ('official', 'Official', 'Officiel', 'Oficial', 2),
+  ('founder', 'Founder', 'Fondateur', 'Fundador', 3),
+  ('architect', 'Architect', 'Architecte', 'Arquitecto', 4),
+  ('oracle', 'Oracle', 'Oracle', CONVERT(0x4F72C3A163756C6F USING utf8mb4), 5),
+  ('moderator', 'Moderator', CONVERT(0x4D6F64C3A9726174657572 USING utf8mb4), 'Moderador', 6),
+  ('early', 'Early Member', 'Membre fondateur', 'Miembro fundador', 7),
+  ('premium', 'Premium', 'Premium', 'Premium', 8),
+  ('king', 'King', 'Roi', 'Rey', 9),
+  ('guardian', 'Guardian', 'Gardien', CONVERT(0x477561726469C3A16E USING utf8mb4), 10),
+  ('security', 'Security', CONVERT(0x53C3A96375726974C3A9 USING utf8mb4), 'Seguridad', 11);
 
 -- -----------------------------------------------------------------------------
 -- 2. Formules Premium (remplace APP_CONFIG.premiumPlans comme source de vérité)
@@ -144,7 +146,7 @@ VALUES
    'Subtitles volunteer. Making every LIVE readable for everyone.',
    'United States', 'member', 0, 330, '/demo/sanctuary.jpg', '2025-07-07'),
   ('moha', 'moharmonees13@masri-heat.test', @demo_hash,
-   'Mohamed', 'moharmonees13', 'male',
+   'Mohar', 'moharmonees13', 'male',
    'Atlanta. Gold accessories, always.',
    'United States', 'member', 0, 35, '/demo/art-anubis.jpg', '2025-10-02'),
   ('martissia', 'martissia4bcg@masri-heat.test', @demo_hash,
@@ -156,32 +158,32 @@ VALUES
 -- 7. Badges attribués (identiques à src/data/mock.ts)
 -- -----------------------------------------------------------------------------
 INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code IN ('official','founder')
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code IN ('official','artist','founder')
 WHERE m.public_id = 'ellene';
 INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code IN ('moderator','early')
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'oracle'
+WHERE m.public_id = 'ellene';
+INSERT INTO member_badges (member_id, badge_id)
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'moderator'
 WHERE m.public_id = 'tyson';
 INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code IN ('early','artist')
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'architect'
+WHERE m.public_id = 'tyson';
+INSERT INTO member_badges (member_id, badge_id)
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'early'
+WHERE m.public_id IN ('teresamiamor3','gigi','lisa','swatta','sweetystar29','ronald','sterling');
+INSERT INTO member_badges (member_id, badge_id)
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'guardian'
 WHERE m.public_id = 'teresamiamor3';
 INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code IN ('live_regular','creator')
-WHERE m.public_id = 'gigi';
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'security'
+WHERE m.public_id = 'swatta';
 INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code IN ('early','live_regular')
-WHERE m.public_id = 'pamela';
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'king'
+WHERE m.public_id = 'ronald';
 INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'live_regular'
-WHERE m.public_id IN ('debbie','sweetystar29');
-INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'scholar'
-WHERE m.public_id IN ('sterling','monica','greg');
-INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code IN ('creator','artist')
-WHERE m.public_id = 'morena';
-INSERT INTO member_badges (member_id, badge_id)
-SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'translator'
-WHERE m.public_id = 'kelly';
+SELECT m.id, b.id FROM members m JOIN badges b ON b.code = 'premium'
+WHERE m.role = 'premium';
 
 -- -----------------------------------------------------------------------------
 -- 8. Abonnements Premium + historique d'achats de démonstration (Pamela)
@@ -216,6 +218,3 @@ WHERE public_id IN
 -- -----------------------------------------------------------------------------
 INSERT INTO schema_migrations (version, description)
 VALUES ('002', 'Référentiels et comptes de démonstration');
-
-
-

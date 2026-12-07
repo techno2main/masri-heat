@@ -11,7 +11,9 @@
             "role": "ellene",
             "badges": [
                 "official",
-                "founder"
+                "artist",
+                "founder",
+                "oracle"
             ],
             "cover": "/demo/ellene-stage.jpg",
             "hue": 80,
@@ -29,7 +31,7 @@
             "role": "admin",
             "badges": [
                 "moderator",
-                "early"
+                "architect"
             ],
             "cover": "/demo/temple-hero.jpg",
             "hue": 200,
@@ -46,7 +48,8 @@
             "role": "premium",
             "badges": [
                 "early",
-                "artist"
+                "guardian",
+                "premium"
             ],
             "cover": "/demo/art-queen.jpg",
             "hue": 340,
@@ -62,8 +65,8 @@
             "joinedAt": "2025-03-28",
             "role": "premium",
             "badges": [
-                "live_regular",
-                "creator"
+                "early",
+                "premium"
             ],
             "cover": "/demo/art-anubis.jpg",
             "hue": 280,
@@ -78,7 +81,10 @@
             "country": "United States",
             "joinedAt": "2025-08-03",
             "role": "premium",
-            "badges": [],
+            "badges": [
+                "early",
+                "premium"
+            ],
             "cover": "/demo/art-scarab.jpg",
             "hue": 20,
             "postsCount": 21
@@ -93,8 +99,7 @@
             "joinedAt": "2025-03-01",
             "role": "premium",
             "badges": [
-                "early",
-                "live_regular"
+                "premium"
             ],
             "cover": "/demo/event-live.jpg",
             "hue": 10,
@@ -110,7 +115,7 @@
             "joinedAt": "2025-04-18",
             "role": "premium",
             "badges": [
-                "live_regular"
+                "premium"
             ],
             "cover": "/demo/art-scarab.jpg",
             "hue": 350,
@@ -125,7 +130,9 @@
             "country": "United States",
             "joinedAt": "2025-05-09",
             "role": "premium",
-            "badges": [],
+            "badges": [
+                "premium"
+            ],
             "cover": "/demo/sanctuary.jpg",
             "hue": 300,
             "postsCount": 24
@@ -140,7 +147,8 @@
             "joinedAt": "2025-06-14",
             "role": "premium",
             "badges": [
-                "live_regular"
+                "early",
+                "premium"
             ],
             "cover": "/demo/event-live.jpg",
             "hue": 15,
@@ -155,7 +163,11 @@
             "country": "United States",
             "joinedAt": "2025-05-30",
             "role": "premium",
-            "badges": [],
+            "badges": [
+                "early",
+                "king",
+                "premium"
+            ],
             "cover": "/demo/art-pyramid-city.jpg",
             "hue": 25,
             "postsCount": 12
@@ -169,7 +181,11 @@
             "country": "United States",
             "joinedAt": "2025-07-21",
             "role": "premium",
-            "badges": [],
+            "badges": [
+                "early",
+                "security",
+                "premium"
+            ],
             "cover": "/demo/art-queen.jpg",
             "hue": 45,
             "postsCount": 9
@@ -184,7 +200,8 @@
             "joinedAt": "2025-06-01",
             "role": "premium",
             "badges": [
-                "scholar"
+                "early",
+                "premium"
             ],
             "cover": "/demo/temple-hero.jpg",
             "hue": 250,
@@ -200,8 +217,7 @@
             "joinedAt": "2025-03-28",
             "role": "premium",
             "badges": [
-                "creator",
-                "artist"
+                "premium"
             ],
             "cover": "/demo/art-anubis.jpg",
             "hue": 210,
@@ -216,7 +232,9 @@
             "country": "United States",
             "joinedAt": "2025-09-10",
             "role": "premium",
-            "badges": [],
+            "badges": [
+                "premium"
+            ],
             "cover": "/demo/art-pyramid-city.jpg",
             "hue": 140,
             "postsCount": 29
@@ -231,7 +249,7 @@
             "joinedAt": "2025-04-02",
             "role": "premium",
             "badges": [
-                "scholar"
+                "premium"
             ],
             "cover": "/demo/sanctuary.jpg",
             "hue": 60,
@@ -247,7 +265,7 @@
             "joinedAt": "2025-04-11",
             "role": "premium",
             "badges": [
-                "scholar"
+                "premium"
             ],
             "cover": "/demo/temple-hero.jpg",
             "hue": 180,
@@ -262,7 +280,9 @@
             "country": "United States",
             "joinedAt": "2025-09-10",
             "role": "premium",
-            "badges": [],
+            "badges": [
+                "premium"
+            ],
             "cover": "/demo/shop-merch.jpg",
             "hue": 120,
             "postsCount": 7
@@ -276,16 +296,14 @@
             "country": "United States",
             "joinedAt": "2025-07-07",
             "role": "member",
-            "badges": [
-                "translator"
-            ],
+            "badges": [],
             "cover": "/demo/sanctuary.jpg",
             "hue": 330,
             "postsCount": 14
         },
         {
             "id": "moha",
-            "displayName": "Mohamed",
+            "displayName": "Mohar",
             "username": "moharmonees13",
             "gender": "male",
             "bio": "Atlanta. Gold accessories, always.",

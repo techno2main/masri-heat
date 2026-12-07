@@ -73,7 +73,11 @@ CREATE TABLE members (
 CREATE TABLE badges (
   id          SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   code        VARCHAR(32)       NOT NULL,
+  label_en    VARCHAR(80)       NOT NULL,
+  label_fr    VARCHAR(80)       NOT NULL,
+  label_es    VARCHAR(80)       NOT NULL,
   sort_order  SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  active      TINYINT(1)         NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE KEY uq_badges_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
