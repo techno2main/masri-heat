@@ -6,12 +6,14 @@ export const BADGE_CODES = [
   "official",
   "founder",
   "early",
-  "live_regular",
   "moderator",
   "artist",
-  "creator",
-  "scholar",
-  "translator",
+  "guardian",
+  "security",
+  "king",
+  "oracle",
+  "architect",
+  "premium",
 ] as const;
 
 export type Member = {
@@ -33,6 +35,16 @@ export type Member = {
   isFavorite?: boolean;
   premiumOverride?: boolean;
   premiumSubscription?: boolean;
+};
+
+export type BadgeCatalogItem = {
+  code: string;
+  labelEn: string;
+  labelFr: string;
+  labelEs: string;
+  sortOrder: number;
+  active: boolean;
+  assignedCount: number;
 };
 
 export type Comment = { id: string; authorId: string; text: string; createdAt: string };
