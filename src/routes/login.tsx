@@ -2,7 +2,7 @@ import { serviceFailure } from "@/lib/service-failure";
 import { ErrorScreen } from "@/components/mh/feedback/error-screen";
 import type { PageError } from "@/lib/error-page";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { apiErrorText } from "@/lib/api/client";
@@ -19,13 +19,17 @@ export const Route = createFileRoute("/login")({
 });
 
 function Login() {
-  const { t, login } = useStore((store) => ({ t: store.t, login: store.login }));
+  const { t, login, me } = useStore((store) => ({ t: store.t, login: store.login, me: store.me }));
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [failure, setFailure] = useState<PageError | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [redirectAfterLogin, setRedirectAfterLogin] = useState(false);
+  useEffect(() => {
+    if (redirectAfterLogin && me) void navigate({ to: "/" });
+  }, [redirectAfterLogin, me, navigate]);
   if (failure) return <ErrorScreen code={failure} />;
   return (
     <GateLayout>
@@ -42,7 +46,7 @@ function Login() {
           setBusy(true);
           setError("");
           void login(email, password)
-            .then(() => navigate({ to: "/" }))
+            .then(() => setRedirectAfterLogin(true))
             .catch((reason: unknown) => {
               setFailure(serviceFailure(reason));
               setError(apiErrorText(t, reason));

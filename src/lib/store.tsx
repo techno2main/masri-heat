@@ -41,6 +41,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   pathnameRef.current = pathname;
   const sessionChecked = useRef(false);
   const sessionMember = useRef<Member | null>(null);
+  const authVersion = useRef(0);
   const eventVersions = useRef(new Map<string, number>());
   const sourceRef = useRef<StoreSource | null>(null);
   if (!sourceRef.current) sourceRef.current = createStoreSource();
@@ -91,6 +92,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     pathname: pathnameRef,
     sessionChecked,
     sessionMember,
+    authVersion,
     eventVersions,
     setState,
     setHydrated,

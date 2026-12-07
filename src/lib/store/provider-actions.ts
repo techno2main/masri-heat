@@ -8,19 +8,14 @@ import { serviceFailure } from "@/lib/service-failure";
 import type { State } from "@/lib/store-context";
 import { fetchNewsletterDetail } from "./public/newsletter-api";
 import { loadCurrentRouteData } from "./store-route-loader";
-
-type AuthPayload = {
-  authenticated?: boolean;
-  member?: Member | null;
-  user?: Member | null;
-  csrfToken: string | null;
-  unreadNotifications: number;
-};
+import { useProviderAuthActions } from "./provider-auth-actions";
+import type { AuthPayload } from "./provider-auth-actions";
 
 type ProviderActionOptions = {
   pathname: MutableRefObject<string>;
   sessionChecked: MutableRefObject<boolean>;
   sessionMember: MutableRefObject<Member | null>;
+  authVersion: MutableRefObject<number>;
   eventVersions: MutableRefObject<Map<string, number>>;
   setState: Dispatch<SetStateAction<State>>;
   setHydrated: Dispatch<SetStateAction<boolean>>;
@@ -29,15 +24,12 @@ type ProviderActionOptions = {
   newsletterDetails: Record<string, Newsletter>;
 };
 
-function memberFromAuth(auth: AuthPayload): Member | null {
-  return auth.member ?? auth.user ?? null;
-}
-
 export function useProviderActions(options: ProviderActionOptions) {
   const {
     pathname,
     sessionChecked,
     sessionMember,
+    authVersion,
     eventVersions,
     setState,
     setHydrated,
@@ -52,14 +44,19 @@ export function useProviderActions(options: ProviderActionOptions) {
       return;
     }
     const versionsBeforeLoad = new Map(eventVersions.current);
+    const refreshVersion = authVersion.current;
     try {
       let member = sessionMember.current;
       if (!sessionChecked.current) {
         const auth = await api.get<AuthPayload>("/auth/me");
-        sessionChecked.current = true;
-        member = memberFromAuth(auth);
-        sessionMember.current = member;
-        setCsrfToken(auth.csrfToken);
+        if (refreshVersion === authVersion.current) {
+          sessionChecked.current = true;
+          member = auth.member ?? auth.user ?? null;
+          sessionMember.current = member;
+          setCsrfToken(auth.csrfToken);
+        } else {
+          return;
+        }
       }
       if (!member) {
         setFailure(null);
@@ -68,6 +65,7 @@ export function useProviderActions(options: ProviderActionOptions) {
       }
       const role = member.role as Role;
       const routeData = await loadCurrentRouteData(pathname.current, role, member.id);
+      if (refreshVersion !== authVersion.current) return;
       const latestVersions = new Map(eventVersions.current);
       setFailure(null);
       setState((current) => {
@@ -94,6 +92,9 @@ export function useProviderActions(options: ProviderActionOptions) {
         };
       });
     } catch (error) {
+      if (refreshVersion !== authVersion.current) {
+        return;
+      }
       if (error instanceof ApiError && error.status === 401) {
         sessionMember.current = null;
         sessionChecked.current = true;
@@ -109,6 +110,7 @@ export function useProviderActions(options: ProviderActionOptions) {
     }
   }, [
     emptyState,
+    authVersion,
     eventVersions,
     pathname,
     sessionChecked,
@@ -139,45 +141,13 @@ export function useProviderActions(options: ProviderActionOptions) {
     [newsletterDetails, setState],
   );
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const auth = await api.post<AuthPayload>("/auth/login", { email, password });
-      sessionChecked.current = true;
-      sessionMember.current = memberFromAuth(auth);
-      setCsrfToken(auth.csrfToken);
-    },
-    [sessionChecked, sessionMember],
-  );
-  const register = useCallback(
-    async (input: {
-      code: string;
-      name: string;
-      email: string;
-      country: string;
-      password: string;
-    }) => {
-      const auth = await api.post<AuthPayload>("/auth/register", input);
-      sessionChecked.current = true;
-      sessionMember.current = memberFromAuth(auth);
-      setCsrfToken(auth.csrfToken);
-    },
-    [sessionChecked, sessionMember],
-  );
-  const verifyInvitation = useCallback(
-    (code: string) =>
-      api.post<{ valid: boolean; remainingUses: number | null; recipientEmail: string | null }>(
-        "/auth/invitation/verify",
-        { code },
-      ),
-    [],
-  );
-  const logout = useCallback(async () => {
-    await api.post<void>("/auth/logout");
-    sessionChecked.current = true;
-    sessionMember.current = null;
-    setCsrfToken(null);
-    setState((current) => emptyState(current.lang));
-  }, [emptyState, sessionChecked, sessionMember, setState]);
+  const { login, register, verifyInvitation, logout } = useProviderAuthActions({
+    authVersion,
+    sessionChecked,
+    sessionMember,
+    setState,
+    emptyState,
+  });
 
   return {
     refresh,

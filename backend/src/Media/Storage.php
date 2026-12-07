@@ -34,7 +34,7 @@ final class Storage
         $maxBytes = filter_var(
             Env::get('MAX_UPLOAD_BYTES', '52428800'),
             FILTER_VALIDATE_INT,
-            ['options' => ['min_range' => 1, 'max_range' => 50_000_000]],
+            ['options' => ['min_range' => 1, 'max_range' => 52_428_800]],
         );
         if ($maxBytes === false) {
             throw new RuntimeException('MAX_UPLOAD_BYTES must be a positive integer.');

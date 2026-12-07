@@ -11,6 +11,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Media\Storage;
 use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 final class MediaController
@@ -33,6 +34,8 @@ final class MediaController
             $media = Storage::store($upload, (int) $context['member']['id']);
         } catch (InvalidArgumentException $exception) {
             Response::error('validation_failed', $exception->getMessage(), 422, [], $request->requestId);
+        } catch (RuntimeException) {
+            Response::error('server_error', 'Media uploads are temporarily unavailable.', 503, [], $request->requestId);
         }
 
         Response::json([
