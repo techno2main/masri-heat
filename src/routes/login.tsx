@@ -19,7 +19,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function Login() {
-  const { t, login } = useStore();
+  const { t, login } = useStore((store) => ({ t: store.t, login: store.login }));
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

@@ -32,7 +32,7 @@ export function CreationForm({
   onSubmitted: () => void;
   collapsible?: boolean;
 }) {
-  const { t, state } = useStore();
+  const { t, lang } = useStore((store) => ({ t: store.t, lang: store.state.lang }));
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [tool, setTool] = useState("");
@@ -149,7 +149,7 @@ export function CreationForm({
           <SelectContent>
             {categories.map((value) => (
               <SelectItem key={value.slug} value={value.slug}>
-                {state.lang === "fr" ? value.titleFr : value.title}
+                {lang === "fr" ? value.titleFr : value.title}
               </SelectItem>
             ))}
           </SelectContent>
@@ -162,7 +162,7 @@ export function CreationForm({
             <SelectItem value="none">{t("gallery.noCollection")}</SelectItem>
             {collections.map((value) => (
               <SelectItem key={value.slug} value={value.slug}>
-                {state.lang === "fr" ? value.titleFr : value.title}
+                {lang === "fr" ? value.titleFr : value.title}
               </SelectItem>
             ))}
           </SelectContent>
@@ -235,7 +235,7 @@ export function CreationModeration({
   section: CreationSection;
   onChanged: () => void;
 }) {
-  const { t, getMember } = useStore();
+  const { t, getMember } = useStore((store) => ({ t: store.t, getMember: store.getMember }));
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);

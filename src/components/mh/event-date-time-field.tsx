@@ -17,7 +17,7 @@ export function EventDateTimeField({
   label: string;
   disabled?: boolean;
 }) {
-  const { state, t } = useStore();
+  const { lang, t } = useStore((store) => ({ lang: store.state.lang, t: store.t }));
   const selected = value ? new Date(value) : undefined;
   const time = value.slice(11, 16) || "19:00";
   function updateDate(date?: Date) {
@@ -43,7 +43,7 @@ export function EventDateTimeField({
             >
               <CalendarDays />
               {selected
-                ? new Intl.DateTimeFormat(languages[state.lang]?.locale ?? state.lang, {
+                ? new Intl.DateTimeFormat(languages[lang]?.locale ?? lang, {
                     dateStyle: "medium",
                   }).format(selected)
                 : t("events.chooseDate")}

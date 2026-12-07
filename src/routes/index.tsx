@@ -17,7 +17,23 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { t, me, state, isPremium } = useStore();
+  const { t, me, state, isPremium } = useStore((store) => ({
+    t: store.t,
+    me: store.me,
+    isPremium: store.isPremium,
+    state: {
+      events: store.state.events,
+      communityStats: store.state.communityStats,
+      lang: store.state.lang,
+      homeTabs: store.state.homeTabs,
+      posts: store.state.posts,
+      announcements: store.state.announcements,
+      polls: store.state.polls,
+      products: store.state.products,
+      gallery: store.state.gallery,
+      premium: store.state.premium,
+    },
+  }));
   const upcoming = state.events
     .filter(
       (e) =>

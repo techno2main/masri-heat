@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, Lock } from "lucide-react";
-import { useStore } from "@/lib/store-context";
+import { useStore, type StoreContextValue } from "@/lib/store-context";
 import { fmtDate, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
 import type { Announcement, GalleryItem, PremiumItem } from "@/data/types";
@@ -29,7 +29,19 @@ export const Route = createFileRoute("/ellene")({
 });
 
 function Ellene() {
-  const { t, state, isPremium, role, getMember, refresh } = useStore();
+  const { t, state, isPremium, role, getMember, refresh } = useStore((store) => ({
+    t: store.t,
+    isPremium: store.isPremium,
+    role: store.role,
+    getMember: store.getMember,
+    refresh: store.refresh,
+    state: {
+      announcements: store.state.announcements,
+      lang: store.state.lang,
+      premium: store.state.premium,
+      sanctuaryCreations: store.state.sanctuaryCreations,
+    },
+  }));
   const search = Route.useSearch();
   const taxonomy = useGalleryTaxonomy("sanctuary");
   const canModerate = role === "admin" || role === "ellene";
@@ -204,9 +216,12 @@ function SecretChamberPremiumSection({
   getMember,
 }: {
   isPremium: boolean;
-  state: ReturnType<typeof useStore>["state"];
-  t: ReturnType<typeof useStore>["t"];
-  getMember: ReturnType<typeof useStore>["getMember"];
+  state: Pick<
+    StoreContextValue["state"],
+    "announcements" | "lang" | "premium" | "sanctuaryCreations"
+  >;
+  t: StoreContextValue["t"];
+  getMember: StoreContextValue["getMember"];
 }) {
   const rubrics = [
     { id: "announcements", label: t("ellene.rubric.announcements") },
@@ -307,7 +322,7 @@ function ExclusiveRubricCard({
   title: string;
   items: ExclusiveSlide[];
   isPremium: boolean;
-  t: ReturnType<typeof useStore>["t"];
+  t: StoreContextValue["t"];
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -446,8 +461,8 @@ function SecretChamberContentManager({
   t,
 }: {
   announcements: Announcement[];
-  refresh: ReturnType<typeof useStore>["refresh"];
-  t: ReturnType<typeof useStore>["t"];
+  refresh: StoreContextValue["refresh"];
+  t: StoreContextValue["t"];
 }) {
   return (
     <section className="space-y-4 rounded-xl border border-primary/30 bg-card p-4">
@@ -464,8 +479,8 @@ function AnnouncementContentManager({
   t,
 }: {
   announcements: Announcement[];
-  refresh: ReturnType<typeof useStore>["refresh"];
-  t: ReturnType<typeof useStore>["t"];
+  refresh: StoreContextValue["refresh"];
+  t: StoreContextValue["t"];
 }) {
   return (
     <section className="space-y-3">
@@ -486,8 +501,8 @@ function AnnouncementContentForm({
   t,
 }: {
   item?: Announcement;
-  refresh: ReturnType<typeof useStore>["refresh"];
-  t: ReturnType<typeof useStore>["t"];
+  refresh: StoreContextValue["refresh"];
+  t: StoreContextValue["t"];
 }) {
   const [title, setTitle] = useState(item?.title ?? "");
   const [body, setBody] = useState(item?.body ?? "");
@@ -652,8 +667,8 @@ function PremiumContentManager({
   refresh,
   t,
 }: {
-  refresh: ReturnType<typeof useStore>["refresh"];
-  t: ReturnType<typeof useStore>["t"];
+  refresh: StoreContextValue["refresh"];
+  t: StoreContextValue["t"];
 }) {
   const [items, setItems] = useState<PremiumItem[]>([]);
   const [failed, setFailed] = useState(false);
@@ -703,8 +718,8 @@ function PremiumContentForm({
   onSaved,
 }: {
   item?: PremiumItem;
-  refresh: ReturnType<typeof useStore>["refresh"];
-  t: ReturnType<typeof useStore>["t"];
+  refresh: StoreContextValue["refresh"];
+  t: StoreContextValue["t"];
   onSaved: (item: PremiumItem) => void;
 }) {
   const [title, setTitle] = useState(item?.title ?? "");
@@ -912,9 +927,9 @@ function PublishedCreationEditor({
   creation: GalleryItem;
   categories: ReturnType<typeof useGalleryTaxonomy>["categories"];
   collections: ReturnType<typeof useGalleryTaxonomy>["collections"];
-  refresh: ReturnType<typeof useStore>["refresh"];
-  t: ReturnType<typeof useStore>["t"];
-  lang: ReturnType<typeof useStore>["state"]["lang"];
+  refresh: StoreContextValue["refresh"];
+  t: StoreContextValue["t"];
+  lang: StoreContextValue["state"]["lang"];
 }) {
   const [title, setTitle] = useState(creation.title);
   const [description, setDescription] = useState(creation.description);
@@ -1021,10 +1036,10 @@ function SecretChamberAdminSection({
   refresh,
 }: {
   taxonomy: ReturnType<typeof useGalleryTaxonomy>;
-  state: ReturnType<typeof useStore>["state"];
+  state: Pick<StoreContextValue["state"], "lang" | "sanctuaryCreations">;
   announcements: Announcement[];
-  t: ReturnType<typeof useStore>["t"];
-  refresh: ReturnType<typeof useStore>["refresh"];
+  t: StoreContextValue["t"];
+  refresh: StoreContextValue["refresh"];
 }) {
   return (
     <MobileCollapsibleSection

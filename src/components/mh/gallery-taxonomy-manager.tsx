@@ -24,7 +24,7 @@ function slugify(value: string) {
 const TAXONOMY_ROW_COLUMNS = "md:grid-cols-[repeat(3,minmax(0,1fr))_13.5rem]";
 
 function TaxonomyColumnHeaders({ collection = false }: { collection?: boolean }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   return (
     <>
       <div
@@ -56,7 +56,7 @@ function TaxonomyEditor({
   value?: GalleryCategory | GalleryCollection;
   onChanged: () => void;
 }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const [slug, setSlug] = useState(value?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(false);
   const [title, setTitle] = useState(value?.title ?? "");
@@ -192,7 +192,7 @@ export function GalleryTaxonomyManager({
   showCollections?: boolean;
   onChanged: () => void;
 }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   return (
     <details
       data-gallery-taxonomy-manager

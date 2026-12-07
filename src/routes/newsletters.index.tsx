@@ -18,7 +18,13 @@ export const Route = createFileRoute("/newsletters/")({
 });
 
 function Newsletters() {
-  const { t, state } = useStore();
+  const { t, state } = useStore((store) => ({
+    t: store.t,
+    state: {
+      newsletters: store.state.newsletters,
+      newsletterSubscribers: store.state.newsletterSubscribers,
+    },
+  }));
   const [latest, ...archive] = state.newsletters;
   return (
     <div className="w-full">

@@ -18,6 +18,7 @@ import {
 } from "@/i18n/languages";
 import type {
   Announcement,
+  BadgeCatalogItem,
   EventItem,
   GalleryItem,
   Member,
@@ -29,8 +30,14 @@ import type {
   Product,
   Purchase,
 } from "@/data/types";
+import { withMemberAvatar } from "@/data/member-avatars";
 import { api, ApiError, setCsrfToken } from "@/lib/api/client";
-import { StoreContext, type State, type StoreContextValue } from "./store-context";
+import {
+  StoreContext,
+  type State,
+  type StoreContextValue,
+  type StoreSource,
+} from "./store-context";
 
 type AuthPayload = { member: Member; csrfToken: string; unreadNotifications: number };
 type HomePayload = {
@@ -97,6 +104,7 @@ const initial = (): State => ({
   sanctuaryCreations: [],
   premium: [],
   homeTabs: ["wall", "ellene"],
+  badgeCatalog: [],
   products: [],
   newsletters: [],
   notifications: [],
@@ -108,13 +116,49 @@ const initial = (): State => ({
 });
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State>(initial);
+  const [state, setState] = useState<State>(() => {
+    loadLanguageRegistry();
+    return { ...initial(), lang: preferredLanguage(readLocalString(languageStorageKey)) };
+  });
   const [failure, setFailure] = useState<PageError | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const { pathname } = useLocation();
   const isPublicRoute = pathname === "/login" || pathname === "/join";
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+  const previousPathnameRef = useRef(pathname);
 
   const eventVersions = useRef(new Map<string, number>());
+  const storeSourceRef = useRef<StoreSource | null>(null);
+  if (!storeSourceRef.current) {
+    const listeners = new Set<() => void>();
+    storeSourceRef.current = {
+      snapshot: null as unknown as StoreContextValue,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      emit: () => listeners.forEach((listener) => listener()),
+    };
+  }
+  const storeSource = storeSourceRef.current;
+  const membersRef = useRef(state.membersData);
+  membersRef.current = state.membersData;
+  const getMember = useCallback(
+    (id: string) => membersRef.current.find((member) => member.id === id),
+    [],
+  );
+  const t = useCallback(
+    (key: TranslationKey, vars?: Record<string, string | number>) => {
+      let text = translate(state.lang, key);
+      if (vars)
+        for (const [name, replacement] of Object.entries(vars))
+          text = text.replace(`{${name}}`, String(replacement));
+      return text;
+    },
+    [state.lang],
+  );
+
   const applyRsvp = useCallback(
     (accountId: string, id: string, result: Pick<EventItem, "rsvp" | "attendees">) => {
       eventVersions.current.set(id, (eventVersions.current.get(id) ?? 0) + 1);
@@ -136,6 +180,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const auth = await api.get<AuthPayload>("/auth/me");
       setCsrfToken(auth.csrfToken);
+      if (pathnameRef.current === "/admin") {
+        const [home, events, polls, notifications, cart, badgeCatalog] = await Promise.all([
+          api.get<HomePayload>("/home"),
+          api.getPage<EventItem>("/events?per_page=50"),
+          api.get<Poll[]>("/polls"),
+          api.getPage<NotificationItem>("/notifications?per_page=1"),
+          api.get<{ items: { product: Product; quantity: number }[] }>("/cart"),
+          api.get<BadgeCatalogItem[]>("/badges"),
+        ]);
+        const eventRows = [...events.data];
+        for (let page = 2; page <= Number(events.meta?.["totalPages"] ?? 1); page++) {
+          const next = await api.getPage<EventItem>(`/events?per_page=50&page=${page}`);
+          eventRows.push(...next.data);
+        }
+        const latestVersions = new Map(eventVersions.current);
+        setFailure(null);
+        setState((current) => ({
+          ...current,
+          accountId: auth.member.id,
+          membersData:
+            current.accountId === auth.member.id && current.membersData.length > 0
+              ? current.membersData
+              : [withMemberAvatar(auth.member)],
+          events: eventRows.map((event) => {
+            if (
+              current.accountId === auth.member.id &&
+              versions.get(event.id) !== latestVersions.get(event.id)
+            ) {
+              const saved = current.events.find((item) => item.id === event.id);
+              if (saved) return { ...event, rsvp: saved.rsvp ?? null, attendees: saved.attendees };
+            }
+            return event;
+          }),
+          polls,
+          votes: Object.fromEntries(
+            polls.flatMap((poll) => (poll.myVote ? [[poll.id, poll.myVote]] : [])),
+          ),
+          homeTabs: home.homeTabs ?? ["wall", "ellene"],
+          badgeCatalog,
+          cart: cart.items.flatMap((item) =>
+            Array.from({ length: item.quantity }, () => item.product.id),
+          ),
+          sectionCounts: (notifications.meta?.["sections"] ?? {}) as Record<string, number>,
+          unreadNotifications: Number(notifications.meta?.["unread"] ?? auth.unreadNotifications),
+          communityStats: home.stats,
+        }));
+        return;
+      }
       const [
         home,
         members,
@@ -152,6 +244,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         newsletters,
         announcements,
         plans,
+        badgeCatalog,
       ] = await Promise.all([
         api.get<HomePayload>("/home"),
         api.getPage<Member>("/members?per_page=50"),
@@ -176,6 +269,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         api.getPage<Newsletter>("/newsletters"),
         api.get<Announcement[]>("/announcements"),
         api.get<{ code: string; amount: string }[]>("/plans"),
+        api.get<BadgeCatalogItem[]>("/badges"),
       ]);
       const eventRows = [...events.data];
       for (let page = 2; page <= Number(events.meta?.["totalPages"] ?? 1); page++) {
@@ -240,6 +334,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ),
           ),
         ],
+        badgeCatalog,
         products: productsWithNumbers,
         cart: cart.items.flatMap((item) =>
           Array.from({ length: item.quantity }, () => item.product.id),
@@ -267,7 +362,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         sectionCounts: (notifications.meta?.["sections"] ?? {}) as Record<string, number>,
         unreadNotifications: Number(notifications.meta?.["unread"] ?? auth.unreadNotifications),
         communityStats: home.stats,
-        membersData: members.data,
+        membersData: members.data.map(withMemberAvatar),
       }));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -284,23 +379,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const refreshNotificationCounts = useCallback(async () => {
     const response = await api.getPage<NotificationItem>("/notifications?per_page=1");
-    setState((current) => ({
-      ...current,
-      unreadNotifications: Number(response.meta?.["unread"] ?? 0),
-      sectionCounts: (response.meta?.["sections"] ?? {}) as Record<string, number>,
-    }));
+    const unreadNotifications = Number(response.meta?.["unread"] ?? 0);
+    const sectionCounts = (response.meta?.["sections"] ?? {}) as Record<string, number>;
+    setState((current) => {
+      const currentKeys = Object.keys(current.sectionCounts);
+      const nextKeys = Object.keys(sectionCounts);
+      const countsMatch =
+        currentKeys.length === nextKeys.length &&
+        nextKeys.every((key) => current.sectionCounts[key] === sectionCounts[key]);
+      if (current.unreadNotifications === unreadNotifications && countsMatch) return current;
+      return { ...current, unreadNotifications, sectionCounts };
+    });
   }, []);
 
   useEffect(() => {
-    loadLanguageRegistry();
-    const savedLanguage = preferredLanguage(readLocalString(languageStorageKey));
-    setState((current) => ({ ...current, lang: savedLanguage }));
     if (isPublicRoute) {
       setHydrated(true);
       return;
     }
     void refresh().catch(() => undefined);
   }, [isPublicRoute, refresh]);
+
+  useEffect(() => {
+    const previousPathname = previousPathnameRef.current;
+    previousPathnameRef.current = pathname;
+    if (previousPathname === "/admin" && pathname !== "/admin" && !isPublicRoute) {
+      setHydrated(false);
+      void refresh().catch(() => undefined);
+    }
+  }, [isPublicRoute, pathname, refresh]);
 
   useEffect(() => {
     const refreshLanguageConfig = (event: Event) => {
@@ -372,16 +479,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<StoreContextValue>(() => {
     const members = state.membersData;
-    const getMember = (id: string) => members.find((member) => member.id === id);
     const me = state.accountId ? (getMember(state.accountId) ?? null) : null;
     const role: Role = me?.role ?? "visitor";
-    const t = (key: TranslationKey, vars?: Record<string, string | number>) => {
-      let text = translate(state.lang, key);
-      if (vars)
-        for (const [name, replacement] of Object.entries(vars))
-          text = text.replace(`{${name}}`, String(replacement));
-      return text;
-    };
     return {
       state,
       hydrated,
@@ -412,8 +511,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     logout,
     register,
     verifyInvitation,
+    getMember,
+    t,
   ]);
 
+  storeSource.snapshot = value;
+  useEffect(() => storeSource.emit(), [storeSource, value]);
+
   if (failure && !isPublicRoute) return <ErrorScreen code={failure} language={state.lang} />;
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={storeSource}>{children}</StoreContext.Provider>;
 }

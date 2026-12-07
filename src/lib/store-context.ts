@@ -1,7 +1,8 @@
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useRef, useSyncExternalStore } from "react";
 import type { Language, Role } from "@/config/app";
 import type {
   Announcement,
+  BadgeCatalogItem,
   EventItem,
   GalleryItem,
   Member,
@@ -42,6 +43,7 @@ export type State = {
   newsletterSubscribers: number;
   premiumPlans: { monthly: number; annual: number; monthlyActive: boolean; annualActive: boolean };
   homeTabs: string[];
+  badgeCatalog: BadgeCatalogItem[];
 };
 
 export type StoreContextValue = {
@@ -72,10 +74,60 @@ export type StoreContextValue = {
   isAdmin: boolean;
 };
 
-export const StoreContext = createContext<StoreContextValue | null>(null);
+export type StoreSource = {
+  snapshot: StoreContextValue;
+  subscribe: (listener: () => void) => () => void;
+  emit: () => void;
+};
 
-export function useStore() {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error("useStore must be used inside StoreProvider");
-  return ctx;
+export const StoreContext = createContext<StoreSource | null>(null);
+
+function shallowEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (left === null || right === null || typeof left !== "object" || typeof right !== "object")
+    return false;
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  const rightRecord = right as Record<string, unknown>;
+  return leftKeys.every((key) => {
+    const leftValue = (left as Record<string, unknown>)[key];
+    const rightValue = rightRecord[key];
+    if (Object.is(leftValue, rightValue)) return true;
+    if (
+      leftValue &&
+      rightValue &&
+      typeof leftValue === "object" &&
+      typeof rightValue === "object" &&
+      !Array.isArray(leftValue) &&
+      !Array.isArray(rightValue)
+    )
+      return shallowEqual(leftValue, rightValue);
+    return false;
+  });
+}
+
+const selectAll = (value: StoreContextValue) => value;
+
+/** Subscribe to only the store values a component renders. */
+export function useStore<Selection = StoreContextValue>(
+  selector: (value: StoreContextValue) => Selection = selectAll as (
+    value: StoreContextValue,
+  ) => Selection,
+) {
+  const source = useContext(StoreContext);
+  if (!source) throw new Error("useStore must be used inside StoreProvider");
+
+  const selectorRef = useRef(selector);
+  selectorRef.current = selector;
+  const cachedSelection = useRef<{ source: StoreSource; value: Selection } | null>(null);
+  const getSnapshot = useCallback(() => {
+    const next = selectorRef.current(source.snapshot);
+    const cached = cachedSelection.current;
+    if (cached?.source === source && shallowEqual(cached.value, next)) return cached.value;
+    cachedSelection.current = { source, value: next };
+    return next;
+  }, [source]);
+
+  return useSyncExternalStore(source.subscribe, getSnapshot, getSnapshot);
 }

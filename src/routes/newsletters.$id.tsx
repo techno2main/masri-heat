@@ -13,7 +13,10 @@ export const Route = createFileRoute("/newsletters/$id")({
 
 function NewsletterEdition() {
   const { id } = Route.useParams();
-  const { t, state } = useStore();
+  const { t, state } = useStore((store) => ({
+    t: store.t,
+    state: { newsletters: store.state.newsletters },
+  }));
   const index = state.newsletters.findIndex((n) => n.id === id);
   const newsletter = state.newsletters[index];
 

@@ -49,7 +49,20 @@ export const Route = createFileRoute("/notifications")({
 });
 
 function Notifications() {
-  const { t, state, refresh, isPremium, isAdmin } = useStore();
+  const { t, state, refresh, isPremium, isAdmin } = useStore((store) => ({
+    t: store.t,
+    refresh: store.refresh,
+    isPremium: store.isPremium,
+    isAdmin: store.isAdmin,
+    state: {
+      events: store.state.events,
+      lang: store.state.lang,
+      notifications: store.state.notifications,
+      read: store.state.read,
+      sectionCounts: store.state.sectionCounts,
+      unreadNotifications: store.state.unreadNotifications,
+    },
+  }));
   const confirm = useConfirmAction();
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [orders, setOrders] = useState<PendingOrder[]>([]);

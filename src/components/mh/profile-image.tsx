@@ -18,7 +18,7 @@ export function ProfileImage({
   onChange: (image: HTMLCanvasElement | null) => void;
   onBusy: (busy: boolean) => void;
 }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const [file, setFile] = useState<File>();
   const [source, setSource] = useState<HTMLImageElement>();
   const [error, setError] = useState(false);

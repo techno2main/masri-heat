@@ -60,7 +60,14 @@ function Chip({
 }
 
 function Gallery() {
-  const { t, state, getMember, role, refresh } = useStore();
+  const { t, gallery, lang, getMember, role, refresh } = useStore((store) => ({
+    t: store.t,
+    gallery: store.state.gallery,
+    lang: store.state.lang,
+    getMember: store.getMember,
+    role: store.role,
+    refresh: store.refresh,
+  }));
   const taxonomy = useGalleryTaxonomy("gallery");
   const search = Route.useSearch();
   const type = search.type ?? "all";
@@ -68,7 +75,7 @@ function Gallery() {
   const collection = search.collection ?? "all";
   const navigate = Route.useNavigate();
   const [item, setItem] = useState<GalleryItem | null>(null);
-  const list = state.gallery.filter(
+  const list = gallery.filter(
     (g) =>
       (type === "all" || g.type === type) &&
       (cat === "all" || g.category === cat) &&
@@ -108,7 +115,7 @@ function Gallery() {
         <SectionTitle>{t("gallery.collections")}</SectionTitle>
         <div className="grid gap-3 sm:grid-cols-3">
           {taxonomy.collections.map((c) => {
-            const items = state.gallery.filter((g) => g.collection === c.slug);
+            const items = gallery.filter((g) => g.collection === c.slug);
             const cover = items[0];
             const coverSrc =
               cover?.type === "video" ? (cover.mediaUrl ?? cover.image) : cover?.image;
@@ -122,7 +129,7 @@ function Gallery() {
                     src={coverSrc}
                     type={cover?.type ?? "image"}
                     poster={cover?.image}
-                    alt={cover?.title ?? (state.lang === "fr" ? c.titleFr : c.title)}
+                    alt={cover?.title ?? (lang === "fr" ? c.titleFr : c.title)}
                     className="h-32 w-full"
                     mediaClassName="transition-transform duration-500 group-hover:scale-105"
                   />
@@ -143,7 +150,7 @@ function Gallery() {
                   className="absolute inset-x-0 bottom-0 flex flex-col justify-end bg-veil p-3 pt-10 text-left"
                 >
                   <span className="font-display font-semibold text-gold">
-                    {state.lang === "fr" ? c.titleFr : c.title}
+                    {lang === "fr" ? c.titleFr : c.title}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {t("gallery.pieces", { n: items.length })}
@@ -204,7 +211,7 @@ function Gallery() {
               });
             }}
           >
-            {state.lang === "fr" ? c.titleFr : c.title}
+            {lang === "fr" ? c.titleFr : c.title}
           </Chip>
         ))}
       </div>
@@ -237,7 +244,7 @@ function Gallery() {
               })
             }
           >
-            {state.lang === "fr" ? c.titleFr : c.title}
+            {lang === "fr" ? c.titleFr : c.title}
           </Chip>
         ))}
       </div>
@@ -252,29 +259,16 @@ function Gallery() {
               onClick={() => setItem(g)}
               className="group relative mb-3 block w-full overflow-hidden rounded-xl border border-border text-left"
             >
-              {g.type === "video" && g.mediaUrl ? (
-                <video
-                  src={g.mediaUrl}
-                  poster={g.image}
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className={cn(
-                    "w-full object-cover transition-transform duration-500 group-hover:scale-105",
-                    i % 3 === 0 ? "aspect-3/4" : "aspect-square",
-                  )}
-                />
-              ) : (
-                <img
-                  src={g.image}
-                  alt={g.title}
-                  loading="lazy"
-                  className={cn(
-                    "w-full object-cover transition-transform duration-500 group-hover:scale-105",
-                    i % 3 === 0 ? "aspect-3/4" : "aspect-square",
-                  )}
-                />
-              )}
+              <img
+                src={g.image}
+                alt={g.title}
+                loading="lazy"
+                decoding="async"
+                className={cn(
+                  "w-full object-cover transition-transform duration-500 group-hover:scale-105",
+                  i % 3 === 0 ? "aspect-3/4" : "aspect-square",
+                )}
+              />
               {g.type === "video" && (
                 <span
                   className="absolute inset-0 flex items-center justify-center"
@@ -341,12 +335,12 @@ function Gallery() {
                   <dd>
                     {taxonomy.collections.find(
                       (collection) => collection.slug === item.collection,
-                    )?.[state.lang === "fr" ? "titleFr" : "title"] ?? item.collection}
+                    )?.[lang === "fr" ? "titleFr" : "title"] ?? item.collection}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("gallery.created")}</dt>
-                  <dd>{fmtDate(item.createdAt, state.lang)}</dd>
+                  <dd>{fmtDate(item.createdAt, lang)}</dd>
                 </div>
               </dl>
               {canModerate && (
@@ -364,7 +358,7 @@ function Gallery() {
                     <SelectContent>
                       {taxonomy.categories.map((category) => (
                         <SelectItem key={category.slug} value={category.slug}>
-                          {state.lang === "fr" ? category.titleFr : category.title}
+                          {lang === "fr" ? category.titleFr : category.title}
                         </SelectItem>
                       ))}
                     </SelectContent>

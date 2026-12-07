@@ -16,9 +16,13 @@ export const Route = createFileRoute("/oracle")({
 });
 
 function PollCard({ poll }: { poll: Poll }) {
-  const { t, state, refresh } = useStore();
+  const { t, lang, voted, refresh } = useStore((store) => ({
+    t: store.t,
+    lang: store.state.lang,
+    voted: store.state.votes[poll.id],
+    refresh: store.refresh,
+  }));
   const confirm = useConfirmAction();
-  const voted = state.votes[poll.id];
   const total = poll.options.reduce((a, o) => a + o.votes, 0);
   const showResults = !!voted || !!poll.closed;
   const vote = async (optId: string) => {
@@ -38,8 +42,8 @@ function PollCard({ poll }: { poll: Poll }) {
       <h3 className="text-lg font-semibold">{poll.question}</h3>
       <p className="mt-1 text-xs text-muted-foreground">
         {poll.closed
-          ? t("oracle.closed", { date: fmtDate(poll.closesAt, state.lang) })
-          : t("oracle.closes", { date: fmtDate(poll.closesAt, state.lang) })}{" "}
+          ? t("oracle.closed", { date: fmtDate(poll.closesAt, lang) })
+          : t("oracle.closes", { date: fmtDate(poll.closesAt, lang) })}{" "}
         · {t("oracle.votes", { n: total })}
       </p>
       <div className="mt-4 space-y-2">
@@ -83,13 +87,13 @@ function PollCard({ poll }: { poll: Poll }) {
 }
 
 function Oracle() {
-  const { t, state } = useStore();
+  const { t, polls } = useStore((store) => ({ t: store.t, polls: store.state.polls }));
   return (
     <div className="w-full">
       <PageHeader title={t("oracle.title")} subtitle={t("oracle.subtitle")} />
       <SectionTitle>{t("oracle.active")}</SectionTitle>
       <div className="mb-10 space-y-4">
-        {state.polls
+        {polls
           .filter((p) => !p.closed)
           .map((p) => (
             <PollCard key={p.id} poll={p} />
@@ -97,7 +101,7 @@ function Oracle() {
       </div>
       <SectionTitle>{t("oracle.past")}</SectionTitle>
       <div className="space-y-4 opacity-90">
-        {state.polls
+        {polls
           .filter((p) => p.closed)
           .map((p) => (
             <PollCard key={p.id} poll={p} />

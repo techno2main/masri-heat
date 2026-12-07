@@ -13,9 +13,13 @@ import { MediaPreview } from "@/components/mh/media-preview";
 
 /** Subscription status card: works for every demo account, persisted with the store. */
 export function NewsletterSubscription({ className }: { className?: string }) {
-  const { t, me, state, refresh } = useStore();
+  const { t, me, subscribed, refresh } = useStore((store) => ({
+    t: store.t,
+    me: store.me,
+    subscribed: !!store.me && store.state.newsletterSubscribed.includes(store.me.id),
+    refresh: store.refresh,
+  }));
   const confirm = useConfirmAction();
-  const subscribed = !!me && state.newsletterSubscribed.includes(me.id);
   const toggle = async () => {
     if (!me) return;
     if (!(await confirm())) return;
@@ -159,8 +163,12 @@ export function NewsletterArticle({
   newsletter: Newsletter;
   latest?: boolean;
 }) {
-  const { t, state, getMember } = useStore();
-  const author = getMember(newsletter.authorId);
+  const { t, lang, members } = useStore((store) => ({
+    t: store.t,
+    lang: store.state.lang,
+    members: store.members,
+  }));
+  const author = members.find((member) => member.id === newsletter.authorId);
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="relative">
@@ -190,7 +198,7 @@ export function NewsletterArticle({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-3 text-xs text-muted-foreground sm:px-7">
-        <span>{fmtDate(newsletter.date, state.lang)}</span>
+        <span>{fmtDate(newsletter.date, lang)}</span>
         <span className="flex items-center gap-1">
           <Clock className="size-3.5" />
           {t("news.readMinutes", { n: newsletter.readingMinutes })}
@@ -213,7 +221,7 @@ export function NewsletterArticle({
 
 /** Archive tile linking to an older edition. */
 export function NewsletterCard({ newsletter }: { newsletter: Newsletter }) {
-  const { t, state } = useStore();
+  const { t, lang } = useStore((store) => ({ t: store.t, lang: store.state.lang }));
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/60">
       <div className="overflow-hidden">
@@ -230,7 +238,7 @@ export function NewsletterCard({ newsletter }: { newsletter: Newsletter }) {
         className="flex flex-1 flex-col p-4"
       >
         <div className="text-xs uppercase tracking-wider text-primary">
-          {t("news.issue", { n: newsletter.issue })} · {fmtDate(newsletter.date, state.lang)}
+          {t("news.issue", { n: newsletter.issue })} · {fmtDate(newsletter.date, lang)}
         </div>
         <h3 className="mt-1 font-semibold group-hover:text-primary">{newsletter.title}</h3>
         <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{newsletter.subtitle}</p>

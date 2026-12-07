@@ -24,8 +24,29 @@ export const Route = createFileRoute("/events")({
 });
 
 function Events() {
-  const { t, state, applyRsvp, isPremium, role, update, refresh, refreshNotificationCounts } =
-    useStore();
+  const {
+    t,
+    events,
+    accountId,
+    lang,
+    applyRsvp,
+    isPremium,
+    role,
+    update,
+    refresh,
+    refreshNotificationCounts,
+  } = useStore((store) => ({
+    t: store.t,
+    events: store.state.events,
+    accountId: store.state.accountId,
+    lang: store.state.lang,
+    applyRsvp: store.applyRsvp,
+    isPremium: store.isPremium,
+    role: store.role,
+    update: store.update,
+    refresh: store.refresh,
+    refreshNotificationCounts: store.refreshNotificationCounts,
+  }));
   const search = Route.useSearch();
   const confirm = useConfirmAction();
   const now = Date.now();
@@ -35,7 +56,7 @@ function Events() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
-  const eventDays = state.events.map((e) => {
+  const eventDays = events.map((e) => {
     const date = new Date(e.date);
     return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
   });
@@ -43,7 +64,7 @@ function Events() {
     a.getUTCFullYear() === b.getUTCFullYear() &&
     a.getUTCMonth() === b.getUTCMonth() &&
     a.getUTCDate() === b.getUTCDate();
-  const upcoming = [...state.events]
+  const upcoming = [...events]
     .filter(
       (event) =>
         event.status !== "completed" &&
@@ -59,7 +80,7 @@ function Events() {
           new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
         ),
     );
-  const history = [...state.events]
+  const history = [...events]
     .filter(
       (event) =>
         event.status === "completed" ||
@@ -112,7 +133,7 @@ function Events() {
   const [pending, setPending] = useState<Record<string, "going" | "interested" | null>>({});
   const setRsvp = async (event: EventItem, choice: "going" | "interested") => {
     const { id } = event;
-    if (inFlight.current.has(id) || !state.accountId) return;
+    if (inFlight.current.has(id) || !accountId) return;
     inFlight.current.add(id);
     let optimisticCountDelta = 0;
     let optimisticCountUpdated = false;
@@ -139,7 +160,7 @@ function Events() {
       const saved = next
         ? await api.put<Reply>(path, { status: next })
         : await api.delete<Reply>(path);
-      applyRsvp(state.accountId, id, { rsvp: saved.status, attendees: saved.attendees });
+      applyRsvp(accountId, id, { rsvp: saved.status, attendees: saved.attendees });
       void refreshNotificationCounts().catch(() => undefined);
       toast.success(t("events.rsvpSaved"));
     } catch (error) {
@@ -195,7 +216,7 @@ function Events() {
             )}
             {visibleEvents.map((e) => {
               const locked = e.premiumOnly && !isPremium;
-              const isCreator = e.createdBy === state.accountId;
+              const isCreator = e.createdBy === accountId;
               const saving = e.id in pending;
               const r = saving ? pending[e.id] : e.rsvp;
               return (
@@ -229,8 +250,7 @@ function Events() {
                     <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Clock className="size-3.5" />
-                        {fmtDateTime(e.date, state.lang)} ·{" "}
-                        {t("common.minutes", { n: e.durationMin })}
+                        {fmtDateTime(e.date, lang)} · {t("common.minutes", { n: e.durationMin })}
                       </span>
                       <span className="flex items-center gap-1">
                         <Users className="size-3.5" />
@@ -317,7 +337,7 @@ function Events() {
                   <h3 className="font-semibold">{event.title}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{event.description}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {fmtDateTime(event.date, state.lang)}
+                    {fmtDateTime(event.date, lang)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     <span>{t("events.goingCount", { n: event.attendees })}</span>

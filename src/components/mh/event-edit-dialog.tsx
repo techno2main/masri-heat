@@ -28,7 +28,7 @@ export function EventEditDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const confirm = useConfirmAction();
   const [title, setTitle] = useState(event?.title ?? "");
   const [description, setDescription] = useState(event?.description ?? "");

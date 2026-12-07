@@ -23,7 +23,11 @@ export const Route = createFileRoute("/join")({
 });
 
 function Join() {
-  const { t, verifyInvitation, register } = useStore();
+  const { t, verifyInvitation, register } = useStore((store) => ({
+    t: store.t,
+    verifyInvitation: store.verifyInvitation,
+    register: store.register,
+  }));
   const search = Route.useSearch();
   const confirm = useConfirmAction();
   const navigate = useNavigate();

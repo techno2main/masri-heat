@@ -19,7 +19,17 @@ export const Route = createFileRoute("/membership")({
 });
 
 function Membership() {
-  const { t, state, me, isPremium, refresh } = useStore();
+  const { t, state, me, isPremium, refresh } = useStore((store) => ({
+    t: store.t,
+    me: store.me,
+    isPremium: store.isPremium,
+    refresh: store.refresh,
+    state: {
+      lang: store.state.lang,
+      premiumPlans: store.state.premiumPlans,
+      purchases: store.state.purchases,
+    },
+  }));
   const confirm = useConfirmAction();
   const { monthly, annual } = state.premiumPlans;
   const subscribe = async (plan: "monthly" | "annual") => {

@@ -41,7 +41,7 @@ export function EmojiPicker({
   value: string;
   onChange: (text: string) => void;
 }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const [open, setOpen] = useState(false);
   const caret = useRef<number | null>(null);
   function insert(emoji: string) {

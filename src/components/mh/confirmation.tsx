@@ -16,7 +16,7 @@ import {
 } from "./confirmation-context";
 
 export function ConfirmationProvider({ children }: { children: ReactNode }) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const [request, setRequest] = useState<ConfirmationOptions | null>(null);
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
 

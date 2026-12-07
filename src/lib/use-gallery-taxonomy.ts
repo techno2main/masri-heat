@@ -7,7 +7,7 @@ import type { GalleryCategory, GalleryCollection } from "@/data/types";
 type Section = "agora" | "gallery" | "sanctuary";
 
 export function useGalleryTaxonomy(section: Section) {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const [categories, setCategories] = useState<GalleryCategory[]>([]);
   const [collections, setCollections] = useState<GalleryCollection[]>([]);
   const reload = useCallback(async () => {

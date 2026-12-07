@@ -25,9 +25,7 @@ function Calendar({
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
-  const {
-    state: { lang },
-  } = useStore();
+  const lang = useStore((store) => store.state.lang);
   const defaultClassNames = getDefaultClassNames();
 
   return (

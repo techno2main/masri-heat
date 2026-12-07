@@ -1,6 +1,6 @@
 import { needsEventResponse } from "@/lib/events";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUp,
   Bell,
@@ -71,11 +71,17 @@ const NAV: NavItem[] = [
 const PUBLIC = ["/login", "/join", "/reset-password"];
 
 function BackToTop() {
-  const { t } = useStore();
+  const t = useStore((store) => store.t);
   const [visible, setVisible] = useState(false);
+  const visibleRef = useRef(false);
 
   useEffect(() => {
-    const updateVisibility = () => setVisible(window.scrollY > 420);
+    const updateVisibility = () => {
+      const next = window.scrollY > 420;
+      if (next === visibleRef.current) return;
+      visibleRef.current = next;
+      setVisible(next);
+    };
     updateVisibility();
     window.addEventListener("scroll", updateVisibility, { passive: true });
     return () => window.removeEventListener("scroll", updateVisibility);
@@ -107,7 +113,11 @@ function Logo() {
 }
 
 function AccountMenu() {
-  const { me, t, logout } = useStore();
+  const { me, t, logout } = useStore((store) => ({
+    me: store.me,
+    t: store.t,
+    logout: store.logout,
+  }));
   const navigate = useNavigate();
   if (!me) return null;
   return (
@@ -116,7 +126,7 @@ function AccountMenu() {
         aria-label={t("nav.profile")}
         className="rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Avatar member={me} size="sm" />
+        <Avatar member={me} size="sm" preview={false} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel>
@@ -160,7 +170,7 @@ function NavLinks({
   counts: Record<string, number>;
   onNavigate?: () => void;
 }) {
-  const { t, isAdmin } = useStore();
+  const { t, isAdmin } = useStore((store) => ({ t: store.t, isAdmin: store.isAdmin }));
   const items: NavItem[] = isAdmin
     ? [...NAV, { to: "/admin", key: "nav.admin", icon: Shield }]
     : NAV;
@@ -188,30 +198,51 @@ function NavLinks({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { hydrated, me, t, state, isPremium, isAdmin, refreshNotificationCounts } = useStore();
+  const {
+    hydrated,
+    me,
+    t,
+    unread,
+    events,
+    polls,
+    sectionCounts,
+    cart,
+    isPremium,
+    isAdmin,
+    refreshNotificationCounts,
+  } = useStore((store) => ({
+    hydrated: store.hydrated,
+    me: store.me,
+    t: store.t,
+    unread: store.state.unreadNotifications,
+    events: store.state.events,
+    polls: store.state.polls,
+    sectionCounts: store.state.sectionCounts,
+    cart: store.state.cart,
+    isPremium: store.isPremium,
+    isAdmin: store.isAdmin,
+    refreshNotificationCounts: store.refreshNotificationCounts,
+  }));
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   useHashHighlight(hash, true, pathname);
-  const unread = state.unreadNotifications;
   const pendingEventCount =
-    state.events.length > 0
-      ? state.events.filter((event) => needsEventResponse(event, isPremium)).length
-      : Number(state.sectionCounts["/events"] ?? 0);
+    events.length > 0
+      ? events.filter((event) => needsEventResponse(event, isPremium)).length
+      : Number(sectionCounts["/events"] ?? 0);
   const pendingAdminCount = isAdmin
-    ? Number(state.sectionCounts["adminModeration"] ?? 0) +
-      Number(state.sectionCounts["adminOrders"] ?? 0)
+    ? Number(sectionCounts["adminModeration"] ?? 0) + Number(sectionCounts["adminOrders"] ?? 0)
     : 0;
   const decreeCount = unread + pendingEventCount + pendingAdminCount;
   const counts: Record<string, number> = {
-    ...state.sectionCounts,
+    ...sectionCounts,
     "/events": pendingEventCount,
     "/notifications": decreeCount,
-    "/shop": (state.sectionCounts["/shop"] ?? 0) + state.cart.length,
+    "/shop": (sectionCounts["/shop"] ?? 0) + cart.length,
     "/oracle":
-      (state.sectionCounts["/oracle"] ?? 0) +
-      state.polls.filter((p) => !p.closed && !p.myVote && Date.parse(p.closesAt) > Date.now())
-        .length,
+      (sectionCounts["/oracle"] ?? 0) +
+      polls.filter((p) => !p.closed && !p.myVote && Date.parse(p.closesAt) > Date.now()).length,
   };
   const isPublic = PUBLIC.includes(pathname);
 

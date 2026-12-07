@@ -35,7 +35,12 @@ export const Route = createFileRoute("/wall")({
 });
 
 function Wall() {
-  const { t, state, refresh, me } = useStore();
+  const { t, state, refresh, me } = useStore((store) => ({
+    t: store.t,
+    refresh: store.refresh,
+    me: store.me,
+    state: { posts: store.state.posts, lang: store.state.lang },
+  }));
   const taxonomy = useGalleryTaxonomy("agora");
   const confirm = useConfirmAction();
   const search = Route.useSearch();

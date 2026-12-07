@@ -14,15 +14,15 @@ export function CountrySelect({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const { state, t } = useStore();
+  const { lang, t } = useStore((store) => ({ lang: store.state.lang, t: store.t }));
   const options = useMemo(() => {
     const english = new Intl.DisplayNames(["en"], { type: "region" });
-    const local = new Intl.DisplayNames([state.lang], { type: "region" });
-    const collator = new Intl.Collator(state.lang);
+    const local = new Intl.DisplayNames([lang], { type: "region" });
+    const collator = new Intl.Collator(lang);
     return regions
       .map((code) => ({ code, value: english.of(code)!, label: local.of(code)! }))
       .sort((a, b) => collator.compare(a.label, b.label));
-  }, [state.lang]);
+  }, [lang]);
   return (
     <select
       id="country"
