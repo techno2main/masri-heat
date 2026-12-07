@@ -33,7 +33,12 @@ $backend = Join-Path $packageRoot 'backend'
 $sql = Join-Path $packageRoot 'sql'
 New-Item -ItemType Directory -Path $www, $api, $backend, $sql -Force | Out-Null
 Copy-Item -Path (Join-Path $buildOutput '*') -Destination $www -Recurse -Force
-Copy-Item -Path (Join-Path $projectRoot 'backend/src') -Destination $backend -Recurse
+$backendSource = Join-Path $projectRoot 'backend/src'
+$backendSrc = Join-Path $backend 'src'
+New-Item -ItemType Directory -Path $backendSrc -Force | Out-Null
+Get-ChildItem -LiteralPath $backendSource -Directory |
+    Where-Object { $_.Name -ne 'Seed' } |
+    ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $backendSrc -Recurse }
 Copy-Item -Path (Join-Path $projectRoot 'backend/routes') -Destination $backend -Recurse
 Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/bootstrap.php') -Destination $backend
 Copy-Item -Path (Join-Path $projectRoot 'backend/resources') -Destination $backend -Recurse
@@ -42,11 +47,8 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/public/.user.ini') -Dest
 Copy-Item -LiteralPath (Join-Path $projectRoot '.htaccess') -Destination (Join-Path $www '.htaccess')
 
 $backendBin = Join-Path $backend 'bin'
-$storageSeed = Join-Path $backend 'storage/seed'
-New-Item -ItemType Directory -Path $backendBin, $storageSeed, (Join-Path $backend 'storage/media'), (Join-Path $backend 'storage/logs') -Force | Out-Null
+New-Item -ItemType Directory -Path $backendBin, (Join-Path $backend 'storage/media'), (Join-Path $backend 'storage/logs') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/bin/cron-maintenance.php') -Destination $backendBin
-Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/bin/seed-demo.php') -Destination $backendBin
-Copy-Item -LiteralPath (Join-Path $projectRoot 'backend/storage/seed/mock.json') -Destination $storageSeed
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/001-schema.sql') -Destination $sql
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/002-seed-core.sql') -Destination $sql
 Copy-Item -LiteralPath (Join-Path $projectRoot '_docs/sql/003-moderation-states.sql') -Destination $sql
@@ -82,7 +84,7 @@ $readme = @'
 Créer `backend/.env` sur le serveur depuis un modèle local sécurisé et remplacer chaque valeur locale :
 `APP_ENV=production`, `APP_URL=https://<domaine>`, hôte/base/utilisateur/mot de passe MySQL dédiés, `SESSION_COOKIE=mh_session` et `MEDIA_PATH=backend/storage/media`.
 
-Créer la base dédiée avant l'import SQL. Ne lancer `backend/bin/seed-demo.php` que sur une base de recette vide.
+Créer la base dédiée avant l'import SQL. Les outils de chargement des contenus de démonstration restent hors de ce paquet.
 Les étapes de mise en production et la recette hébergée restent à exécuter après fourniture des paramètres d'hébergement et d'un go dédié.
 '@
 Set-Content -LiteralPath (Join-Path $packageRoot 'README.txt') -Value $readme -Encoding utf8

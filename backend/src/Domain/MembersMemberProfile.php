@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain;
+
+use App\Db\Connection;
+use PDO;
+
+trait MembersMemberProfile
+{
+    /** @param array<string, string> $changes Database columns are selected by MemberController only. */
+    public static function update(int $memberId, array $changes): void
+    {
+        $allowedColumns = ['display_name', 'username', 'bio', 'cover_url', 'avatar_url', 'country', 'locale'];
+        $assignments = [];
+        foreach ($changes as $column => $_value) {
+            if (!in_array($column, $allowedColumns, true)) {
+                throw new \InvalidArgumentException('Unsupported member profile field.');
+            }
+            $assignments[] = $column . ' = :' . $column;
+        }
+        if ($assignments === []) {
+            return;
+        }
+
+        $changes['member_id'] = (string) $memberId;
+        $statement = Connection::pdo()->prepare(
+            'UPDATE members SET ' . implode(', ', $assignments) . ' WHERE id = :member_id AND status = \'active\'',
+        );
+        $statement->execute($changes);
+    }
+
+private static function selectMemberDto(?int $viewerId = null): string
+    {
+        return 'SELECT m.public_id, m.display_name, m.username, m.gender, m.bio, m.country, m.role, '
+            . 'm.avatar_url, m.hue, m.joined_at, m.is_official, '
+            . ($viewerId === null
+                ? '0 AS is_favorite, '
+                : 'EXISTS(SELECT 1 FROM member_favorites mf WHERE mf.member_id = :viewer_id AND mf.favorite_member_id = m.id) AS is_favorite, ')
+            . '(SELECT GROUP_CONCAT(b.code ORDER BY b.sort_order, b.code SEPARATOR \',\') '
+            . 'FROM member_badges mb INNER JOIN badges b ON b.id = mb.badge_id '
+            . 'WHERE mb.member_id = m.id) AS badge_codes, '
+            . '(SELECT COUNT(*) FROM posts p WHERE p.author_id = m.id AND p.status = \'published\') AS posts_count, '
+            . 'cover_media.public_id AS cover_media_public_id, m.cover_url '
+            . 'FROM members m LEFT JOIN media_assets cover_media ON '
+            . '(m.cover_url LIKE \'/api/v1/media/%\' AND cover_media.public_id = SUBSTRING(m.cover_url, 15)) '
+            . 'OR (m.cover_url LIKE \'/demo/%\' AND cover_media.storage_path = CONCAT(\'demo/\', SUBSTRING(m.cover_url, 7)))';
+    }
+
+/** @param array<string, mixed> $row
+     *  @return array<string, mixed>
+     */
+    private static function toDto(array $row): array
+    {
+        $badges = $row['badge_codes'] ?? null;
+        $coverMediaId = $row['cover_media_public_id'] ?? null;
+        $legacyCover = $row['cover_url'] ?? '';
+        $cover = is_string($coverMediaId) && $coverMediaId !== ''
+            ? '/api/v1/media/' . $coverMediaId
+            : (is_string($legacyCover) && preg_match('/\A\/demo\/[a-z0-9-]+\.jpg\z/iD', $legacyCover) === 1
+                ? $legacyCover
+                : '/demo/temple-hero.jpg');
+
+        $member = [
+            'id' => (string) $row['public_id'],
+            'displayName' => (string) $row['display_name'],
+            'username' => (string) $row['username'],
+            'bio' => (string) $row['bio'],
+            'country' => (string) $row['country'],
+            'joinedAt' => (string) $row['joined_at'],
+            'role' => (string) $row['role'],
+            'badges' => is_string($badges) && $badges !== '' ? explode(',', $badges) : [],
+            'cover' => $cover,
+            'avatar' => $row['avatar_url'],
+            'hue' => (int) $row['hue'],
+            'postsCount' => (int) $row['posts_count'],
+            'official' => (bool) $row['is_official'],
+            'isFavorite' => (bool) ($row['is_favorite'] ?? false),
+        ];
+        if ($row['gender'] !== null) {
+            $member['gender'] = (string) $row['gender'];
+        }
+
+        return $member;
+    }
+
+}
