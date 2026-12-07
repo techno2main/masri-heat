@@ -3,9 +3,9 @@ import { ArrowRight, Crown, Landmark, Lock } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtDateTime, fmtMoney, fmtNumber, pageHead } from "@/lib/format";
 import { IMG } from "@/data/images";
-import { PostCard, SectionTitle } from "@/components/mh/ui";
+import { PostCard, SectionTitle } from "@/components/mh/layout/ui";
 import { Button } from "@/components/ui/button";
-import { MediaPreview } from "@/components/mh/media-preview";
+import { MediaPreview } from "@/components/mh/media/media-preview";
 
 export const Route = createFileRoute("/")({
   head: () =>

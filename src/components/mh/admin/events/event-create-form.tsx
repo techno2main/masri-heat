@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store-context";
-import { EventDateTimeField } from "@/components/mh/event-date-time-field";
+import { EventDateTimeField } from "@/components/mh/events/event-date-time-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

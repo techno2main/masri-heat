@@ -1,0 +1,85 @@
+import type { Product, Purchase } from "../types";
+import { IMG } from "../images";
+
+export const PRODUCTS: Product[] = [
+  {
+    id: "pr1",
+    name: "Eye of Ra Hoodie",
+    category: "apparel",
+    digital: false,
+    price: 79,
+    image: IMG.merch,
+    description: "Heavyweight black cotton with gold embroidered Eye of Ra.",
+    featured: true,
+  },
+  {
+    id: "pr2",
+    name: "Golden Ankh Pendant",
+    category: "jewelry",
+    digital: false,
+    price: 55,
+    image: IMG.merch,
+    description: "Gold-plated ankh on an 18-inch chain.",
+  },
+  {
+    id: "pr3",
+    name: "Khepri Scarab Pin",
+    category: "jewelry",
+    digital: false,
+    price: 24,
+    image: IMG.scarab,
+    description: "Enamel scarab pin with turquoise wings.",
+    featured: true,
+  },
+  {
+    id: "pr4",
+    name: "Temple Sessions Vinyl",
+    category: "music",
+    digital: false,
+    price: 39,
+    image: IMG.templeHero,
+    description: "Demo product: limited black-and-gold vinyl pressing.",
+  },
+  {
+    id: "pr5",
+    name: "Digital Pantheon Art Pack",
+    category: "digital",
+    digital: true,
+    price: 12,
+    image: IMG.anubis,
+    description: "8 high-resolution AI artworks for screens and prints.",
+    featured: true,
+  },
+  {
+    id: "pr6",
+    name: "Live Acoustic Album (Digital)",
+    category: "digital",
+    digital: true,
+    price: 9,
+    image: IMG.elleneStage,
+    description: "Demo product: lossless download of an acoustic set.",
+  },
+  {
+    id: "pr7",
+    name: "Neon Nile Poster",
+    category: "apparel",
+    digital: false,
+    price: 29,
+    image: IMG.pyramidCity,
+    description: "Museum-grade 18x24 print.",
+  },
+  {
+    id: "pr8",
+    name: "Sanctuary Wallpaper Set",
+    category: "digital",
+    digital: true,
+    price: 5,
+    image: IMG.sanctuary,
+    description: "Phone and desktop wallpapers.",
+  },
+];
+
+export const INITIAL_PURCHASES: Purchase[] = [
+  { id: "h1", label: "Premium membership — monthly", amount: 9.99, date: "2026-11-01" },
+  { id: "h2", label: "Digital Pantheon Art Pack", amount: 12, date: "2026-10-18" },
+];

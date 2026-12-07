@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { ErrorScreen } from "@/components/mh/error-screen";
+import { ErrorScreen } from "@/components/mh/feedback/error-screen";
 import type { PageError } from "@/lib/error-page";
 import type { Role } from "@/config/app";
 import type { EventItem, Member } from "@/data/types";

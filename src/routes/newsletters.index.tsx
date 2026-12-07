@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
-import { PageHeader, SectionTitle } from "@/components/mh/ui";
-import { NewsletterCard, NewsletterSubscription } from "@/components/mh/newsletter";
+import { PageHeader, SectionTitle } from "@/components/mh/layout/ui";
+import { NewsletterCard, NewsletterSubscription } from "@/components/mh/newsletter/index";
 
 export const Route = createFileRoute("/newsletters/")({
   head: () =>

@@ -2,8 +2,8 @@ import { memo } from "react";
 import { Ban, CircleCheck, Pencil, Trash2 } from "lucide-react";
 import type { TranslationKey } from "@/i18n/en";
 import { useStore } from "@/lib/store-context";
-import { Avatar, MemberName } from "@/components/mh/ui";
-import type { AdminMember } from "@/components/mh/member-edit-dialog";
+import { Avatar, MemberName } from "@/components/mh/layout/ui";
+import type { AdminMember } from "@/components/mh/members/member-edit-dialog";
 import { Button } from "@/components/ui/button";
 
 type Props = {

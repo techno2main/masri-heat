@@ -1,5 +1,5 @@
 import { serviceFailure } from "@/lib/service-failure";
-import { ErrorScreen } from "@/components/mh/error-screen";
+import { ErrorScreen } from "@/components/mh/feedback/error-screen";
 import type { PageError } from "@/lib/error-page";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { pageHead } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GateLayout } from "@/components/mh/GateLayout";
+import { GateLayout } from "@/components/mh/layout/gate-layout";
 
 export const Route = createFileRoute("/login")({
   head: () =>

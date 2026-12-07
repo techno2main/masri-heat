@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
-import { PageHeader } from "@/components/mh/ui";
-import { NewsletterArticle, NewsletterSubscription } from "@/components/mh/newsletter";
+import { PageHeader } from "@/components/mh/layout/ui";
+import { NewsletterArticle, NewsletterSubscription } from "@/components/mh/newsletter/index";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/newsletters/$id")({

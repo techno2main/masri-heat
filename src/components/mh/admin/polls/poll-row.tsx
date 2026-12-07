@@ -2,7 +2,7 @@ import { memo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { Poll } from "@/data/types";
 import { useStore } from "@/lib/store-context";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { api, apiErrorText } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

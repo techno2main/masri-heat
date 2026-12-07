@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { EventItem } from "@/data/types";
 import { useStore } from "@/lib/store-context";
-import { EventDateTimeField } from "@/components/mh/event-date-time-field";
+import { EventDateTimeField } from "@/components/mh/events/event-date-time-field";
 import { api, apiErrorText } from "@/lib/api/client";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

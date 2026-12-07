@@ -1,5 +1,5 @@
 import { NativeInput, NativeSelect } from "@/components/ui/native-fields";
-import { EmojiPicker } from "@/components/mh/emoji-picker";
+import { EmojiPicker } from "@/components/mh/community/emoji-picker";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Video, X } from "lucide-react";
@@ -8,7 +8,7 @@ import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import type { Post } from "@/data/types";
-import { Avatar, PageHeader, PostCard } from "@/components/mh/ui";
+import { Avatar, PageHeader, PostCard } from "@/components/mh/layout/ui";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -19,9 +19,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { useGalleryTaxonomy } from "@/lib/use-gallery-taxonomy";
-import { GalleryTaxonomyManager } from "@/components/mh/gallery-taxonomy-manager";
+import { GalleryTaxonomyManager } from "@/components/mh/gallery/taxonomy-manager";
 import { closeGalleryTaxonomyManager } from "@/lib/gallery-taxonomy-ui";
 
 export const Route = createFileRoute("/wall")({

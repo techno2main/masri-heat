@@ -4,10 +4,10 @@ import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
 import { fmtDate, fmtMoney, pageHead } from "@/lib/format";
 import { api, apiErrorText } from "@/lib/api/client";
-import { PageHeader, SectionTitle } from "@/components/mh/ui";
+import { PageHeader, SectionTitle } from "@/components/mh/layout/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 
 export const Route = createFileRoute("/membership")({
   head: () =>

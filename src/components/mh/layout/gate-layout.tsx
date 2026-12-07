@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { IMG } from "@/data/images";
-import { LangToggle } from "./LangToggle";
+import { LangToggle } from "@/components/mh/localization/language-toggle";
 
 export function GateLayout({ children }: { children: ReactNode }) {
   return (

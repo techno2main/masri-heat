@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { MemberEditFields } from "./member-edit-fields";
 import { toast } from "sonner";
 import type { Member } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { api, apiErrorText } from "@/lib/api/client";
 import { useStore } from "@/lib/store-context";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { badgeLabel } from "@/lib/badges";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -43,7 +44,7 @@ type MemberEditDialogProps = {
   onSaved: (member: AdminMember) => void;
 };
 
-type EditableRole = "member" | "premium" | "admin" | "ellene";
+export type EditableRole = "member" | "premium" | "admin" | "ellene";
 
 export function MemberEditDialog({
   member,
@@ -158,110 +159,24 @@ export function MemberEditDialog({
         </DialogHeader>
 
         <div className="space-y-5">
-          {adminMode && !staffSelf && !staffTarget && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>{t("admin.role")}</Label>
-                {member.role === "ellene" ? (
-                  <p className="rounded-md border px-3 py-2 text-sm">
-                    {t("role.ellene")} · {t("admin.memberRoleProtected")}
-                  </p>
-                ) : (
-                  <Select value={role} onValueChange={(value) => setRole(value as EditableRole)}>
-                    <SelectTrigger aria-label={t("admin.role")} disabled={member.premiumOverride}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {member.role === "premium" && (
-                        <SelectItem value="premium" disabled>
-                          {t("role.premium")}
-                        </SelectItem>
-                      )}
-                      <SelectItem value="ellene" disabled>
-                        {t("role.ellene")}
-                      </SelectItem>
-                      <SelectItem value="member" disabled={!roleCanBeMember}>
-                        {t("role.member")}
-                      </SelectItem>
-                      <SelectItem value="admin" disabled={isElleneActor && member.role === "admin"}>
-                        {t("role.admin")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
-                <p className="text-xs text-muted-foreground">{t("admin.elleneRoleReserved")}</p>
-                {member.premiumSubscription && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("admin.premiumSubscriptionActive")}
-                  </p>
-                )}
-                {member.premiumOverride && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("admin.premiumOverrideRoleLock")}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label>{t("admin.memberStatus")}</Label>
-                <Select
-                  value={status}
-                  onValueChange={(value) => setStatus(value as AdminMember["status"])}
-                >
-                  <SelectTrigger aria-label={t("admin.memberStatus")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(["active", "suspended", "removed"] as const).map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(`admin.status.${value}` as TranslationKey)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <Label>{t("admin.badges")}</Label>
-            <div className="grid max-h-48 gap-2 overflow-y-auto rounded-md border p-3 sm:grid-cols-2">
-              {badgeCatalog.map((badge) => (
-                <label key={badge} className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={badges.includes(badge)}
-                    onCheckedChange={(checked) =>
-                      setBadges((current) =>
-                        checked ? [...current, badge] : current.filter((value) => value !== badge),
-                      )
-                    }
-                  />
-                  {badgeLabel(badge, lang, badgeLabels, t)}
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {isElleneActor && !staffSelf && !staffTarget && (
-            <div className="space-y-2 rounded-md border p-3">
-              <p>
-                {t(`role.${member.role}`)} · {subscriptionText}
-              </p>
-              {member.legacyPremium && <p>{t("admin.keepLegacy")}</p>}
-              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                <Checkbox
-                  checked={premiumOverride}
-                  disabled={member.role === "admin" || member.role === "ellene"}
-                  onCheckedChange={(checked) => setPremiumOverride(checked === true)}
-                />
-                {t("admin.premiumOverride")}
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {member.premiumOverride
-                  ? t("admin.premiumOverrideActive")
-                  : t("admin.premiumOverrideDescription")}
-              </p>
-            </div>
-          )}
+          <MemberEditFields
+            member={member}
+            badgeCatalog={badgeCatalog}
+            actorRole={actorRole}
+            staffSelf={staffSelf}
+            mode={mode}
+            badges={badges}
+            setBadges={setBadges}
+            role={role}
+            setRole={setRole}
+            status={status}
+            setStatus={setStatus}
+            premiumOverride={premiumOverride}
+            setPremiumOverride={setPremiumOverride}
+            roleCanBeMember={roleCanBeMember}
+            isElleneActor={isElleneActor}
+            staffTarget={staffTarget}
+          />
         </div>
 
         <DialogFooter>

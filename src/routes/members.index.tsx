@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Search, Star } from "lucide-react";
-import { Avatar, MemberName, PageHeader, RoleBadge } from "@/components/mh/ui";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { Avatar, MemberName, PageHeader, RoleBadge } from "@/components/mh/layout/ui";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -18,7 +18,7 @@ import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { cn } from "@/lib/utils";
-import { MediaPreview } from "@/components/mh/media-preview";
+import { MediaPreview } from "@/components/mh/media/media-preview";
 import { badgeLabel } from "@/lib/badges";
 import { Input } from "@/components/ui/input";
 import { withMemberAvatar } from "@/data/member-avatars";

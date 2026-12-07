@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { BadgeCatalogItem } from "@/data/types";
 import { api, apiErrorText } from "@/lib/api/client";
 import { useStore } from "@/lib/store-context";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { BadgeRow } from "@/components/mh/admin/badges/badge-row";
 import { Input } from "@/components/ui/input";
 
-type Draft = BadgeCatalogItem & { originalCode: string };
+export type BadgeDraft = BadgeCatalogItem & { originalCode: string };
 type NewBadge = Pick<BadgeCatalogItem, "code" | "labelEn" | "labelFr" | "labelEs">;
 
 const emptyBadge = (): NewBadge => ({ code: "", labelEn: "", labelFr: "", labelEs: "" });
@@ -21,7 +21,7 @@ export function BadgeManagerPanel({
 }) {
   const { t } = useStore((store) => ({ t: store.t }));
   const confirm = useConfirmAction();
-  const [rows, setRows] = useState<Draft[]>([]);
+  const [rows, setRows] = useState<BadgeDraft[]>([]);
   const [create, setCreate] = useState<NewBadge>(emptyBadge);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function BadgeManagerPanel({
     void load();
   }, [load]);
 
-  const save = async (row: Draft) => {
+  const save = async (row: BadgeDraft) => {
     setSaving(row.originalCode);
     try {
       await api.patch<BadgeCatalogItem>(
@@ -87,7 +87,7 @@ export function BadgeManagerPanel({
     }
   };
 
-  const remove = async (row: Draft) => {
+  const remove = async (row: BadgeDraft) => {
     if (row.assignedCount > 0) return;
     if (
       !(await confirm({
@@ -119,19 +119,6 @@ export function BadgeManagerPanel({
         item.originalCode === originalCode ? { ...item, [field]: value } : item,
       ),
     );
-
-  const input = (
-    row: Draft,
-    field: "code" | "labelEn" | "labelFr" | "labelEs",
-    placeholder: string,
-  ) => (
-    <Input
-      value={row[field]}
-      aria-label={placeholder}
-      placeholder={placeholder}
-      onChange={(event) => edit(row.originalCode, field, event.target.value)}
-    />
-  );
 
   return (
     <section className="space-y-4 rounded-xl border border-border bg-card p-4">
@@ -188,64 +175,14 @@ export function BadgeManagerPanel({
             <span>{t("admin.badgeStatusActions")}</span>
           </div>
           {rows.map((row) => (
-            <div
+            <BadgeRow
               key={row.originalCode}
-              className="grid min-w-0 gap-3 rounded-lg border border-border p-3 sm:grid-cols-2 lg:grid-cols-[minmax(100px,1fr)_repeat(3,minmax(120px,1.2fr))_minmax(58px,0.5fr)_minmax(340px,3fr)] lg:items-center"
-            >
-              {input(row, "code", `${t("admin.badgeCode")} (${t("admin.badgeCodeHelp")})`)}
-              {input(row, "labelEn", t("admin.badgeEnglish"))}
-              {input(row, "labelFr", t("admin.badgeFrench"))}
-              {input(row, "labelEs", t("admin.badgeSpanish"))}
-              <Input
-                type="number"
-                min="0"
-                max="65535"
-                value={row.sortOrder}
-                aria-label={t("admin.badgeOrder")}
-                onChange={(event) =>
-                  edit(row.originalCode, "sortOrder", Number(event.target.value))
-                }
-              />
-              <div className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap sm:col-span-2 lg:col-span-1">
-                <label className="flex shrink-0 items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={row.active}
-                    onCheckedChange={(checked) =>
-                      edit(row.originalCode, "active", checked === true)
-                    }
-                  />
-                  {row.active ? t("admin.badgeActive") : t("admin.badgeInactive")}
-                </label>
-                <span className="min-w-0 truncate text-right text-xs text-muted-foreground">
-                  {t("admin.badgeAssigned", { count: row.assignedCount })}
-                </span>
-                <div className="flex shrink-0 gap-2">
-                  <Button
-                    type="button"
-                    size="icon"
-                    className="size-8"
-                    title={t("common.save")}
-                    aria-label={t("common.save")}
-                    disabled={saving !== null}
-                    onClick={() => void save(row)}
-                  >
-                    <Save />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    className="size-8"
-                    variant="outline"
-                    disabled={saving !== null || row.assignedCount > 0}
-                    title={row.assignedCount > 0 ? t("admin.badgeDeleteInUse") : t("common.delete")}
-                    aria-label={t("common.delete")}
-                    onClick={() => void remove(row)}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              </div>
-            </div>
+              row={row}
+              saving={saving !== null}
+              onEdit={edit}
+              onSave={save}
+              onRemove={remove}
+            />
           ))}
         </div>
       )}

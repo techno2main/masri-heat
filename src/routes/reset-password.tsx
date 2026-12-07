@@ -4,7 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
-import { GateLayout } from "@/components/mh/GateLayout";
+import { GateLayout } from "@/components/mh/layout/gate-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

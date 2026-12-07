@@ -1,0 +1,62 @@
+import type { PremiumItem } from "../types";
+import { IMG } from "../images";
+
+export const PREMIUM: PremiumItem[] = [
+  {
+    id: "s1",
+    kind: "video",
+    rubric: "creations",
+    mediaType: "image",
+    title: "Behind the Gold, Part I",
+    image: IMG.elleneStage,
+    duration: "18:42",
+    description: "Demo: a fictional behind-the-scenes film from a costume fitting.",
+  },
+  {
+    id: "s2",
+    kind: "bts",
+    rubric: "behind_the_scenes",
+    mediaType: "image",
+    title: "Rehearsal Diaries",
+    image: IMG.eventLive,
+    duration: "09:15",
+    description: "Demo: rehearsal footage and band warm-ups.",
+  },
+  {
+    id: "s3",
+    kind: "creation",
+    rubric: "creations",
+    mediaType: "image",
+    title: "The Sealed Door: Full Series",
+    image: IMG.sanctuary,
+    description: "Demo: a 12-piece AI art series in full resolution.",
+  },
+  {
+    id: "s4",
+    kind: "announcement",
+    rubric: "announcements",
+    mediaType: "image",
+    title: "Members-first ticket window",
+    image: IMG.templeHero,
+    description: "Demo: premium members get early access to future event tickets.",
+  },
+  {
+    id: "s5",
+    kind: "collection",
+    rubric: "creations",
+    mediaType: "image",
+    title: "Digital Pantheon Wallpapers",
+    image: IMG.queen,
+    description: "Demo: phone and desktop wallpapers from the Pantheon collection.",
+  },
+  {
+    id: "s6",
+    kind: "video",
+    rubric: "creations",
+    mediaType: "image",
+    title: "Acoustic Session in the Hall",
+    image: IMG.pyramidCity,
+    duration: "24:03",
+    description: "Demo: an intimate acoustic set.",
+  },
+];

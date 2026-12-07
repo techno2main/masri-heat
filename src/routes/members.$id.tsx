@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { CountrySelect } from "@/components/mh/country-select";
-import { ProfileImage } from "@/components/mh/profile-image";
+import { CountrySelect } from "@/components/mh/members/country-select";
+import { ProfileImage } from "@/components/mh/members/profile-image";
 import { Pencil, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store-context";
@@ -14,11 +14,11 @@ import {
   PostCard,
   RoleBadge,
   SectionTitle,
-} from "@/components/mh/ui";
-import { MediaPreview } from "@/components/mh/media-preview";
+} from "@/components/mh/layout/ui";
+import { MediaPreview } from "@/components/mh/media/media-preview";
 import { Button } from "@/components/ui/button";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
-import { MemberEditDialog, type AdminMember } from "@/components/mh/member-edit-dialog";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
+import { MemberEditDialog, type AdminMember } from "@/components/mh/members/member-edit-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";

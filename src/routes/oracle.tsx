@@ -5,9 +5,9 @@ import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, pageHead } from "@/lib/format";
 import type { Poll } from "@/data/types";
-import { PageHeader, SectionTitle } from "@/components/mh/ui";
+import { PageHeader, SectionTitle } from "@/components/mh/layout/ui";
 import { cn } from "@/lib/utils";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 
 export const Route = createFileRoute("/oracle")({
   head: () =>

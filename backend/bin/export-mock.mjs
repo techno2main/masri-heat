@@ -1,10 +1,10 @@
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-const projectRoot = new URL("../../", import.meta.url);
-const mockUrl = new URL("src/data/mock.ts", projectRoot);
-let source = await readFile(mockUrl, "utf8");
-
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const cache = new Map();
 const imageNames = {
   templeHero: "temple-hero.jpg",
   elleneStage: "ellene-stage.jpg",
@@ -16,48 +16,64 @@ const imageNames = {
   eventLive: "event-live.jpg",
   merch: "shop-merch.jpg",
 };
-const imageImport = /import\s*\{\s*IMG\s*\}\s*from\s*["']\.\/images["'];/;
-if (!imageImport.test(source)) {
-  throw new Error("The expected IMG import was not found in src/data/mock.ts.");
-}
-const imageObject = `const IMG = { ${Object.entries(imageNames)
-  .map(([name, file]) => `${name}: ${JSON.stringify(`/demo/${file}`)}`)
-  .join(", ")} };`;
-source = source.replace(imageImport, imageObject);
+const imageModule = {
+  IMG: Object.fromEntries(
+    Object.entries(imageNames).map(([name, file]) => [name, `/demo/${file}`]),
+  ),
+};
 
-const typeImport = /import\s+type\s+\{[\s\S]*?\}\s*from\s*["']\.\/types["'];/;
-if (!typeImport.test(source)) {
-  throw new Error("The expected type-only import was not found in src/data/mock.ts.");
+function modulePath(base) {
+  for (const candidate of [base, `${base}.ts`, resolve(base, "index.ts")]) {
+    try {
+      readFileSync(candidate);
+      return candidate;
+    } catch {
+      // Try the next supported TypeScript module path.
+    }
+  }
+  throw new Error(`Could not resolve mock module: ${base}`);
 }
-source = source.replace(typeImport, "");
 
-const compiled = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-    esModuleInterop: false,
-  },
-  reportDiagnostics: true,
-});
-const errors = (compiled.diagnostics ?? []).filter(
-  (item) => item.category === ts.DiagnosticCategory.Error,
-);
-if (errors.length > 0) {
-  throw new Error(
-    ts.formatDiagnostics(errors, {
-      getCanonicalFileName: (fileName) => fileName,
-      getCurrentDirectory: () => process.cwd(),
-      getNewLine: () => "\n",
-    }),
+function loadModule(filename) {
+  const absolute = resolve(filename);
+  if (cache.has(absolute)) return cache.get(absolute).exports;
+  const source = readFileSync(absolute, "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: false,
+    },
+    reportDiagnostics: true,
+  });
+  const errors = (compiled.diagnostics ?? []).filter(
+    (item) => item.category === ts.DiagnosticCategory.Error,
   );
+  if (errors.length) {
+    throw new Error(
+      ts.formatDiagnostics(errors, {
+        getCanonicalFileName: (file) => file,
+        getCurrentDirectory: () => process.cwd(),
+        getNewLine: () => "\n",
+      }),
+    );
+  }
+
+  const module = { exports: {} };
+  cache.set(absolute, module);
+  const requireMock = (specifier) => {
+    if (specifier.endsWith("/images") || specifier === "./images") return imageModule;
+    return loadModule(modulePath(resolve(dirname(absolute), specifier)));
+  };
+  new Function("exports", "module", "require", compiled.outputText)(
+    module.exports,
+    module,
+    requireMock,
+  );
+  return module.exports;
 }
 
-const module = { exports: {} };
-const execute = new Function("exports", "module", "require", compiled.outputText);
-execute(module.exports, module, () => {
-  throw new Error("Unexpected runtime import in src/data/mock.ts.");
-});
-
+const mock = loadModule(resolve(root, "src/data/mock.ts"));
 const requiredExports = [
   "MEMBERS",
   "POSTS",
@@ -71,16 +87,10 @@ const requiredExports = [
   "NEWSLETTERS",
   "INITIAL_NEWSLETTER_SUBSCRIBERS",
 ];
-for (const key of requiredExports) {
-  if (!Array.isArray(module.exports[key])) {
-    throw new Error(`Expected ${key} to be an array export in src/data/mock.ts.`);
-  }
+for (const name of requiredExports) {
+  if (!Array.isArray(mock[name])) throw new Error(`Expected ${name} to be an array export.`);
 }
 
 process.stdout.write(
-  JSON.stringify(
-    Object.fromEntries(requiredExports.map((key) => [key, module.exports[key]])),
-    null,
-    2,
-  ),
+  JSON.stringify(Object.fromEntries(requiredExports.map((key) => [key, mock[key]])), null, 2),
 );

@@ -7,13 +7,13 @@ import { toast } from "sonner";
 import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDateTime, pageHead } from "@/lib/format";
-import { PageHeader, SectionTitle } from "@/components/mh/ui";
+import { PageHeader, SectionTitle } from "@/components/mh/layout/ui";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { useConfirmAction } from "@/components/mh/confirmation-context";
-import { EventEditDialog } from "@/components/mh/event-edit-dialog";
-import { MediaPreview } from "@/components/mh/media-preview";
+import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
+import { EventEditDialog } from "@/components/mh/events/event-edit-dialog";
+import { MediaPreview } from "@/components/mh/media/media-preview";
 
 export const Route = createFileRoute("/events")({
   validateSearch: (search: Record<string, unknown>) =>

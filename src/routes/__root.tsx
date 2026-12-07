@@ -8,13 +8,13 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
-import { ErrorScreen } from "@/components/mh/error-screen";
+import { ErrorScreen } from "@/components/mh/feedback/error-screen";
 import { pageCode } from "@/lib/error-page";
 import { ApiError } from "@/lib/api/client";
 import appCss from "../styles.css?url";
 import { StoreProvider } from "@/lib/store";
-import { ConfirmationProvider } from "@/components/mh/confirmation";
-import { AppShell } from "@/components/mh/AppShell";
+import { ConfirmationProvider } from "@/components/mh/feedback/confirmation-provider";
+import { AppShell } from "@/components/mh/layout/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
