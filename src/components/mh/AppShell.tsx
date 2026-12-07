@@ -1,4 +1,3 @@
-import { needsEventResponse } from "@/lib/events";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -21,7 +20,7 @@ import {
   Users,
   UserRound,
 } from "lucide-react";
-import { useStore } from "@/lib/store-context";
+import { useNavigationStore } from "@/lib/store/navigation/navigation-store";
 import type { TranslationKey } from "@/i18n/en";
 import { Avatar, MemberName } from "./ui";
 import { PendingBadge } from "./pending-badge";
@@ -71,7 +70,7 @@ const NAV: NavItem[] = [
 const PUBLIC = ["/login", "/join", "/reset-password"];
 
 function BackToTop() {
-  const t = useStore((store) => store.t);
+  const t = useNavigationStore((store) => store.t);
   const [visible, setVisible] = useState(false);
   const visibleRef = useRef(false);
 
@@ -113,7 +112,7 @@ function Logo() {
 }
 
 function AccountMenu() {
-  const { me, t, logout } = useStore((store) => ({
+  const { me, t, logout } = useNavigationStore((store) => ({
     me: store.me,
     t: store.t,
     logout: store.logout,
@@ -170,7 +169,7 @@ function NavLinks({
   counts: Record<string, number>;
   onNavigate?: () => void;
 }) {
-  const { t, isAdmin } = useStore((store) => ({ t: store.t, isAdmin: store.isAdmin }));
+  const { t, isAdmin } = useNavigationStore((store) => ({ t: store.t, isAdmin: store.isAdmin }));
   const items: NavItem[] = isAdmin
     ? [...NAV, { to: "/admin", key: "nav.admin", icon: Shield }]
     : NAV;
@@ -203,23 +202,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     me,
     t,
     unread,
-    events,
-    polls,
+    pendingEventCount,
+    pollPendingCount,
     sectionCounts,
-    cart,
-    isPremium,
+    cartCount,
     isAdmin,
     refreshNotificationCounts,
-  } = useStore((store) => ({
+  } = useNavigationStore((store) => ({
     hydrated: store.hydrated,
     me: store.me,
     t: store.t,
-    unread: store.state.unreadNotifications,
-    events: store.state.events,
-    polls: store.state.polls,
-    sectionCounts: store.state.sectionCounts,
-    cart: store.state.cart,
-    isPremium: store.isPremium,
+    unread: store.unread,
+    pendingEventCount: store.eventPendingCount,
+    pollPendingCount: store.pollPendingCount,
+    sectionCounts: store.sectionCounts,
+    cartCount: store.cartCount,
     isAdmin: store.isAdmin,
     refreshNotificationCounts: store.refreshNotificationCounts,
   }));
@@ -227,22 +224,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   useHashHighlight(hash, true, pathname);
-  const pendingEventCount =
-    events.length > 0
-      ? events.filter((event) => needsEventResponse(event, isPremium)).length
-      : Number(sectionCounts["/events"] ?? 0);
+  const pendingEvents = pendingEventCount || Number(sectionCounts["/events"] ?? 0);
   const pendingAdminCount = isAdmin
     ? Number(sectionCounts["adminModeration"] ?? 0) + Number(sectionCounts["adminOrders"] ?? 0)
     : 0;
-  const decreeCount = unread + pendingEventCount + pendingAdminCount;
+  const decreeCount = unread + pendingEvents + pendingAdminCount;
   const counts: Record<string, number> = {
     ...sectionCounts,
-    "/events": pendingEventCount,
+    "/events": pendingEvents,
     "/notifications": decreeCount,
-    "/shop": (sectionCounts["/shop"] ?? 0) + cart.length,
-    "/oracle":
-      (sectionCounts["/oracle"] ?? 0) +
-      polls.filter((p) => !p.closed && !p.myVote && Date.parse(p.closesAt) > Date.now()).length,
+    "/shop": (sectionCounts["/shop"] ?? 0) + cartCount,
+    "/oracle": (sectionCounts["/oracle"] ?? 0) + pollPendingCount,
   };
   const isPublic = PUBLIC.includes(pathname);
 

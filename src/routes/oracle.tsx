@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store-context";
+import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, pageHead } from "@/lib/format";
 import type { Poll } from "@/data/types";
@@ -16,9 +16,9 @@ export const Route = createFileRoute("/oracle")({
 });
 
 function PollCard({ poll }: { poll: Poll }) {
-  const { t, lang, voted, refresh } = useStore((store) => ({
+  const { t, lang, voted, refresh } = usePublicDataStore((store) => ({
     t: store.t,
-    lang: store.state.lang,
+    lang: store.lang,
     voted: store.state.votes[poll.id],
     refresh: store.refresh,
   }));
@@ -87,7 +87,7 @@ function PollCard({ poll }: { poll: Poll }) {
 }
 
 function Oracle() {
-  const { t, polls } = useStore((store) => ({ t: store.t, polls: store.state.polls }));
+  const { t, polls } = usePublicDataStore((store) => ({ t: store.t, polls: store.state.polls }));
   return (
     <div className="w-full">
       <PageHeader title={t("oracle.title")} subtitle={t("oracle.subtitle")} />

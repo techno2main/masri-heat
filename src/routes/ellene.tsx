@@ -1,3 +1,4 @@
+import { NativeInput, NativeSelect, NativeTextarea } from "@/components/ui/native-fields";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, Lock } from "lucide-react";
@@ -157,13 +158,15 @@ function MobileCollapsibleSection({
       setIsMobile(query.matches);
       const hash = decodeURIComponent(window.location.hash.slice(1));
       const target = hash ? document.getElementById(hash) : null;
-      if (query.matches && target && document.getElementById(contentId)?.contains(target)) {
-        setMobileOpen(true);
-      }
+      if (query.matches && window.location.hash) setMobileOpen(true);
     };
     update();
     query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
+    window.addEventListener("hashchange", update);
+    return () => {
+      query.removeEventListener("change", update);
+      window.removeEventListener("hashchange", update);
+    };
   }, [contentId]);
 
   useEffect(() => {
@@ -202,9 +205,7 @@ function MobileCollapsibleSection({
       ) : (
         <SectionTitle>{title}</SectionTitle>
       )}
-      <div id={contentId} hidden={isMobile && !mobileOpen}>
-        {children}
-      </div>
+      {(!isMobile || mobileOpen) && <div id={contentId}>{children}</div>}
     </section>
   );
 }
@@ -577,7 +578,7 @@ function AnnouncementContentForm({
       <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(event) => void save(event)}>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentTitle")}</span>
-          <input
+          <NativeInput
             required
             maxLength={160}
             value={title}
@@ -587,7 +588,7 @@ function AnnouncementContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentType")}</span>
-          <select
+          <NativeSelect
             value={kind}
             onChange={(event) => setKind(event.target.value as Announcement["kind"])}
             className={contentInputClass}
@@ -596,11 +597,11 @@ function AnnouncementContentForm({
             <option value="news">{t("ellene.contentNews")}</option>
             <option value="photo">{t("ellene.contentPhoto")}</option>
             <option value="video">{t("ellene.contentVideo")}</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="space-y-1 text-sm sm:col-span-2">
           <span>{t("ellene.contentText")}</span>
-          <textarea
+          <NativeTextarea
             required
             maxLength={20000}
             value={body}
@@ -610,7 +611,7 @@ function AnnouncementContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentDate")}</span>
-          <input
+          <NativeInput
             required
             type="date"
             value={date}
@@ -620,7 +621,7 @@ function AnnouncementContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentCover")}</span>
-          <input
+          <NativeInput
             type="file"
             accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -633,7 +634,7 @@ function AnnouncementContentForm({
           )}
           {mediaId && (
             <span className="flex items-center gap-2 text-xs">
-              <input
+              <NativeInput
                 type="checkbox"
                 checked={removeMedia}
                 onChange={(event) => setRemoveMedia(event.target.checked)}
@@ -805,7 +806,7 @@ function PremiumContentForm({
       <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(event) => void save(event)}>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentTitle")}</span>
-          <input
+          <NativeInput
             required
             maxLength={160}
             value={title}
@@ -815,7 +816,7 @@ function PremiumContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentRubric")}</span>
-          <select
+          <NativeSelect
             value={rubric}
             onChange={(event) => setRubric(event.target.value as typeof rubric)}
             className={contentInputClass}
@@ -823,11 +824,11 @@ function PremiumContentForm({
             <option value="announcements">{t("ellene.rubric.announcements")}</option>
             <option value="behind_the_scenes">{t("ellene.rubric.behindTheScenes")}</option>
             <option value="creations">{t("ellene.rubric.creations")}</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="space-y-1 text-sm sm:col-span-2">
           <span>{t("ellene.contentText")}</span>
-          <textarea
+          <NativeTextarea
             required
             maxLength={10000}
             value={description}
@@ -837,7 +838,7 @@ function PremiumContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentCover")}</span>
-          <input
+          <NativeInput
             type="file"
             accept="image/jpeg,image/png,image/webp"
             required={!!video && (!mediaId || removeCover)}
@@ -851,7 +852,7 @@ function PremiumContentForm({
           )}
           {mediaId && (
             <span className="flex items-center gap-2 text-xs">
-              <input
+              <NativeInput
                 type="checkbox"
                 checked={removeCover}
                 onChange={(event) => setRemoveCover(event.target.checked)}
@@ -862,7 +863,7 @@ function PremiumContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentVideo")}</span>
-          <input
+          <NativeInput
             type="file"
             accept="video/mp4,video/webm"
             onChange={(event) => setVideo(event.target.files?.[0] ?? null)}
@@ -875,7 +876,7 @@ function PremiumContentForm({
           )}
           {assetId && (
             <span className="flex items-center gap-2 text-xs">
-              <input
+              <NativeInput
                 type="checkbox"
                 checked={removeVideo}
                 onChange={(event) => setRemoveVideo(event.target.checked)}
@@ -886,7 +887,7 @@ function PremiumContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentDuration")}</span>
-          <input
+          <NativeInput
             placeholder="18:42"
             pattern="[0-9]{1,4}:[0-5][0-9]"
             value={duration}
@@ -896,7 +897,7 @@ function PremiumContentForm({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentStatus")}</span>
-          <select
+          <NativeSelect
             value={status}
             onChange={(event) => setStatus(event.target.value as typeof status)}
             className={contentInputClass}
@@ -904,7 +905,7 @@ function PremiumContentForm({
             <option value="published">{t("ellene.status.published")}</option>
             <option value="draft">{t("ellene.status.draft")}</option>
             <option value="archived">{t("ellene.status.archived")}</option>
-          </select>
+          </NativeSelect>
         </label>
         <div className="flex gap-2 sm:col-span-2">
           <Button type="submit" size="sm" disabled={busy}>
@@ -962,7 +963,7 @@ function PublishedCreationEditor({
       <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(event) => void save(event)}>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentTitle")}</span>
-          <input
+          <NativeInput
             required
             maxLength={160}
             value={title}
@@ -972,7 +973,7 @@ function PublishedCreationEditor({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("ellene.contentTool")}</span>
-          <input
+          <NativeInput
             maxLength={120}
             value={tool}
             onChange={(event) => setTool(event.target.value)}
@@ -981,7 +982,7 @@ function PublishedCreationEditor({
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("gallery.category")}</span>
-          <select
+          <NativeSelect
             value={category}
             onChange={(event) => setCategory(event.target.value)}
             className={contentInputClass}
@@ -991,11 +992,11 @@ function PublishedCreationEditor({
                 {lang === "fr" ? item.titleFr : item.title}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="space-y-1 text-sm">
           <span>{t("gallery.collection")}</span>
-          <select
+          <NativeSelect
             value={collection}
             onChange={(event) => setCollection(event.target.value)}
             className={contentInputClass}
@@ -1006,11 +1007,11 @@ function PublishedCreationEditor({
                 {lang === "fr" ? item.titleFr : item.title}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="space-y-1 text-sm sm:col-span-2">
           <span>{t("ellene.contentText")}</span>
-          <textarea
+          <NativeTextarea
             required
             maxLength={5000}
             value={description}

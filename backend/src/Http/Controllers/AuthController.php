@@ -87,13 +87,33 @@ final class AuthController
 
     public static function me(Request $request, array $parameters = []): never
     {
-        $context = Guard::requireActiveMember($request);
-        $memberId = (int) $context['member']['id'];
+        $session = Sessions::current();
+        if ($session === null) {
+            Response::json([
+                'data' => [
+                    'authenticated' => false,
+                    'user' => null,
+                    'member' => null,
+                    'csrfToken' => null,
+                    'unreadNotifications' => 0,
+                ],
+            ], 200, $request->requestId);
+        }
+
+        $memberId = $session['memberId'];
+        $status = Connection::pdo()->prepare('SELECT status FROM members WHERE id = :id LIMIT 1');
+        $status->execute(['id' => $memberId]);
+        if ($status->fetchColumn() !== 'active') {
+            Response::error('account_suspended', 'This account is not available.', 403, [], $request->requestId);
+        }
+        $member = self::memberPayload($memberId);
 
         Response::json([
             'data' => [
-                'member' => self::memberPayload($memberId),
-                'csrfToken' => $context['session']['csrfToken'],
+                'authenticated' => true,
+                'user' => $member,
+                'member' => $member,
+                'csrfToken' => $session['csrfToken'],
                 'unreadNotifications' => self::unreadNotifications($memberId),
             ],
         ], 200, $request->requestId);

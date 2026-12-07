@@ -1,3 +1,4 @@
+import { NativeSelect } from "@/components/ui/native-fields";
 import { languages } from "@/i18n/languages";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -6,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  startTransition,
   type FormEvent,
   type WheelEvent,
 } from "react";
@@ -22,7 +24,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store-context";
+import { useAdminStore } from "@/lib/store/admin/admin-store";
+import { loadAdminTabData } from "@/lib/store/admin/admin-api";
 import { scrollToAndHighlight } from "@/lib/use-hash-highlight";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDate, fmtDateTime, fmtMoney, pageHead } from "@/lib/format";
@@ -127,14 +130,14 @@ function Admin() {
     refreshNotificationCounts,
     getMember,
     me,
-  } = useStore((store) => ({
+  } = useAdminStore((store) => ({
     t: store.t,
     isAdmin: store.isAdmin,
     role: store.role,
-    lang: store.state.lang,
-    homeTabChoices: store.state.homeTabs,
-    events: store.state.events,
-    polls: store.state.polls,
+    lang: store.lang,
+    homeTabChoices: store.homeTabs,
+    events: store.events,
+    polls: store.polls,
     update: store.update,
     refreshNotificationCounts: store.refreshNotificationCounts,
     getMember: store.getMember,
@@ -145,6 +148,7 @@ function Admin() {
   const search = Route.useSearch();
   const confirm = useConfirmAction();
   const [adminMembers, setAdminMembers] = useState<AdminMember[]>([]);
+  const [visibleMemberCount, setVisibleMemberCount] = useState(15);
   const [badgeCatalog, setBadgeCatalog] = useState<string[]>([]);
   const [editingMember, setEditingMember] = useState<AdminMember | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
@@ -165,6 +169,7 @@ function Admin() {
     }
     return defaultTab;
   });
+  const activateTab = useCallback((tab: string) => startTransition(() => setActiveTab(tab)), []);
   const [inviteHelpOpen, setInviteHelpOpen] = useState(false);
   const [addMemberStep, setAddMemberStep] = useState<"choose" | "create" | "created">("choose");
   const [newMember, setNewMember] = useState({ name: "", email: "", country: "" });
@@ -194,9 +199,9 @@ function Admin() {
         "official",
       ].includes(search.tab)
     ) {
-      setActiveTab(search.tab);
+      activateTab(search.tab);
     }
-  }, [search.tab]);
+  }, [activateTab, search.tab]);
   useEffect(() => {
     if (!ADMIN_TAB_IDS.includes(activeTab) || (activeTab === "official" && role !== "ellene"))
       return;
@@ -208,10 +213,12 @@ function Admin() {
   }, [activeTab, role]);
   useEffect(() => {
     if (!search.member || adminMembers.length === 0) return undefined;
+    const targetIndex = adminMembers.findIndex((member) => member.id === search.member);
+    if (targetIndex >= 0) setVisibleMemberCount((count) => Math.max(count, targetIndex + 1));
     const target = document.getElementById(`admin-member-${search.member}`);
     if (target) return scrollToAndHighlight(target);
     return undefined;
-  }, [adminMembers, search.member]);
+  }, [adminMembers, search.member, visibleMemberCount]);
   const loadAdmin = useCallback(async () => {
     const badgesRequest = api
       .get<string[]>("/admin/badges")
@@ -222,8 +229,20 @@ function Admin() {
     await badgesRequest;
   }, []);
   useEffect(() => {
-    if (isAdmin) void loadAdmin();
-  }, [isAdmin, loadAdmin]);
+    if (isAdmin && activeTab === "members") void loadAdmin();
+  }, [activeTab, isAdmin, loadAdmin]);
+  useEffect(() => {
+    if (!isAdmin || !["events", "polls", "home", "stats"].includes(activeTab)) return;
+    let active = true;
+    void loadAdminTabData(activeTab)
+      .then((data) => {
+        if (active) update((current) => ({ ...current, ...data }));
+      })
+      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+    return () => {
+      active = false;
+    };
+  }, [activeTab, isAdmin, t, update]);
   const onMemberUpdated = useCallback(
     (member: AdminMember) => {
       setAdminMembers((current) => current.map((item) => (item.id === member.id ? member : item)));
@@ -461,7 +480,7 @@ function Admin() {
         : Math.max(0, Math.min(adminTabs.length - 1, activeTabIndex + direction));
     const tab = adminTabs[next];
     if (tab) {
-      setActiveTab(tab[0]);
+      activateTab(tab[0]);
       updateNavPreview(next);
     }
   };
@@ -523,14 +542,14 @@ function Admin() {
         title={t("admin.title")}
         subtitle={t("admin.subtitle")}
         onTitleClick={() => {
-          setActiveTab(adminTabs[0][0]);
+          activateTab(adminTabs[0][0]);
           updateNavPreview(0);
           setTabMenuOpen(false);
         }}
       />
       <Tabs
         value={activeTab}
-        onValueChange={setActiveTab}
+        onValueChange={activateTab}
         onTouchStart={(event) => {
           const touch = event.touches[0];
           if (touch) tabTouchStart.current = { x: touch.clientX, y: touch.clientY };
@@ -554,7 +573,7 @@ function Admin() {
                 if (open) updateNavPreview(activeTabIndex);
               }}
               onValueChange={(value) => {
-                setActiveTab(value);
+                activateTab(value);
                 updateNavPreview(
                   Math.max(
                     0,
@@ -676,7 +695,7 @@ function Admin() {
         {activeTab === "members" && (
           <TabsContent value="members">
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-              {adminMembers.map((member) => (
+              {adminMembers.slice(0, visibleMemberCount).map((member) => (
                 <MemberRow
                   key={member.id}
                   member={member}
@@ -693,6 +712,16 @@ function Admin() {
                 />
               ))}
             </ul>
+            {visibleMemberCount < adminMembers.length && (
+              <div className="mt-4 text-center">
+                <Button
+                  variant="outline"
+                  onClick={() => setVisibleMemberCount((count) => count + 15)}
+                >
+                  {t("common.loadMore")}
+                </Button>
+              </div>
+            )}
           </TabsContent>
         )}
         {activeTab === "moderation" && (
@@ -749,7 +778,12 @@ function Admin() {
         )}
         {activeTab === "shop" && (
           <TabsContent value="shop">
-            <AdminShopPanel t={t} lang={lang} focusOrderId={search.order} />
+            <AdminShopPanel
+              t={t}
+              lang={lang}
+              focusOrderId={search.order}
+              refreshNotificationCounts={refreshNotificationCounts}
+            />
           </TabsContent>
         )}
         {activeTab === "plans" && (
@@ -769,7 +803,11 @@ function Admin() {
         )}
         {activeTab === "home" && (
           <TabsContent value="home">
-            <HomeShortcutsPanel initialTabs={homeTabChoices} onSave={saveHomeTabs} />
+            <HomeShortcutsPanel
+              key={homeTabChoices.join("|")}
+              initialTabs={homeTabChoices}
+              onSave={saveHomeTabs}
+            />
           </TabsContent>
         )}
         {role === "ellene" && activeTab === "official" && (
@@ -813,7 +851,7 @@ function Admin() {
                 className="h-auto min-h-20 justify-start whitespace-normal p-4 text-left"
                 onClick={() => {
                   setInviteHelpOpen(false);
-                  setActiveTab("invitations");
+                  activateTab("invitations");
                 }}
               >
                 <UserPlus className="mr-3 size-5 shrink-0" />
@@ -1038,17 +1076,17 @@ function AdminPlansPanel({ t, lang }: { t: (key: TranslationKey) => string; lang
           </label>
           <label className="text-sm">
             {t("admin.premiumPlanCurrency")}
-            <select
+            <NativeSelect
               className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
               value={editing.currency}
               onChange={(event) => setEditing({ ...editing, currency: event.target.value })}
             >
               <option value="USD">USD</option>
-            </select>
+            </NativeSelect>
           </label>
           <label className="text-sm">
             {t("admin.premiumPlanInterval")}
-            <select
+            <NativeSelect
               className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
               value={editing.interval}
               onChange={(event) =>
@@ -1057,7 +1095,7 @@ function AdminPlansPanel({ t, lang }: { t: (key: TranslationKey) => string; lang
             >
               <option value="month">{t("admin.intervalMonth")}</option>
               <option value="year">{t("admin.intervalYear")}</option>
-            </select>
+            </NativeSelect>
           </label>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
@@ -1106,12 +1144,13 @@ function AdminShopPanel({
   t,
   lang,
   focusOrderId,
+  refreshNotificationCounts,
 }: {
   t: (key: TranslationKey) => string;
   lang: string;
   focusOrderId: string;
+  refreshNotificationCounts: () => Promise<void>;
 }) {
-  const refreshNotificationCounts = useStore((store) => store.refreshNotificationCounts);
   const confirm = useConfirmAction();
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -1231,7 +1270,7 @@ function AdminShopPanel({
           onCancel={() => setProduct(emptyAdminProduct())}
         />
         <div className="flex flex-wrap gap-2">
-          <select
+          <NativeSelect
             aria-label={t("admin.shopCategory")}
             className="h-10 rounded-md border border-input bg-background px-3"
             value={category}
@@ -1242,8 +1281,8 @@ function AdminShopPanel({
             <option value="jewelry">{t("admin.shopJewelry")}</option>
             <option value="music">{t("admin.shopMusic")}</option>
             <option value="digital">{t("admin.shopDigital")}</option>
-          </select>
-          <select
+          </NativeSelect>
+          <NativeSelect
             aria-label={t("admin.shopState")}
             className="h-10 rounded-md border border-input bg-background px-3"
             value={productStatus}
@@ -1253,7 +1292,7 @@ function AdminShopPanel({
             <option value="draft">{t("admin.shopDraft")}</option>
             <option value="active">{t("admin.shopActive")}</option>
             <option value="archived">{t("admin.shopArchived")}</option>
-          </select>
+          </NativeSelect>
         </div>
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">
           {products.map((item) => (
@@ -1300,7 +1339,7 @@ function AdminShopPanel({
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">{t("admin.shopOrders")}</h2>
         <div className="flex flex-wrap gap-2">
-          <select
+          <NativeSelect
             aria-label={t("admin.shopPayment")}
             className="h-10 rounded-md border border-input bg-background px-3"
             value={paymentFilter}
@@ -1311,8 +1350,8 @@ function AdminShopPanel({
             <option value="paid">{t("admin.shopPayment_paid")}</option>
             <option value="refunded">{t("admin.shopPayment_refunded")}</option>
             <option value="cancelled">{t("admin.shopPayment_cancelled")}</option>
-          </select>
-          <select
+          </NativeSelect>
+          <NativeSelect
             aria-label={t("admin.shopFulfillment")}
             className="h-10 rounded-md border border-input bg-background px-3"
             value={fulfillmentFilter}
@@ -1323,7 +1362,7 @@ function AdminShopPanel({
             <option value="processing">{t("admin.shopFulfillment_processing")}</option>
             <option value="shipped">{t("admin.shopFulfillment_shipped")}</option>
             <option value="completed">{t("admin.shopFulfillment_completed")}</option>
-          </select>
+          </NativeSelect>
         </div>
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">
           {orders.map((order) => (

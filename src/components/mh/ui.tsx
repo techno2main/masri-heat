@@ -1,6 +1,6 @@
 import { EmojiPicker } from "@/components/mh/emoji-picker";
 import { Link, useLocation } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   Bell,
@@ -312,7 +312,7 @@ export function BadgeChip({ id }: { id: string }) {
   );
 }
 
-export function PostCard({ post }: { post: Post }) {
+export const PostCard = memo(function PostCard({ post }: { post: Post }) {
   const { getMember, reactedIds, lang, refresh, update, t, me } = useStore((store) => ({
     getMember: store.getMember,
     reactedIds: store.state.reacted,
@@ -632,4 +632,4 @@ export function PostCard({ post }: { post: Post }) {
       )}
     </article>
   );
-}
+});

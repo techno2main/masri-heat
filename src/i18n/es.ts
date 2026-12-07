@@ -74,6 +74,7 @@ export const es: Record<TranslationKey, string> = {
   "common.official": "Oficial",
   "common.empty": "Todavía no hay nada aquí.",
   "common.loading": "Cargando…",
+  "common.loadMore": "Cargar más",
   "common.by": "por",
   "common.minutes": "{n} min",
   "common.previous": "Anterior",

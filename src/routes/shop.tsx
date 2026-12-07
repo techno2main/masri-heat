@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store-context";
+import { useBazaarStore } from "@/lib/store/bazaar/bazaar-store";
 import { fmtMoney, pageHead } from "@/lib/format";
 import { api, apiErrorText } from "@/lib/api/client";
 import type { Product } from "@/data/types";
@@ -29,9 +29,9 @@ export const Route = createFileRoute("/shop")({
 });
 
 function ProductCard({ p, target = false }: { p: Product; target?: boolean }) {
-  const { t, lang, quantity, update } = useStore((store) => ({
+  const { t, lang, quantity, update } = useBazaarStore((store) => ({
     t: store.t,
-    lang: store.state.lang,
+    lang: store.lang,
     update: store.update,
     quantity: store.state.cart.reduce((count, id) => count + Number(id === p.id), 0),
   }));
@@ -78,10 +78,10 @@ function ProductCard({ p, target = false }: { p: Product; target?: boolean }) {
 }
 
 function Shop() {
-  const { t, state, update } = useStore((store) => ({
+  const { t, state, update } = useBazaarStore((store) => ({
     t: store.t,
     update: store.update,
-    state: { lang: store.state.lang, cart: store.state.cart, products: store.state.products },
+    state: { lang: store.lang, cart: store.state.cart, products: store.state.products },
   }));
   const confirm = useConfirmAction();
   const cat = Route.useSearch().cat ?? "all";

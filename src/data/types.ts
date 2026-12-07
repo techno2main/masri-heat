@@ -225,3 +225,5 @@ export type Newsletter = {
   authorId: string;
   blocks: NewsletterBlock[];
 };
+
+export type NewsletterSummary = Omit<Newsletter, "blocks">;

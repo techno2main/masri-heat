@@ -54,6 +54,7 @@ function Login() {
           <Label htmlFor="email">{t("login.email")}</Label>
           <Input
             id="email"
+            autoComplete="email"
             type="email"
             required
             value={email}
@@ -64,6 +65,7 @@ function Login() {
           <Label htmlFor="pw">{t("login.password")}</Label>
           <Input
             id="pw"
+            autoComplete="current-password"
             type="password"
             required
             value={password}

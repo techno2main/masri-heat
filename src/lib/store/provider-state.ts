@@ -1,0 +1,32 @@
+import { APP_CONFIG } from "@/config/app";
+import type { State } from "@/lib/store-context";
+
+export const emptyState = (lang = APP_CONFIG.defaultLanguage): State => ({
+  lang,
+  accountId: null,
+  posts: [],
+  reacted: [],
+  votes: {},
+  polls: [],
+  events: [],
+  announcements: [],
+  cart: [],
+  purchases: [],
+  read: [],
+  membersData: [],
+  newsletterSubscribed: [],
+  gallery: [],
+  sanctuaryCreations: [],
+  premium: [],
+  homeTabs: ["wall", "ellene"],
+  badgeCatalog: [],
+  products: [],
+  newsletters: [],
+  newsletterDetails: {},
+  notifications: [],
+  communityStats: { members: 0, postsThisWeek: 0, countries: 0 },
+  sectionCounts: {},
+  unreadNotifications: 0,
+  newsletterSubscribers: 0,
+  premiumPlans: { ...APP_CONFIG.premiumPlans, monthlyActive: false, annualActive: false },
+});

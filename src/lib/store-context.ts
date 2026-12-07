@@ -7,6 +7,7 @@ import type {
   GalleryItem,
   Member,
   Newsletter,
+  NewsletterSummary,
   NotificationItem,
   Poll,
   Post,
@@ -35,7 +36,8 @@ export type State = {
   sanctuaryCreations: GalleryItem[];
   premium: PremiumItem[];
   products: Product[];
-  newsletters: Newsletter[];
+  newsletters: NewsletterSummary[];
+  newsletterDetails: Record<string, Newsletter>;
   notifications: NotificationItem[];
   communityStats: { members: number; postsThisWeek: number; countries: number };
   sectionCounts: Record<string, number>;
@@ -53,6 +55,7 @@ export type StoreContextValue = {
   update: (fn: (s: State) => State) => void;
   refresh: () => Promise<void>;
   refreshNotificationCounts: () => Promise<void>;
+  loadNewsletter: (id: string) => Promise<Newsletter>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (input: {
@@ -76,13 +79,19 @@ export type StoreContextValue = {
 
 export type StoreSource = {
   snapshot: StoreContextValue;
+  domains: StoreDomains;
   subscribe: (listener: () => void) => () => void;
+  subscribeDomain: (domain: StoreDomain, listener: () => void) => () => void;
+  publish: (snapshot: StoreContextValue, domains: StoreDomains) => void;
   emit: () => void;
 };
 
+export type StoreDomain = "navigation" | "public" | "bazaar" | "admin";
+export type StoreDomains = Record<StoreDomain, Record<string, unknown>>;
+
 export const StoreContext = createContext<StoreSource | null>(null);
 
-function shallowEqual(left: unknown, right: unknown): boolean {
+export function shallowEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (left === null || right === null || typeof left !== "object" || typeof right !== "object")
     return false;
@@ -130,4 +139,27 @@ export function useStore<Selection = StoreContextValue>(
   }, [source]);
 
   return useSyncExternalStore(source.subscribe, getSnapshot, getSnapshot);
+}
+
+export function useStoreDomain<Selection>(
+  domain: StoreDomain,
+  selector: (value: StoreDomains[StoreDomain]) => Selection,
+) {
+  const source = useContext(StoreContext);
+  if (!source) throw new Error("Store domain hooks must be used inside StoreProvider");
+  const selectorRef = useRef(selector);
+  selectorRef.current = selector;
+  const cache = useRef<{ source: StoreSource; value: Selection } | null>(null);
+  const getSnapshot = useCallback(() => {
+    const next = selectorRef.current(source.domains[domain]);
+    if (cache.current?.source === source && shallowEqual(cache.current.value, next))
+      return cache.current.value;
+    cache.current = { source, value: next };
+    return next;
+  }, [domain, source]);
+  const subscribe = useCallback(
+    (listener: () => void) => source.subscribeDomain(domain, listener),
+    [domain, source],
+  );
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

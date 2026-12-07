@@ -2,11 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
-import {
-  NewsletterArticle,
-  NewsletterCard,
-  NewsletterSubscription,
-} from "@/components/mh/newsletter";
+import { NewsletterCard, NewsletterSubscription } from "@/components/mh/newsletter";
 
 export const Route = createFileRoute("/newsletters/")({
   head: () =>
@@ -41,7 +37,7 @@ function Newsletters() {
           >
             {t("news.latestEdition")}
           </SectionTitle>
-          <NewsletterArticle newsletter={latest} latest />
+          <NewsletterCard newsletter={latest} latest />
         </section>
       )}
       <section className="mt-10">

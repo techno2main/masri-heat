@@ -1,3 +1,4 @@
+import { NativeSelect } from "@/components/ui/native-fields";
 import { useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store-context";
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,7 @@ export function ProductForm({
       </label>
       <label className="text-sm">
         {t("admin.shopCategory")}
-        <select
+        <NativeSelect
           className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
           value={product.category}
           onChange={(event) => {
@@ -97,7 +98,7 @@ export function ProductForm({
           <option value="jewelry">{t("admin.shopJewelry")}</option>
           <option value="music">{t("admin.shopMusic")}</option>
           <option value="digital">{t("admin.shopDigital")}</option>
-        </select>
+        </NativeSelect>
       </label>
       <label className="text-sm">
         {t("admin.shopPrice")}
@@ -132,7 +133,7 @@ export function ProductForm({
       )}
       <label className="text-sm">
         {t("admin.shopState")}
-        <select
+        <NativeSelect
           className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
           value={product.status}
           onChange={(event) =>
@@ -145,7 +146,7 @@ export function ProductForm({
           <option value="draft">{t("admin.shopDraft")}</option>
           <option value="active">{t("admin.shopActive")}</option>
           <option value="archived">{t("admin.shopArchived")}</option>
-        </select>
+        </NativeSelect>
       </label>
       <label className="text-sm sm:col-span-2">
         {t("admin.shopDescription")}

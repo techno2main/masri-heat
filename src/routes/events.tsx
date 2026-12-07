@@ -1,10 +1,10 @@
 import { needsEventResponse } from "@/lib/events";
 import type { EventItem } from "@/data/types";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Clock, Lock, Star, Users } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store-context";
+import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { api, apiErrorText } from "@/lib/api/client";
 import { fmtDateTime, pageHead } from "@/lib/format";
 import { PageHeader, SectionTitle } from "@/components/mh/ui";
@@ -35,11 +35,11 @@ function Events() {
     update,
     refresh,
     refreshNotificationCounts,
-  } = useStore((store) => ({
+  } = usePublicDataStore((store) => ({
     t: store.t,
     events: store.state.events,
     accountId: store.state.accountId,
-    lang: store.state.lang,
+    lang: store.lang,
     applyRsvp: store.applyRsvp,
     isPremium: store.isPremium,
     role: store.role,
@@ -56,64 +56,79 @@ function Events() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
-  const eventDays = events.map((e) => {
-    const date = new Date(e.date);
-    return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-  });
+  const eventDays = useMemo(
+    () =>
+      events.map((e) => {
+        const date = new Date(e.date);
+        return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+      }),
+    [events],
+  );
   const sameDay = (a: Date, b: Date) =>
     a.getUTCFullYear() === b.getUTCFullYear() &&
     a.getUTCMonth() === b.getUTCMonth() &&
     a.getUTCDate() === b.getUTCDate();
-  const upcoming = [...events]
-    .filter(
-      (event) =>
-        event.status !== "completed" &&
-        event.status !== "cancelled" &&
-        Date.parse(event.date) >= now,
-    )
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .filter(
-      (e) =>
-        !day ||
-        sameDay(
-          new Date(e.date),
-          new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
+  const upcoming = useMemo(
+    () =>
+      [...events]
+        .filter(
+          (event) =>
+            event.status !== "completed" &&
+            event.status !== "cancelled" &&
+            Date.parse(event.date) >= now,
+        )
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .filter(
+          (e) =>
+            !day ||
+            sameDay(
+              new Date(e.date),
+              new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
+            ),
         ),
-    );
-  const history = [...events]
-    .filter(
-      (event) =>
-        event.status === "completed" ||
-        event.status === "cancelled" ||
-        Date.parse(event.date) < now,
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const visibleHistory = day
-    ? history.filter((event) =>
-        sameDay(
-          new Date(event.date),
-          new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
-        ),
-      )
-    : history;
-  const visibleEvents = day
-    ? upcoming.filter((event) =>
-        sameDay(
-          new Date(event.date),
-          new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
-        ),
-      )
-    : upcoming;
+    [events, now, day],
+  );
+  const history = useMemo(
+    () =>
+      [...events]
+        .filter(
+          (event) =>
+            event.status === "completed" ||
+            event.status === "cancelled" ||
+            Date.parse(event.date) < now,
+        )
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    [events, now],
+  );
+  const visibleHistory = useMemo(
+    () =>
+      day
+        ? history.filter((event) =>
+            sameDay(
+              new Date(event.date),
+              new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())),
+            ),
+          )
+        : history,
+    [day, history],
+  );
+  const visibleEvents = upcoming;
   useEffect(() => {
     if (role !== "admin" && role !== "ellene") return;
+    let active = true;
+    let running = false;
     const timer = window.setInterval(() => {
+      if (running) return;
+      running = true;
       void api
         .getPage<EventItem>("/events?per_page=50")
         .then((response) => {
+          if (!active) return;
+          const latestById = new Map(response.data.map((event) => [event.id, event]));
           update((current) => ({
             ...current,
             events: current.events.map((event) => {
-              const latest = response.data.find((item) => item.id === event.id);
+              const latest = latestById.get(event.id);
               return latest
                 ? {
                     ...event,
@@ -125,9 +140,15 @@ function Events() {
             }),
           }));
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          running = false;
+        });
     }, 10_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [role, update]);
   const inFlight = useRef(new Set<string>());
   const [pending, setPending] = useState<Record<string, "going" | "interested" | null>>({});

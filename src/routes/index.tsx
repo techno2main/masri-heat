@@ -302,6 +302,8 @@ function Home() {
               <img
                 src={p.image}
                 alt=""
+                width={640}
+                height={360}
                 loading="lazy"
                 className={`aspect-video w-full object-cover ${isPremium ? "" : "blur-sm brightness-50"}`}
               />

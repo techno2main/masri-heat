@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Play, Search } from "lucide-react";
-import { useStore } from "@/lib/store-context";
+import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { fmtDate, pageHead } from "@/lib/format";
 import type { GalleryItem } from "@/data/types";
+import type { TranslationKey } from "@/i18n/en";
 import { MemberName, PageHeader, SectionTitle } from "@/components/mh/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { CreationForm, CreationModeration } from "@/components/mh/creation-studio";
 import { GalleryTaxonomyManager } from "@/components/mh/gallery-taxonomy-manager";
 import { MediaPreview } from "@/components/mh/media-preview";
@@ -59,11 +61,65 @@ function Chip({
   );
 }
 
+const GalleryTile = memo(function GalleryTile({
+  item,
+  index,
+  creatorName,
+  t,
+  onOpen,
+}: {
+  item: GalleryItem;
+  index: number;
+  creatorName: string;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  onOpen: (item: GalleryItem) => void;
+}) {
+  return (
+    <button
+      id={`gallery-${item.id}`}
+      onClick={() => onOpen(item)}
+      className="group relative mb-3 block w-full overflow-hidden rounded-xl border border-border text-left"
+    >
+      <img
+        src={item.image}
+        alt={item.title}
+        width={400}
+        height={index % 3 === 0 ? 533 : 400}
+        loading="lazy"
+        decoding="async"
+        className={cn(
+          "w-full object-cover transition-transform duration-500 group-hover:scale-105",
+          index % 3 === 0 ? "aspect-3/4" : "aspect-square",
+        )}
+      />
+      {item.type === "video" && (
+        <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+          <span className="rounded-full bg-background/75 p-2 text-primary">
+            <Play className="size-5 fill-current" />
+          </span>
+        </span>
+      )}
+      <span
+        className="absolute right-2 top-2 rounded-full bg-background/85 p-2 text-foreground shadow-md"
+        aria-hidden="true"
+      >
+        <Search className="size-4" />
+      </span>
+      <div className="absolute inset-x-0 bottom-0 bg-veil p-3 pt-10 text-sm font-medium">
+        {item.title}
+        <span className="mt-1 block text-xs text-muted-foreground">
+          {t("creation.postedBy", { name: creatorName })}
+        </span>
+      </div>
+    </button>
+  );
+});
+
 function Gallery() {
-  const { t, gallery, lang, getMember, role, refresh } = useStore((store) => ({
+  const { t, gallery, lang, getMember, role, refresh } = usePublicDataStore((store) => ({
     t: store.t,
     gallery: store.state.gallery,
-    lang: store.state.lang,
+    lang: store.lang,
     getMember: store.getMember,
     role: store.role,
     refresh: store.refresh,
@@ -75,12 +131,15 @@ function Gallery() {
   const collection = search.collection ?? "all";
   const navigate = Route.useNavigate();
   const [item, setItem] = useState<GalleryItem | null>(null);
+  const openItem = useCallback((value: GalleryItem) => setItem(value), []);
+  const [visibleCount, setVisibleCount] = useState(15);
   const list = gallery.filter(
     (g) =>
       (type === "all" || g.type === type) &&
       (cat === "all" || g.category === cat) &&
       (collection === "all" || g.collection === collection),
   );
+  useEffect(() => setVisibleCount(15), [type, cat, collection]);
   const creator = item ? getMember(item.creatorId) : undefined;
   const canModerate = role === "admin" || role === "ellene";
   const saveCategory = async (target: GalleryItem, category: string) => {
@@ -252,49 +311,23 @@ function Gallery() {
         <p className="py-10 text-center text-muted-foreground">{t("common.empty")}</p>
       ) : (
         <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
-          {list.map((g, i) => (
-            <button
+          {list.slice(0, visibleCount).map((g, i) => (
+            <GalleryTile
               key={g.id}
-              id={`gallery-${g.id}`}
-              onClick={() => setItem(g)}
-              className="group relative mb-3 block w-full overflow-hidden rounded-xl border border-border text-left"
-            >
-              <img
-                src={g.image}
-                alt={g.title}
-                loading="lazy"
-                decoding="async"
-                className={cn(
-                  "w-full object-cover transition-transform duration-500 group-hover:scale-105",
-                  i % 3 === 0 ? "aspect-3/4" : "aspect-square",
-                )}
-              />
-              {g.type === "video" && (
-                <span
-                  className="absolute inset-0 flex items-center justify-center"
-                  aria-hidden="true"
-                >
-                  <span className="rounded-full bg-background/75 p-2 text-primary">
-                    <Play className="size-5 fill-current" />
-                  </span>
-                </span>
-              )}
-              <span
-                className="absolute right-2 top-2 rounded-full bg-background/85 p-2 text-foreground shadow-md"
-                aria-hidden="true"
-              >
-                <Search className="size-4" />
-              </span>
-              <div className="absolute inset-x-0 bottom-0 bg-veil p-3 pt-10 text-sm font-medium">
-                {g.title}
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {t("creation.postedBy", {
-                    name: getMember(g.creatorId)?.displayName ?? g.creatorName ?? "—",
-                  })}
-                </span>
-              </div>
-            </button>
+              item={g}
+              index={i}
+              creatorName={getMember(g.creatorId)?.displayName ?? g.creatorName ?? "—"}
+              t={t}
+              onOpen={openItem}
+            />
           ))}
+        </div>
+      )}
+      {list.length > visibleCount && (
+        <div className="mt-5 text-center">
+          <Button variant="outline" onClick={() => setVisibleCount((count) => count + 15)}>
+            {t("common.loadMore")}
+          </Button>
         </div>
       )}
       <Dialog open={!!item} onOpenChange={(o) => !o && setItem(null)}>

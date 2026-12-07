@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { pageHead } from "@/lib/format";
@@ -13,14 +14,29 @@ export const Route = createFileRoute("/newsletters/$id")({
 
 function NewsletterEdition() {
   const { id } = Route.useParams();
-  const { t, state } = useStore((store) => ({
+  const { t, state, loadNewsletter } = useStore((store) => ({
     t: store.t,
-    state: { newsletters: store.state.newsletters },
+    state: {
+      newsletters: store.state.newsletters,
+      newsletterDetails: store.state.newsletterDetails,
+    },
+    loadNewsletter: store.loadNewsletter,
   }));
   const index = state.newsletters.findIndex((n) => n.id === id);
-  const newsletter = state.newsletters[index];
+  const newsletter = state.newsletterDetails[id];
+  const [detailError, setDetailError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setDetailError(false);
+    void loadNewsletter(id).catch(() => {
+      if (active) setDetailError(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, loadNewsletter]);
 
-  if (!newsletter) {
+  if (index < 0 || detailError) {
     return (
       <div className="mx-auto max-w-2xl">
         <PageHeader title={t("news.notFound")} />
@@ -32,6 +48,8 @@ function NewsletterEdition() {
       </div>
     );
   }
+  if (!newsletter)
+    return <p className="mx-auto max-w-3xl py-10 text-muted-foreground">{t("common.loading")}</p>;
 
   // Editions are newest first: index - 1 is newer and index + 1 is older.
   const newer = index > 0 ? state.newsletters[index - 1] : undefined;

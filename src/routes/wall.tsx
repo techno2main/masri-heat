@@ -1,9 +1,10 @@
+import { NativeInput, NativeSelect } from "@/components/ui/native-fields";
 import { EmojiPicker } from "@/components/mh/emoji-picker";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Video, X } from "lucide-react";
 import { toast } from "sonner";
-import { useStore } from "@/lib/store-context";
+import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import type { Post } from "@/data/types";
@@ -35,11 +36,11 @@ export const Route = createFileRoute("/wall")({
 });
 
 function Wall() {
-  const { t, state, refresh, me } = useStore((store) => ({
+  const { t, state, refresh, me } = usePublicDataStore((store) => ({
     t: store.t,
     refresh: store.refresh,
     me: store.me,
-    state: { posts: store.state.posts, lang: store.state.lang },
+    state: { posts: store.state.posts, lang: store.lang },
   }));
   const taxonomy = useGalleryTaxonomy("agora");
   const confirm = useConfirmAction();
@@ -53,9 +54,11 @@ function Wall() {
   const [mediaType, setMediaType] = useState<"image" | "video">("image");
   const [focusedPost, setFocusedPost] = useState<Post | null>(null);
   const [targetUnavailable, setTargetUnavailable] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(15);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const posts = cat === "all" ? state.posts : state.posts.filter((p) => p.category === cat);
+  useEffect(() => setVisibleCount(15), [cat]);
   const canModerate = me?.role === "admin" || me?.role === "ellene";
   useEffect(() => {
     if (!taxonomy.categories.some((item) => item.slug === category))
@@ -91,6 +94,12 @@ function Wall() {
     focusedPost && !posts.some((post) => post.id === focusedPost.id)
       ? [...posts, focusedPost].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       : posts;
+  useEffect(() => {
+    if (!search.post) return;
+    const targetIndex = posts.findIndex((post) => post.id === search.post);
+    if (targetIndex >= 0) setVisibleCount((count) => Math.max(count, targetIndex + 1));
+  }, [posts, search.post]);
+  const displayedPosts = visiblePosts.slice(0, visibleCount);
 
   const onFile = (f: File | undefined) => {
     if (!f) return;
@@ -181,7 +190,7 @@ function Wall() {
             </div>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <input
+            <NativeInput
               ref={fileRef}
               type="file"
               accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,.mp4,.webm"
@@ -246,13 +255,13 @@ function Wall() {
         {visiblePosts.length === 0 ? (
           <p className="py-10 text-center text-muted-foreground">{t("wall.empty")}</p>
         ) : (
-          visiblePosts.map((p) => (
+          displayedPosts.map((p) => (
             <div key={p.id}>
               <PostCard post={p} />
               {canModerate && (
                 <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                   {t("gallery.changeCategory")}
-                  <select
+                  <NativeSelect
                     className="h-8 rounded border border-input bg-background px-2 text-foreground"
                     value={p.category}
                     onChange={(event) =>
@@ -269,13 +278,20 @@ function Wall() {
                         {state.lang === "fr" ? c.titleFr : c.title}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
               )}
             </div>
           ))
         )}
       </div>
+      {visibleCount < visiblePosts.length && (
+        <div className="mt-5 text-center">
+          <Button variant="outline" onClick={() => setVisibleCount((count) => count + 15)}>
+            {t("common.loadMore")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

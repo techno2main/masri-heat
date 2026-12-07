@@ -1,3 +1,4 @@
+import { NativeTextarea } from "@/components/ui/native-fields";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Check, Plus, Search, Languages as LanguagesIcon } from "lucide-react";
 import { en } from "@/i18n/en";
@@ -382,7 +383,7 @@ export function LanguageManagerPanel() {
                                   {en[key as keyof typeof en]}
                                 </td>
                                 <td className="px-3 py-2 align-top">
-                                  <textarea
+                                  <NativeTextarea
                                     aria-label={`${key} ${languages[language]?.name ?? language}`}
                                     className={`min-h-16 w-full resize-y rounded-md border bg-background px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${missing ? "border-destructive/50 placeholder:text-destructive/70" : "border-border"}`}
                                     defaultValue={current}

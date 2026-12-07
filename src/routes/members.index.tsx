@@ -16,7 +16,7 @@ import type { Member } from "@/data/types";
 import type { TranslationKey } from "@/i18n/en";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
-import { useStore } from "@/lib/store-context";
+import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { cn } from "@/lib/utils";
 import { MediaPreview } from "@/components/mh/media-preview";
 import { badgeLabel } from "@/lib/badges";
@@ -36,11 +36,11 @@ function uniqueMembers(rows: Member[]): Member[] {
 }
 
 function Members() {
-  const { t, members, me, lang, accountId, badgeCatalog, update } = useStore((store) => ({
+  const { t, members, me, lang, accountId, badgeCatalog, update } = usePublicDataStore((store) => ({
     t: store.t,
     members: store.members,
     me: store.me,
-    lang: store.state.lang,
+    lang: store.lang,
     accountId: store.state.accountId,
     badgeCatalog: store.state.badgeCatalog,
     update: store.update,

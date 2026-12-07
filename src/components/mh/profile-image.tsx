@@ -1,3 +1,4 @@
+import { NativeInput } from "@/components/ui/native-fields";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store-context";
 import { Label } from "@/components/ui/label";
@@ -116,7 +117,7 @@ export function ProfileImage({
       >
         {t(avatar ? "profile.chooseAvatar" : "profile.chooseBanner")}
       </Button>
-      <input
+      <NativeInput
         hidden
         ref={picker}
         id={kind}
@@ -160,7 +161,7 @@ export function ProfileImage({
           ).map((item) => (
             <label key={item.key} className="block text-sm">
               {t(item.key)}
-              <input
+              <NativeInput
                 type="range"
                 className="block min-h-11 w-full"
                 min={item.min}

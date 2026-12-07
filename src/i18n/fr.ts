@@ -75,6 +75,7 @@ export const fr: Record<TranslationKey, string> = {
   "common.official": "Officiel",
   "common.empty": "Rien pour le moment.",
   "common.loading": "Chargement…",
+  "common.loadMore": "Charger plus",
   "common.by": "par",
   "common.minutes": "{n} min",
   "common.previous": "Précédent",

@@ -67,6 +67,7 @@ export const en = {
   "common.official": "Official",
   "common.empty": "Nothing here yet.",
   "common.loading": "Loading…",
+  "common.loadMore": "Load more",
   "common.by": "by",
   "common.minutes": "{n} min",
   "common.previous": "Previous",

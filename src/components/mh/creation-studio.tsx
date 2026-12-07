@@ -1,3 +1,4 @@
+import { NativeInput } from "@/components/ui/native-fields";
 import { useEffect, useState } from "react";
 import { ImagePlus, ShieldCheck, Video, X } from "lucide-react";
 import { toast } from "sonner";
@@ -170,7 +171,7 @@ export function CreationForm({
         <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm text-muted-foreground hover:text-foreground">
           {mediaType === "video" ? <Video className="size-4" /> : <ImagePlus className="size-4" />}
           <span>{t("creation.chooseMedia")}</span>
-          <input
+          <NativeInput
             className="sr-only"
             type="file"
             accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,.mp4,.webm"

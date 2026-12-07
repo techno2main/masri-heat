@@ -1,3 +1,4 @@
+import { NativeSelect } from "@/components/ui/native-fields";
 import { useMemo } from "react";
 import { useStore } from "@/lib/store-context";
 
@@ -24,7 +25,7 @@ export function CountrySelect({
       .sort((a, b) => collator.compare(a.label, b.label));
   }, [lang]);
   return (
-    <select
+    <NativeSelect
       id="country"
       className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base"
       value={value}
@@ -39,6 +40,6 @@ export function CountrySelect({
           {o.label}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
