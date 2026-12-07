@@ -464,8 +464,7 @@ export const es: Record<TranslationKey, string> = {
   "membership.simulated": "Suscripción simulada: no se ha realizado ningún pago.",
   "membership.save": "Ahorra un 25 %",
   "login.title": "Las puertas están cerradas",
-  "login.subtitle":
-    "MASRI HEAT es una comunidad privada. Inicia sesión o únete con una invitación.",
+  "login.subtitle": "Inicia sesión o únete a Masri Heat con una invitación.",
   "login.email": "Correo electrónico",
   "login.password": "Contraseña",
   "login.submit": "Iniciar sesión",

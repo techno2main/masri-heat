@@ -454,7 +454,7 @@ export const en = {
   "membership.simulated": "Subscription simulated — no payment was taken.",
   "membership.save": "Save 25%",
   "login.title": "The gates are closed",
-  "login.subtitle": "MASRI HEAT is a private community. Sign in, or join with an invitation.",
+  "login.subtitle": "Sign in or join Masri Heat with an invitation.",
   "login.email": "Email",
   "login.password": "Password",
   "login.submit": "Sign in",
