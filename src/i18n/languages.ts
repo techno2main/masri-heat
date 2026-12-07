@@ -1,5 +1,6 @@
 import { en } from "./en.ts";
 import { fr } from "./fr.ts";
+import { es } from "./es.ts";
 
 export type Language = string;
 export type LanguageDefinition = {
@@ -18,8 +19,9 @@ export const translationStorageKey = "masri-heat-translations";
 export const translationModifiedStorageKey = "masri-heat-translations-modified";
 
 const base: Record<string, LanguageDefinition> = {
-  en: { locale: "en-US", name: "English", flag: "🇬🇧", active: true, words: en, custom: false },
+  en: { locale: "en-US", name: "English", flag: "🇺🇸", active: true, words: en, custom: false },
   fr: { locale: "fr-FR", name: "Français", flag: "🇫🇷", active: true, words: fr, custom: false },
+  es: { locale: "es-ES", name: "Español", flag: "🇪🇸", active: true, words: es, custom: false },
 };
 
 type StoredLanguage = Pick<LanguageDefinition, "name" | "flag" | "active"> & {
