@@ -29,7 +29,12 @@ export const Route = createFileRoute("/shop")({
 });
 
 function ProductCard({ p, target = false }: { p: Product; target?: boolean }) {
-  const { t, state, refresh } = useStore();
+  const { t, lang, quantity, update } = useStore((store) => ({
+    t: store.t,
+    lang: store.state.lang,
+    update: store.update,
+    quantity: store.state.cart.reduce((count, id) => count + Number(id === p.id), 0),
+  }));
   const confirm = useConfirmAction();
   return (
     <article
@@ -45,20 +50,23 @@ function ProductCard({ p, target = false }: { p: Product; target?: boolean }) {
         <p className="mt-1 flex-1 text-sm text-muted-foreground">{p.description}</p>
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="font-display text-lg font-bold text-gold">
-            {fmtMoney(p.price, state.lang)}
+            {fmtMoney(p.price, lang)}
           </span>
           <Button
             size="sm"
             onClick={async () => {
               if (!(await confirm())) return;
-              const current = state.cart.filter((id) => id === p.id).length;
-              const request = current
-                ? api.patch(`/cart/items/${p.id}`, { quantity: current + 1 })
-                : api.post("/cart/items", { productId: p.id, quantity: 1 });
-              void request
-                .then(() => refresh())
-                .then(() => toast.success(t("shop.added")))
-                .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+              try {
+                if (quantity) await api.patch(`/cart/items/${p.id}`, { quantity: quantity + 1 });
+                else await api.post("/cart/items", { productId: p.id, quantity: 1 });
+                update((currentState) => ({
+                  ...currentState,
+                  cart: [...currentState.cart, p.id],
+                }));
+                toast.success(t("shop.added"));
+              } catch (error) {
+                toast.error(apiErrorText(t, error));
+              }
             }}
           >
             {t("shop.add")}
@@ -70,22 +78,32 @@ function ProductCard({ p, target = false }: { p: Product; target?: boolean }) {
 }
 
 function Shop() {
-  const { t, state, refresh } = useStore();
+  const { t, state, update } = useStore((store) => ({
+    t: store.t,
+    update: store.update,
+    state: { lang: store.state.lang, cart: store.state.cart, products: store.state.products },
+  }));
   const confirm = useConfirmAction();
   const cat = Route.useSearch().cat ?? "all";
   const navigate = Route.useNavigate();
-  const cartItems = state.cart
-    .map((id, i) => ({ i, p: state.products.find((x) => x.id === id) }))
-    .filter((x): x is { i: number; p: Product } => !!x.p);
+  const productById = new Map(state.products.map((product) => [product.id, product]));
+  const cartQuantities = new Map<string, number>();
+  for (const id of state.cart) cartQuantities.set(id, (cartQuantities.get(id) ?? 0) + 1);
+  const cartItems = state.cart.flatMap((id, i) => {
+    const product = productById.get(id);
+    return product ? [{ i, p: product }] : [];
+  });
   const total = cartItems.reduce((a, x) => a + x.p.price, 0);
   const list = cat === "all" ? state.products : state.products.filter((p) => p.category === cat);
   const checkout = async () => {
     if (!(await confirm({ destructive: true }))) return;
-    void api
-      .post("/checkout", {}, { "Idempotency-Key": crypto.randomUUID() })
-      .then(() => refresh())
-      .then(() => toast.success(t("shop.checkoutDone")))
-      .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+    try {
+      await api.post("/checkout", {}, { "Idempotency-Key": crypto.randomUUID() });
+      update((current) => ({ ...current, cart: [] }));
+      toast.success(t("shop.checkoutDone"));
+    } catch (error) {
+      toast.error(apiErrorText(t, error));
+    }
   };
   return (
     <div>
@@ -121,14 +139,25 @@ function Shop() {
                       aria-label={t("shop.remove")}
                       onClick={async () => {
                         if (!(await confirm({ destructive: true }))) return;
-                        const quantity = state.cart.filter((id) => id === p.id).length;
-                        const request =
-                          quantity > 1
-                            ? api.patch(`/cart/items/${p.id}`, { quantity: quantity - 1 })
-                            : api.delete(`/cart/items/${p.id}`);
-                        void request
-                          .then(() => refresh())
-                          .catch((error: unknown) => toast.error(apiErrorText(t, error)));
+                        const quantity = cartQuantities.get(p.id) ?? 0;
+                        try {
+                          if (quantity > 1)
+                            await api.patch(`/cart/items/${p.id}`, { quantity: quantity - 1 });
+                          else await api.delete(`/cart/items/${p.id}`);
+                          let removed = false;
+                          update((current) => ({
+                            ...current,
+                            cart: current.cart.filter((id) => {
+                              if (!removed && id === p.id) {
+                                removed = true;
+                                return false;
+                              }
+                              return true;
+                            }),
+                          }));
+                        } catch (error) {
+                          toast.error(apiErrorText(t, error));
+                        }
                       }}
                     >
                       <Trash2 />
