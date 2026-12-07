@@ -1,0 +1,15 @@
+export const ADMIN_TAB_IDS = [
+  "members",
+  "moderation",
+  "events",
+  "polls",
+  "invitations",
+  "audit",
+  "stats",
+  "shop",
+  "plans",
+  "languages",
+  "home",
+  "badges",
+  "official",
+];

@@ -1,35 +1,27 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, Star } from "lucide-react";
-import { Avatar, MemberName, PageHeader, RoleBadge } from "@/components/mh/layout/ui";
+import { Star } from "lucide-react";
+import { PageHeader } from "@/components/mh/layout/ui";
 import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+  MemberDirectoryControls,
+  type DirectoryFilter,
+  type DirectorySort,
+} from "@/components/mh/members/member-directory-controls";
+import { MemberDirectoryCard } from "@/components/mh/members/member-directory-card";
+import { useMemberFavorites } from "@/components/mh/members/use-member-favorites";
 import type { Member } from "@/data/types";
-import type { TranslationKey } from "@/i18n/en";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import { usePublicDataStore } from "@/lib/store/public/public-data-store";
-import { cn } from "@/lib/utils";
-import { MediaPreview } from "@/components/mh/media/media-preview";
 import { badgeLabel } from "@/lib/badges";
-import { Input } from "@/components/ui/input";
 import { withMemberAvatar } from "@/data/member-avatars";
 
 export const Route = createFileRoute("/members/")({
   head: () => pageHead("The Dynasty", "The members directory of the MASRI HEAT community."),
   component: Members,
 });
-
-type DirectoryFilter = "all" | "favorites" | "female" | "male" | "unspecified";
-type DirectorySort = "name" | "oldest" | "newest" | "posts";
 
 function uniqueMembers(rows: Member[]): Member[] {
   return [...new Map(rows.map((member) => [member.id, member])).values()];
@@ -53,8 +45,7 @@ function Members() {
   const [role, setRole] = useState("all");
   const [country, setCountry] = useState("all");
   const [badge, setBadge] = useState("all");
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [favoriteError, setFavoriteError] = useState(false);
+  const { toggleFavorite, updatingId, favoriteError } = useMemberFavorites({ confirm, t, update });
 
   const countries = useMemo(
     () => [...new Set(directory.map((member) => member.country).filter(Boolean))].sort(),
@@ -134,34 +125,6 @@ function Members() {
     setCountry("all");
     setBadge("all");
   };
-
-  const toggleFavorite = async (member: Member) => {
-    const adding = !member.isFavorite;
-    const accepted = await confirm({
-      description: t(adding ? "members.confirmAddFavorite" : "members.confirmRemoveFavorite"),
-    });
-    if (!accepted) return;
-
-    setUpdatingId(member.id);
-    setFavoriteError(false);
-    try {
-      const path = `/members/${encodeURIComponent(member.id)}/favorite`;
-      if (adding) await api.put(path);
-      else await api.delete(path);
-      update((current) => ({
-        ...current,
-        membersData: current.membersData.map((item) =>
-          item.id === member.id ? { ...item, isFavorite: adding } : item,
-        ),
-      }));
-    } catch (error) {
-      setFavoriteError(true);
-      console.error("Unable to update member favorite", apiErrorText(t, error));
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
   const hasFilters = Boolean(
     query ||
     filter !== "all" ||
@@ -174,91 +137,24 @@ function Members() {
   return (
     <div>
       <PageHeader title={t("members.title")} subtitle={t("members.subtitle")} />
-      <div className="space-y-4">
-        <ToggleGroup
-          type="single"
-          value={filter}
-          onValueChange={(value) => value && setFilter(value as DirectoryFilter)}
-          aria-label={t("members.filter.all")}
-          className="flex flex-wrap justify-start gap-2"
-        >
-          {(["all", "favorites", "female", "male", "unspecified"] as const).map((value) => (
-            <ToggleGroupItem
-              key={value}
-              value={value}
-              aria-pressed={filter === value}
-              className="rounded-full border border-border px-4 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-            >
-              {t(`members.filter.${value}` as TranslationKey)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="relative sm:col-span-2 xl:col-span-1">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("members.search")}
-              aria-label={t("members.search")}
-              className="pl-9"
-            />
-          </div>
-          <Select value={sort} onValueChange={(value) => setSort(value as DirectorySort)}>
-            <SelectTrigger aria-label={t("members.sort.label")}>
-              <SelectValue placeholder={t("members.sort.label")} />
-            </SelectTrigger>
-            <SelectContent>
-              {(["name", "oldest", "newest", "posts"] as const).map((value) => (
-                <SelectItem key={value} value={value}>
-                  {t(`members.sort.${value}` as TranslationKey)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={role} onValueChange={setRole}>
-            <SelectTrigger aria-label={t("members.roleFilter")}>
-              <SelectValue placeholder={t("members.roleFilter")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("members.roleFilter")}</SelectItem>
-              {(["ellene", "admin", "premium", "member"] as const).map((value) => (
-                <SelectItem key={value} value={value}>
-                  {t(`role.${value}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger aria-label={t("members.countryFilter")}>
-              <SelectValue placeholder={t("members.countryFilter")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("members.countryFilter")}</SelectItem>
-              {countries.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {value}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={badge} onValueChange={setBadge}>
-            <SelectTrigger aria-label={t("members.badgeFilter")}>
-              <SelectValue placeholder={t("members.badgeFilter")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("members.badgeFilter")}</SelectItem>
-              {badges.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {badgeLabel(value, lang, badgeCatalog, t)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
+      <MemberDirectoryControls
+        filter={filter}
+        setFilter={setFilter}
+        query={query}
+        setQuery={setQuery}
+        sort={sort}
+        setSort={setSort}
+        role={role}
+        setRole={setRole}
+        country={country}
+        setCountry={setCountry}
+        badge={badge}
+        setBadge={setBadge}
+        countries={countries}
+        badges={badges}
+        badgeLabel={(value) => badgeLabel(value, lang, badgeCatalog, t)}
+        t={t}
+      />
       <div className="mb-5 mt-4 flex min-h-8 flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           {visibleMembers.length === 1
@@ -280,82 +176,16 @@ function Members() {
         <p className="py-10 text-center text-muted-foreground">{t("members.empty")}</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleMembers.map((member) => {
-            const isSelf = member.id === (accountId ?? me?.id);
-            const isArtist = member.role === "ellene";
-            const isAdmin = member.role === "admin";
-            return (
-              <article
-                key={member.id}
-                className={cn(
-                  "group relative overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/60",
-                  isSelf && "border-primary ring-2 ring-primary/40",
-                  !isSelf && isArtist && "border-accent/70 ring-1 ring-accent/30",
-                  !isSelf && !isArtist && isAdmin && "border-sky-500/60 ring-1 ring-sky-500/20",
-                  !isSelf && !isArtist && !isAdmin && "border-border",
-                )}
-              >
-                <div className="relative">
-                  <MediaPreview
-                    src={member.cover}
-                    alt=""
-                    className="h-20 w-full opacity-70 transition-opacity group-hover:opacity-100"
-                    mediaClassName="object-cover"
-                    hideIcon
-                  />
-                  <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                    {isSelf && (
-                      <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                        {t("members.you")}
-                      </span>
-                    )}
-                    {!isSelf && isArtist && (
-                      <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-                        {t("members.artist")}
-                      </span>
-                    )}
-                    {!isSelf && isAdmin && (
-                      <span className="rounded-full bg-sky-600 px-2 py-0.5 text-xs font-semibold text-white">
-                        {t("members.admin")}
-                      </span>
-                    )}
-                  </div>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="secondary"
-                    className="absolute right-2 top-2 rounded-full bg-background/90"
-                    aria-label={t(
-                      member.isFavorite ? "members.removeFavorite" : "members.addFavorite",
-                      { name: member.displayName },
-                    )}
-                    aria-pressed={member.isFavorite === true}
-                    disabled={isSelf || updatingId === member.id}
-                    onClick={() => void toggleFavorite(member)}
-                  >
-                    <Star
-                      className={cn("size-4", member.isFavorite && "fill-current text-primary")}
-                    />
-                  </Button>
-                </div>
-                <Link to="/members/$id" params={{ id: member.id }} className="block px-4 pb-4">
-                  <div className="-mt-7">
-                    <Avatar member={member} size="lg" />
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">
-                      <MemberName member={member} />
-                    </span>
-                    <RoleBadge member={member} showMemberRole />
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    @{member.username} · {member.country}
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-sm text-foreground/80">{member.bio}</p>
-                </Link>
-              </article>
-            );
-          })}
+          {visibleMembers.map((member) => (
+            <MemberDirectoryCard
+              key={member.id}
+              member={member}
+              isSelf={member.id === (accountId ?? me?.id)}
+              updating={updatingId === member.id}
+              onToggle={(selected) => void toggleFavorite(selected)}
+              t={t}
+            />
+          ))}
         </div>
       )}
     </div>

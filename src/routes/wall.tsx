@@ -1,28 +1,19 @@
-import { NativeInput, NativeSelect } from "@/components/ui/native-fields";
-import { EmojiPicker } from "@/components/mh/community/emoji-picker";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { usePublicDataStore } from "@/lib/store/public/public-data-store";
 import { api, apiErrorText } from "@/lib/api/client";
 import { pageHead } from "@/lib/format";
 import type { Post } from "@/data/types";
-import { Avatar, PageHeader, PostCard } from "@/components/mh/layout/ui";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { PageHeader } from "@/components/mh/layout/ui";
 import { cn } from "@/lib/utils";
 import { useConfirmAction } from "@/components/mh/feedback/confirmation-context";
 import { useGalleryTaxonomy } from "@/lib/use-gallery-taxonomy";
 import { GalleryTaxonomyManager } from "@/components/mh/gallery/taxonomy-manager";
 import { closeGalleryTaxonomyManager } from "@/lib/gallery-taxonomy-ui";
+import { WallComposer } from "@/components/mh/community/wall-composer";
+import { WallPostList } from "@/components/mh/community/wall-post-list";
+import { WallCategoryFilters } from "@/components/mh/community/wall-category-filters";
 
 export const Route = createFileRoute("/wall")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -150,75 +141,25 @@ function Wall() {
         </p>
       )}
       {me && (
-        <div className="mb-6 rounded-xl border border-primary/30 bg-card p-4">
-          <div className="flex gap-3">
-            <Avatar member={me} />
-            <Textarea
-              ref={textRef}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={t("wall.placeholder")}
-              aria-label={t("wall.placeholder")}
-              className="min-h-20 resize-none"
-            />
-          </div>
-          {image && (
-            <div className="relative mt-3">
-              {mediaType === "video" ? (
-                <video
-                  src={image}
-                  controls
-                  controlsList="nodownload"
-                  playsInline
-                  className="max-h-64 w-full rounded-lg"
-                />
-              ) : (
-                <img src={image} alt="" className="max-h-64 w-full rounded-lg object-cover" />
-              )}
-              <Button
-                size="icon"
-                variant="secondary"
-                className="absolute right-2 top-2"
-                onClick={() => {
-                  setImage(null);
-                  setImageFile(null);
-                }}
-                aria-label={t("creation.removeMedia")}
-              >
-                <X />
-              </Button>
-            </div>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <NativeInput
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,.mp4,.webm"
-              className="hidden"
-              onChange={(e) => onFile(e.target.files?.[0])}
-            />
-            <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
-              {mediaType === "video" ? <Video /> : <ImagePlus />} {t("wall.addMedia")}
-            </Button>
-            <EmojiPicker field={textRef} value={text} onChange={setText} />
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="h-8 w-40" aria-label={t("wall.category")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {taxonomy.categories.map((c) => (
-                  <SelectItem key={c.slug} value={c.slug}>
-                    {state.lang === "fr" ? c.titleFr : c.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="flex-1" />
-            <Button onClick={publish} disabled={!text.trim() || !category} className="bg-gold">
-              {t("wall.publish")}
-            </Button>
-          </div>
-        </div>
+        <WallComposer
+          me={me}
+          text={text}
+          setText={setText}
+          image={image}
+          setImage={setImage}
+          imageFile={imageFile}
+          setImageFile={setImageFile}
+          mediaType={mediaType}
+          textRef={textRef}
+          fileRef={fileRef}
+          category={category}
+          setCategory={setCategory}
+          categories={taxonomy.categories}
+          lang={state.lang}
+          t={t}
+          onFile={onFile}
+          onPublish={() => void publish()}
+        />
       )}
       {canModerate && (
         <GalleryTaxonomyManager
@@ -228,70 +169,32 @@ function Wall() {
           onChanged={() => void taxonomy.reload()}
         />
       )}
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-        {(["all", ...taxonomy.categories.map((category) => category.slug)] as const).map((c) => (
-          <button
-            key={c}
-            onClick={() => {
-              closeGalleryTaxonomyManager();
-              navigate({ to: ".", search: { cat: c } });
-            }}
-            className={cn(
-              "shrink-0 rounded-full border px-3 py-1 text-sm transition-colors",
-              cat === c
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {c === "all"
-              ? t("common.all")
-              : (taxonomy.categories.find((category) => category.slug === c)?.[
-                  state.lang === "fr" ? "titleFr" : "title"
-                ] ?? c)}
-          </button>
-        ))}
-      </div>
-      <div className="space-y-4">
-        {visiblePosts.length === 0 ? (
-          <p className="py-10 text-center text-muted-foreground">{t("wall.empty")}</p>
-        ) : (
-          displayedPosts.map((p) => (
-            <div key={p.id}>
-              <PostCard post={p} />
-              {canModerate && (
-                <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                  {t("gallery.changeCategory")}
-                  <NativeSelect
-                    className="h-8 rounded border border-input bg-background px-2 text-foreground"
-                    value={p.category}
-                    onChange={(event) =>
-                      void api
-                        .patch(`/posts/${encodeURIComponent(p.id)}/category`, {
-                          category: event.target.value,
-                        })
-                        .then(() => refresh())
-                        .catch(() => toast.error(t("error.server")))
-                    }
-                  >
-                    {taxonomy.categories.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {state.lang === "fr" ? c.titleFr : c.title}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-              )}
-            </div>
-          ))
-        )}
-      </div>
-      {visibleCount < visiblePosts.length && (
-        <div className="mt-5 text-center">
-          <Button variant="outline" onClick={() => setVisibleCount((count) => count + 15)}>
-            {t("common.loadMore")}
-          </Button>
-        </div>
-      )}
+      <WallCategoryFilters
+        cat={cat}
+        categories={taxonomy.categories}
+        lang={state.lang}
+        t={t}
+        onSelect={(selected) => {
+          closeGalleryTaxonomyManager();
+          navigate({ to: ".", search: { cat: selected } });
+        }}
+      />{" "}
+      <WallPostList
+        posts={visiblePosts}
+        displayedPosts={displayedPosts}
+        visibleCount={visibleCount}
+        canModerate={canModerate}
+        categories={taxonomy.categories}
+        lang={state.lang}
+        t={t}
+        onCategoryChange={(post, nextCategory) =>
+          void api
+            .patch(`/posts/${encodeURIComponent(post.id)}/category`, { category: nextCategory })
+            .then(() => refresh())
+            .catch(() => toast.error(t("error.server")))
+        }
+        onLoadMore={() => setVisibleCount((count) => count + 15)}
+      />
     </div>
   );
 }
