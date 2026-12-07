@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Check, Plus, Search, Languages as LanguagesIcon } from "lucide-react";
 import { en } from "@/i18n/en";
 import type { TranslationKey } from "@/i18n/en";
@@ -51,6 +51,8 @@ export function LanguageManagerPanel() {
   const [newFlag, setNewFlag] = useState("🌐");
   const [formError, setFormError] = useState("");
   const [savedKey, setSavedKey] = useState("");
+  const savedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
   const codes = Object.keys(languages).sort((a, b) => a.localeCompare(b));
   const pages = useMemo(
@@ -134,7 +136,11 @@ export function LanguageManagerPanel() {
     saveTranslation(language, key, value);
     setSavedKey(key);
     setModified(getTranslationModified());
-    window.setTimeout(() => setSavedKey((current) => (current === key ? "" : current)), 1500);
+    window.clearTimeout(savedTimer.current);
+    savedTimer.current = window.setTimeout(
+      () => setSavedKey((current) => (current === key ? "" : current)),
+      1500,
+    );
   }
 
   return (

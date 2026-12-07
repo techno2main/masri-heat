@@ -14,21 +14,27 @@ type NewBadge = Pick<BadgeCatalogItem, "code" | "labelEn" | "labelFr" | "labelEs
 
 const emptyBadge = (): NewBadge => ({ code: "", labelEn: "", labelFr: "", labelEs: "" });
 
-export function BadgeManagerPanel() {
-  const { t, refresh } = useStore((store) => ({ t: store.t, refresh: store.refresh }));
+export function BadgeManagerPanel({
+  onCatalogChanged,
+}: {
+  onCatalogChanged: (catalog: BadgeCatalogItem[]) => void;
+}) {
+  const { t } = useStore((store) => ({ t: store.t }));
   const confirm = useConfirmAction();
   const [rows, setRows] = useState<Draft[]>([]);
   const [create, setCreate] = useState<NewBadge>(emptyBadge);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<BadgeCatalogItem[] | null> => {
     setLoading(true);
     try {
       const catalog = await api.get<BadgeCatalogItem[]>("/admin/badge-catalog");
       setRows(catalog.map((item) => ({ ...item, originalCode: item.code })));
+      return catalog;
     } catch (error) {
       toast.error(apiErrorText(t, error));
+      return null;
     } finally {
       setLoading(false);
     }
@@ -52,8 +58,8 @@ export function BadgeManagerPanel() {
           active: row.active,
         },
       );
-      await load();
-      void refresh();
+      const catalog = await load();
+      if (catalog) onCatalogChanged(catalog);
       toast.success(t("admin.badgeSaved"));
     } catch (error) {
       toast.error(apiErrorText(t, error));
@@ -70,9 +76,9 @@ export function BadgeManagerPanel() {
         sortOrder: Math.max(0, ...rows.map((row) => row.sortOrder)) + 1,
         active: true,
       });
-      await load();
+      const catalog = await load();
+      if (catalog) onCatalogChanged(catalog);
       setCreate(emptyBadge());
-      void refresh();
       toast.success(t("admin.badgeSaved"));
     } catch (error) {
       toast.error(apiErrorText(t, error));
@@ -93,8 +99,8 @@ export function BadgeManagerPanel() {
     setSaving(row.originalCode);
     try {
       await api.delete(`/admin/badge-catalog/${encodeURIComponent(row.originalCode)}`);
-      await load();
-      void refresh();
+      const catalog = await load();
+      if (catalog) onCatalogChanged(catalog);
       toast.success(t("admin.badgeDeleted"));
     } catch (error) {
       toast.error(apiErrorText(t, error));

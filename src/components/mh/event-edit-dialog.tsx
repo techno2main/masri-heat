@@ -26,7 +26,7 @@ export function EventEditDialog({
   event: EventItem | null;
   readOnly?: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (event: EventItem) => void;
 }) {
   const t = useStore((store) => store.t);
   const confirm = useConfirmAction();
@@ -59,13 +59,13 @@ export function EventEditDialog({
             submission.preventDefault();
             if (readOnly || !title.trim() || !date || !(await confirm())) return;
             try {
-              await api.patch(`/events/${event.id}`, {
+              const saved = await api.patch<EventItem>(`/events/${event.id}`, {
                 title: title.trim(),
                 description,
                 startsAt: new Date(date).toISOString(),
               });
               toast.success(t("admin.saved"));
-              onSaved();
+              onSaved(saved);
               onClose();
             } catch (error) {
               toast.error(apiErrorText(t, error));
